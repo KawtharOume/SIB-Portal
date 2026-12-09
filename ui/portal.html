@@ -423,14 +423,14 @@
 
   var RAW = {
     leads: [
-      ['LEAD/SIB/3567','Coral Bay Logistics Ltd','Company','LEAD-00-Unqualified','Non-Motor','K. Dowlut','Cold','27/08/2026','+230 59••••14','—','—','Mauritian','—'],
-      ['LEAD/SIB/3564','R. Appavoo','Individual','LEAD-00-Unqualified','Motor','A. Beeharry','Warm','27/08/2026','+230 57••••15','—','—','Mauritian','—'],
-      ['LEAD/SIB/3550','S. Yeung Sao','Individual','LEAD-00-Unqualified','Non-Motor','S. Nagoo','Cold','25/08/2026','+230 57••••09','—','—','Mauritian','—'],
-      ['LEAD/SIB/3487','M. Adrienne','Individual','LEAD-00-Unqualified','Motor','K. Dowlut','Warm','09/08/2026','+230 57••••88','—','—','Mauritian','—'],
-      ['LEAD/SIB/3485','O. Curpen','Individual','LEAD-00-Unqualified','Non-Motor','A. Beeharry','Cold','08/08/2026','+230 52••••02','—','—','Mauritian','—'],
-      ['LEAD/SIB/3476','Palm Grove Pharmacy Ltd','Company','LEAD-00-Unqualified','Non-Motor','S. Nagoo','Warm','07/08/2026','+230 24••••22','—','—','Mauritian','—'],
-      ['LEAD/SIB/3439','Union Safety Services Ltd','Company','LEAD-00-Unqualified','Non-Motor','K. Dowlut','Hot','30/07/2026','+230 24••••00','—','—','Mauritian','—'],
-      ['LEAD/SIB/3408','D. Callychurn','Individual','LEAD-00-Unqualified','Motor','A. Beeharry','Cold','24/07/2026','+230 59••••47','—','—','Mauritian','—']
+      ['LEAD/SIB/3567','Coral Bay Logistics Ltd','Company','Lead-00-Unqualified','Non-Motor','K. Dowlut','Cold','27/08/2026','+230 59••••14','—','—','Mauritian','—'],
+      ['LEAD/SIB/3564','R. Appavoo','Individual','Lead-00-Unqualified','Motor','A. Beeharry','Warm','27/08/2026','+230 57••••15','—','—','Mauritian','—'],
+      ['LEAD/SIB/3550','S. Yeung Sao','Individual','Lead-00-Unqualified','Non-Motor','S. Nagoo','Cold','25/08/2026','+230 57••••09','—','—','Mauritian','—'],
+      ['LEAD/SIB/3487','M. Adrienne','Individual','Lead-00-Unqualified','Motor','K. Dowlut','Warm','09/08/2026','+230 57••••88','—','—','Mauritian','—'],
+      ['LEAD/SIB/3485','O. Curpen','Individual','Lead-00-Unqualified','Non-Motor','A. Beeharry','Cold','08/08/2026','+230 52••••02','—','—','Mauritian','—'],
+      ['LEAD/SIB/3476','Palm Grove Pharmacy Ltd','Company','Lead-00-Unqualified','Non-Motor','S. Nagoo','Warm','07/08/2026','+230 24••••22','—','—','Mauritian','—'],
+      ['LEAD/SIB/3439','Union Safety Services Ltd','Company','Lead-00-Unqualified','Non-Motor','K. Dowlut','Hot','30/07/2026','+230 24••••00','—','—','Mauritian','—'],
+      ['LEAD/SIB/3408','D. Callychurn','Individual','Lead-00-Unqualified','Motor','A. Beeharry','Cold','24/07/2026','+230 59••••47','—','—','Mauritian','—']
     ],
     opportunities: [
       ['OPP/SIB/4769','N. Beeharry','Private Motor','Motor','02-In Discussion',47308,20,'27/08/2026','','Sales : Head Office Sales','Port Louis'],
@@ -613,7 +613,7 @@
           T('VAT Registration Number', 't', 'Leave empty if not VAT registered'),
           T('Tax Reg. Number', 't'),
           T('Category', 's*', ['Retail', 'Corporate', 'SME', 'Broker Referral']),
-          T('Lead Status', 's*', ['LEAD-00-Unqualified', 'LEAD-01-Contacted', 'LEAD-02-Qualified', 'LEAD-03-Converted']),
+          T('Lead Status', 's*', ['Lead-00-Unqualified', 'Lead-01-Qualified']), // NetSuite's Lead-stage customer statuses
           T('Sales Rep', 's'),
           T('Partner', 's'),
           T('Custom Form', 's*', ['SIB Lead Form']),
@@ -629,13 +629,7 @@
           T('CRA Completed', 'c'),
           T('Blacklisted', 'c')
         ] }
-      ],
-      subtabs: ['Subsidiaries', 'Qualification', 'Communication', 'Address', 'Marketing',
-                'System Information', 'Custom', 'Compliance'],
-      sublist: { title: 'Compliance Itemses',
-        cols: ['Compliance Item', 'Document', 'Document Reference', 'Document Date',
-               'General Location (2)', 'Expiry Date (2)', 'Override Date', 'Status'],
-        buttons: ['Add', 'Cancel', 'Insert'] }
+      ]
     },
 
     /* ------------------------------------------------ Opportunity */
@@ -1277,6 +1271,8 @@
     listPage: {}, // per type: { page, hasMore }
     attachments: { key: null, loading: false, list: [], error: null, preview: null, maximized: false },
     formVariant: null, formVals: {},
+    // Lead edit mode: null, or { statusId, saving } while editing a lead's status.
+    edit: null, editStatusId: '', leadStatuses: null,
     audit: [
       { text:'Placing Order PO/SIB/3903 approved', meta:'PO/SIB/3903 · Approver A. Ramjeet', time:'Today 09:42', dot:'#508223' },
       { text:'Policy POL/SIB/513 issued by Swan General', meta:'POL/SIB/513 · System', time:'Today 08:15', dot:'#227e9e' },
@@ -1349,7 +1345,7 @@
   }
   function go(screen, type, id) {
     S.screen = screen; S.type = type || null; S.id = id || null;
-    S.tab = 0; S.query = '';
+    S.tab = 0; S.query = ''; S.edit = null;
     window.scrollTo(0, 0);
     if (screen === 'record' && LIVE && LIVE_PAGED_TYPES.indexOf(type) !== -1) {
       loadAttachments(type, id);
@@ -1515,6 +1511,77 @@
     return { label: label, value: value, link: { type: type, id: id || value } };
   }
 
+  /* ============================================================
+     Lead status edit — options come from NetSuite's own customer
+     statuses (op 'leadStatuses'); demo mode falls back to a fixed list
+     ============================================================ */
+  var DEMO_LEAD_STATUSES = [
+    { id: '6', name: '00-Unqualified', stage: 'LEAD', label: 'Lead-00-Unqualified' },
+    { id: '7', name: '01-Qualified', stage: 'LEAD', label: 'Lead-01-Qualified' }
+  ];
+
+  function statusIdFor(label) {
+    var want = String(label || '').toLowerCase();
+    var list = S.leadStatuses || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].label.toLowerCase() === want || list[i].name.toLowerCase() === want) return list[i].id;
+    }
+    return '';
+  }
+
+  function leadStatusField(r) {
+    if (!S.leadStatuses) return { label: 'LEAD STATUS *', html: '<div class="f-v" style="color:var(--muted)">Loading statuses…</div>' };
+    var opts = S.leadStatuses.filter(function (st) { return st.stage === 'LEAD'; }).map(function (st) {
+      return '<option value="' + esc(st.id) + '"' + (st.id === S.editStatusId ? ' selected' : '') + '>' + esc(st.label) + '</option>';
+    }).join('');
+    var none = S.editStatusId ? '' : '<option value="" selected>' + esc(r.status) + '</option>';
+    return { label: 'LEAD STATUS *', html:
+      '<select class="fld" style="height:38px" data-bind="editStatusId"' + (S.edit.saving ? ' disabled' : '') + '>' +
+        none + opts + '</select>' };
+  }
+
+  function startLeadEdit() {
+    var r = rec();
+    if (!r) return;
+    S.edit = { saving: false };
+    S.editStatusId = '';
+    var ready = function () {
+      if (!S.edit) return;
+      S.editStatusId = statusIdFor(r.status);
+      render();
+    };
+    if (S.leadStatuses) { ready(); return; }
+    if (!LIVE) { S.leadStatuses = DEMO_LEAD_STATUSES; ready(); return; }
+    render();
+    post('leadStatuses').then(function (list) {
+      if (!Array.isArray(list)) { S.edit = null; render(); return; }
+      S.leadStatuses = list;
+      ready();
+    });
+  }
+
+  function saveLeadEdit() {
+    var r = rec();
+    if (!r || !S.edit || S.edit.saving) return;
+    var chosen = (S.leadStatuses || []).filter(function (st) { return st.id === S.editStatusId; })[0];
+    if (!chosen) { say('Choose a lead status'); return; }
+    if (chosen.label === r.status) { S.edit = null; render(); return; }
+    var apply = function (label) {
+      var from = r.status;
+      r.status = label;
+      S.edit = null;
+      logAudit('Lead ' + r.id + ' status changed to ' + label, r.id + ' · ' + user().name);
+      say('Status changed from ' + from + ' to ' + label);
+    };
+    if (!LIVE) { apply(chosen.label); return; }
+    S.edit.saving = true; render();
+    post('updateLeadStatus', { id: r.id, statusId: chosen.id }).then(function (res) {
+      if (!S.edit) return;
+      if (!res) { S.edit.saving = false; render(); return; } // postFull already showed the error
+      apply(res.status);
+    });
+  }
+
   function detail(r) {
     var type = S.type, d = S.data;
     var g = function (title, fields) { return { title: title, fields: fields }; };
@@ -1524,7 +1591,7 @@
     if (type === 'leads') {
       groups = [
         g('Primary information', [fld('LEAD ID', r.id), fld('CUSTOM FORM','SIB Lead Form'), fld('TYPE', r.type),
-          fld('NAME', r.name), fld('LEAD STATUS *', r.status), fld('SALES REP', r.rep),
+          fld('NAME', r.name), (S.edit ? leadStatusField(r) : fld('LEAD STATUS *', r.status)), fld('SALES REP', r.rep),
           fld('SALES READINESS', r.readiness), fld('LINE OF BUSINESS', r.line), fld('DATE CREATED', r.created)]),
         g('Email | phone | address', [fld('EMAIL', r.email), fld('MOBILE PHONE *', r.mobile),
           fld('NIC / PASSPORT ID *', r.nic), fld('NATIONALITY', r.nationality),
@@ -2033,7 +2100,7 @@
       var id = 'LEAD/SIB/' + (3568 + S.data.leads.length - 8);
       S.data.leads.push({
         id: id, name: name, type: ltype,
-        status: pick('Lead Status') || 'LEAD-00-Unqualified',
+        status: pick('Lead Status') || 'Lead-00-Unqualified',
         line: 'Non-Motor', rep: pick('Sales Rep') || 'K. Dowlut', readiness: 'Cold',
         created: '09/09/2026', mobile: pick('Mobile Phone') || '—', email: pick('Email') || '—',
         nic: nic || '—', nationality: pick('Nationality') || 'Mauritian',
@@ -2341,7 +2408,7 @@
     var fmax = Math.max.apply(null, funnel.map(function (f) { return f[2]; }).concat([1]));
 
     var recent = d.leads.filter(function (l) {
-      return S.stageFilter === '- All -' || l.status === S.stageFilter;
+      return S.stageFilter === '- All -' || String(l.status).toLowerCase() === S.stageFilter.toLowerCase();
     }).slice(0, 6);
 
     return '' +
@@ -2380,7 +2447,7 @@
       '<div class="card"><div class="card-h"><span>Recent leads</span>' +
         '<span style="display:flex;gap:12px;align-items:center">' +
           '<select class="fld" style="height:34px;width:auto;font-size:13px" data-bind="stageFilter">' +
-            ['- All -','LEAD-00-Unqualified','LEAD-01-Contacted','LEAD-02-Qualified','LEAD-03-Converted']
+            ['- All -','Lead-00-Unqualified','Lead-01-Qualified']
               .map(function (o) { return '<option' + (o === S.stageFilter ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') +
           '</select>' +
           '<button style="font-size:13px;color:var(--accent);font-weight:600" ' + act('nav','list|leads') + '>' +
@@ -2445,7 +2512,7 @@
       return '<div class="card" style="margin-bottom:16px"><div class="card-h">' + esc(g.title) + '</div>' +
         '<div class="fgrid">' + g.fields.map(function (f) {
           return '<div><div class="f-l">' + esc(f.label) + '</div>' +
-            (f.link
+            (f.html ? f.html : f.link
               ? '<a href="#" class="f-v" style="font-weight:600" ' + act('open', f.link.type + '|' + f.link.id) + '>' + esc(f.value) + '</a>'
               : '<div class="f-v">' + esc(f.value) + '</div>') +
           '</div>';
@@ -2693,8 +2760,12 @@
     var u = user();
     var pendingCount = notifications().length;
     var secondary = '';
-    if (S.screen === 'record') {
-      secondary = '<button class="btn-2" ' + act('noop') + '>Edit</button>';
+    if (S.screen === 'record' && S.type === 'leads' && S.edit) {
+      var busy = S.edit.saving;
+      secondary = '<button class="btn" ' + act('editsave') + (busy || !S.leadStatuses ? ' disabled' : '') + '>' + (busy ? 'Saving…' : 'Save') + '</button>' +
+        '<button class="btn-2" ' + act('editcancel') + (busy ? ' disabled' : '') + '>Cancel</button>';
+    } else if (S.screen === 'record') {
+      secondary = '<button class="btn-2" ' + act(S.type === 'leads' ? 'editlead' : 'noop') + '>Edit</button>';
       if (S.type === 'prospects') secondary += '<button class="btn-2" ' + act('printcif') + '>Print CIF</button>';
       if (S.type === 'quotations') secondary += '<button class="btn-2" ' + act('printquote') + '>Print Quotation</button>';
       if (S.type === 'policies') secondary +=
@@ -2836,6 +2907,9 @@
     }
     if (a === 'printquote') { say('Quotation PDF generated'); return; }
     if (a === 'noop') { say('Edit mode — not in this build'); return; }
+    if (a === 'editlead') { startLeadEdit(); return; }
+    if (a === 'editsave') { saveLeadEdit(); return; }
+    if (a === 'editcancel') { S.edit = null; render(); return; }
   });
 
   // Two-way binding without a framework: write through on change/input.

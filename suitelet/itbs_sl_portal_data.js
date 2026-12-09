@@ -8,8 +8,9 @@
  * @NScriptType Suitelet
  * @NModuleScope SameAccount
  */
-define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_files'],
-(log, identity, portalData, portalFiles) => {
+define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_files',
+        '../lib/portal_leads', '../lib/portal_audit'],
+(log, identity, portalData, portalFiles, portalLeads, audit) => {
 
   const RESOURCES_HERE = ['leads', 'prospects', 'opportunities', 'quotations'];
 
@@ -80,6 +81,34 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
     }
   }
 
+  function handleLeadStatuses(response) {
+    try {
+      writeJson(response, { status: 'ok', data: portalLeads.listStatuses() });
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data leadStatuses failed', details: err });
+      writeJson(response, { status: 'error', message: 'Could not load lead statuses from NetSuite.' });
+    }
+  }
+
+  function handleUpdateLeadStatus(response, body, user) {
+    if (!body.id || !body.statusId) {
+      writeJson(response, { status: 'error', message: 'Missing lead or status.' });
+      return;
+    }
+    try {
+      const result = portalLeads.updateStatus(body.id, body.statusId);
+      audit.write({ action: 'updateLeadStatus', module: 'Pipeline', ok: true,
+        message: body.id + ' status set to ' + result.status,
+        recordType: 'lead', recordId: result.internalId, user: user });
+      writeJson(response, { status: 'ok', data: result });
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data updateLeadStatus failed', details: err });
+      audit.write({ action: 'updateLeadStatus', module: 'Pipeline', ok: false,
+        message: body.id + ': ' + (err.message || err), user: user });
+      writeJson(response, { status: 'error', message: err.message || 'Could not update the lead status.' });
+    }
+  }
+
   function onRequest(context) {
     const response = context.response;
 
@@ -108,6 +137,8 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
     if (body.op === 'listFiles') { handleListFiles(response, body); return; }
     if (body.op === 'getFile') { handleGetFile(response, body); return; }
     if (body.op === 'uploadFile') { handleUploadFile(response, body, user); return; }
+    if (body.op === 'leadStatuses') { handleLeadStatuses(response); return; }
+    if (body.op === 'updateLeadStatus') { handleUpdateLeadStatus(response, body, user); return; }
 
     writeJson(response, { status: 'error', message: 'Unsupported operation.' });
   }

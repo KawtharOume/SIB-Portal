@@ -1,0 +1,116 @@
+/**
+ * SIB Operations Portal - live data Suitelet.
+ * Backs portal.html's CONFIG.dataUrl - list/file ops, called from the
+ * browser via post()/postFull() once the index Suitelet's bootstrap
+ * supplies this Suitelet's URL as bootstrap.dataUrl.
+ *
+ * @NApiVersion 2.1
+ * @NScriptType Suitelet
+ * @NModuleScope SameAccount
+ */
+define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_files'],
+(log, identity, portalData, portalFiles) => {
+
+  const RESOURCES_HERE = ['leads', 'prospects', 'opportunities', 'quotations'];
+
+  function writeJson(response, obj) {
+    response.addHeader({ name: 'Content-Type', value: 'application/json' });
+    response.addHeader({ name: 'Cache-Control', value: 'no-store, no-cache, must-revalidate, max-age=0' });
+    response.addHeader({ name: 'Pragma', value: 'no-cache' });
+    response.write(JSON.stringify(obj));
+  }
+
+  function handleList(response, body) {
+    const resource = body.resource;
+    if (RESOURCES_HERE.indexOf(resource) === -1) {
+      // Not one of the 4 wired up yet - portal.html's UNWIRED_TYPES note
+      // covers everything else; this is a quiet no-op, not an error, since
+      // refresh() may eventually be called for any stage.
+      writeJson(response, { status: 'ok', data: null });
+      return;
+    }
+    try {
+      const result = portalData.listResource(resource, body.page, body.pageSize);
+      writeJson(response, { status: 'ok', data: result.rows, hasMore: result.hasMore, page: Number(body.page) || 1 });
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data list failed: ' + resource, details: err });
+      writeJson(response, { status: 'error', message: 'Could not load ' + resource + ' from NetSuite.' });
+    }
+  }
+
+  function handleListFiles(response, body) {
+    if (!body.resource || !body.id) {
+      writeJson(response, { status: 'error', message: 'Missing resource or record id.' });
+      return;
+    }
+    try {
+      const files = portalFiles.listAttachedFiles(body.resource, body.id);
+      writeJson(response, { status: 'ok', data: files });
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data listFiles failed', details: err });
+      writeJson(response, { status: 'error', message: 'Could not load attachments.' });
+    }
+  }
+
+  function handleGetFile(response, body) {
+    if (!body.resource || !body.id || !body.fileId) {
+      writeJson(response, { status: 'error', message: 'Missing resource, record id or file id.' });
+      return;
+    }
+    try {
+      const fileData = portalFiles.getFile(body.resource, body.id, body.fileId);
+      writeJson(response, { status: 'ok', data: fileData });
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data getFile failed', details: err });
+      writeJson(response, { status: 'error', message: err.message || 'Could not load file.' });
+    }
+  }
+
+  function handleUploadFile(response, body, user) {
+    if (!body.resource || !body.id || !body.name || !body.dataUri) {
+      writeJson(response, { status: 'error', message: 'Missing file data.' });
+      return;
+    }
+    try {
+      const saved = portalFiles.uploadFile(body.resource, body.id, body.name, body.dataUri);
+      writeJson(response, { status: 'ok', data: saved });
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data uploadFile failed', details: err });
+      writeJson(response, { status: 'error', message: err.message || 'Could not save file.' });
+    }
+  }
+
+  function onRequest(context) {
+    const response = context.response;
+
+    if (context.request.method !== 'POST') {
+      writeJson(response, { status: 'error', message: 'POST only.' });
+      return;
+    }
+
+    // The browser is never trusted for identity - same rule as the index
+    // Suitelet. No sibauth cookie and no native session both mean 401.
+    const user = identity.resolveIdentity(context);
+    if (!user) {
+      writeJson(response, { status: 'error', message: 'Not authenticated. Please sign in again.' });
+      return;
+    }
+
+    let body = {};
+    try {
+      body = context.request.body ? JSON.parse(context.request.body) : {};
+    } catch (err) {
+      writeJson(response, { status: 'error', message: 'Malformed request body.' });
+      return;
+    }
+
+    if (body.op === 'list') { handleList(response, body); return; }
+    if (body.op === 'listFiles') { handleListFiles(response, body); return; }
+    if (body.op === 'getFile') { handleGetFile(response, body); return; }
+    if (body.op === 'uploadFile') { handleUploadFile(response, body, user); return; }
+
+    writeJson(response, { status: 'error', message: 'Unsupported operation.' });
+  }
+
+  return { onRequest };
+});

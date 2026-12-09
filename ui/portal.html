@@ -256,6 +256,13 @@
   .f-radio { display:flex; flex-direction:column; gap:8px; padding-top:5px; }
   .f-radio label { display:flex; align-items:center; gap:10px; font-size:14px; cursor:pointer; }
   .f-radio input { width:18px; height:18px; accent-color:var(--oj-cta-bg); }
+  .f-seg { display:inline-flex; border:1px solid var(--oj-core-border-color); border-radius:var(--oj-radius); overflow:hidden; background:#fff; }
+  .f-seg button { height:40px; padding:0 20px; font-size:14px; font-weight:600; color:var(--ink); background:transparent;
+    border:0; border-left:1px solid var(--oj-core-border-color); border-radius:0; white-space:nowrap; }
+  .f-seg button:first-child { border-left:0; }
+  .f-seg button:hover { background:var(--oj-core-neutral-hover); }
+  .f-seg button.on { background:var(--oj-cta-bg); color:#fff; }
+  .fgrid .f-full { grid-column:1/-1; }
   .lob-row { display:flex; gap:8px; align-items:center; margin-bottom:16px; flex-wrap:wrap; }
   .lob-label { font-size:13px; font-weight:400; color:var(--oj-core-text-color-secondary); }
   .line-btn { background:transparent; color:var(--ink); border:1px solid var(--oj-core-border-color); font-size:13px; font-weight:600;
@@ -538,7 +545,9 @@
        a trailing '*' on the type marks the field required
        extra = option array for s/o, placeholder for t/d/n, static value for r
      ============================================================ */
-  function T(label, type, extra) { return { label: label, type: type, extra: extra }; }
+  // when: optional 'Field=Value' (or several joined by '&') - the field only
+  // shows while those toggle fields hold those values.
+  function T(label, type, extra, when) { return { label: label, type: type, extra: extra, when: when }; }
 
   var ITEM_LINES = {
     title: 'Items',
@@ -582,27 +591,33 @@
       actions: [],
       sections: [
         { title: 'Primary Information', fields: [
-          T('Custom Form', 's*', ['SIB Lead Form']),
-          T('Lead ID', 'r', 'To Be Generated'),
-          T('Type', 'o', ['Company', 'Individual']),
-          T('Mr./Ms...', 't'),
-          T('Name', 't*', 'First / middle / last'),
-          T('Company Name', 't'),
+          T('Type', 'g*', ['Company', 'Individual']),
+          // Company
+          T('Company Name', 't*', 'e.g. Sample Supplies Ltd', 'Type=Company'),
+          T('Business Registration Number (BRN)', 't*', 'e.g. C22189134', 'Type=Company'),
+          T('Business Activity', 't', '', 'Type=Company'),
+          T('Certificate of Incorporation', 't', '', 'Type=Company'),
+          // Individual
+          T('Mr./Ms.', 's', ['Mr.', 'Mrs.', 'Ms.', 'Miss', 'Dr.'], 'Type=Individual'),
+          T('First Name', 't*', '', 'Type=Individual'),
+          T('Last Name', 't*', '', 'Type=Individual'),
+          T('Identification Type', 'g*', ['NIC', 'Passport'], 'Type=Individual'),
+          T('NIC Number', 't*', 'e.g. R1203851234567', 'Type=Individual&Identification Type=NIC'),
+          T('Passport Number', 't*', 'e.g. A1234567', 'Type=Individual&Identification Type=Passport'),
+          T('Gender', 's', ['Female', 'Male'], 'Type=Individual'),
+          T('Maiden Name', 't', '', 'Type=Individual'),
+          T('Date of Birth', 'd', '', 'Type=Individual'),
+          T('Occupation', 's', ['<Type then tab>'], 'Type=Individual'),
+          T('Nationality', 's', ['Mauritian', 'Other'], 'Type=Individual'),
+          // Both
+          T('VAT Registration Number', 't', 'Leave empty if not VAT registered'),
+          T('Tax Reg. Number', 't'),
           T('Category', 's*', ['Retail', 'Corporate', 'SME', 'Broker Referral']),
-          T('Gender', 's', ['Female', 'Male']),
-          T('Maiden Name', 't'),
-          T('Date of Birth', 'd'),
-          T('NIC/Passport ID', 't'),
+          T('Lead Status', 's*', ['LEAD-00-Unqualified', 'LEAD-01-Contacted', 'LEAD-02-Qualified', 'LEAD-03-Converted']),
           T('Sales Rep', 's'),
           T('Partner', 's'),
-          T('Lead Status', 's*', ['LEAD-00-Unqualified', 'LEAD-01-Contacted', 'LEAD-02-Qualified', 'LEAD-03-Converted']),
-          T('Occupation', 's', ['<Type then tab>']),
-          T('Business Activity', 't'),
-          T('Business Registration Number', 't'),
-          T('Certificate of Incorporation', 't'),
-          T('VAT Certificate', 't'),
-          T('Tax Reg. Number', 't'),
-          T('Nationality', 's', ['Mauritian', 'Other'])
+          T('Custom Form', 's*', ['SIB Lead Form']),
+          T('Lead ID', 'r', 'To Be Generated')
         ] },
         { title: 'Email | Phone | Address', fields: [
           T('Email', 't'), T('Phone', 't'), T('Mobile Phone', 't'),
@@ -1894,6 +1909,13 @@
         return '<label><input type="radio" name="' + esc(key) + '" value="' + esc(o) + '" data-bind="formVals.' + esc(key) + '"' +
           (val === o ? ' checked' : '') + '><span>' + esc(o) + '</span></label>';
       }).join('') + '</div>';
+    } else if (t === 'g') {
+      var cur = segVal(f.label);
+      body = '<div><div class="f-seg">' + opts.map(function (o) {
+        return '<button type="button" class="' + (cur === o ? 'on' : '') + '" ' +
+          act('seg', key + '|' + o) + '>' + esc(o) + '</button>';
+      }).join('') + '</div></div>';
+      wide = true;
     } else if (t === 'r') {
       body = '<div class="f-ro">' + esc((typeof f.extra === 'string' && f.extra) || '—') + '</div>';
     } else if (t === 'd') {
@@ -1905,10 +1927,31 @@
       esc(label) + '</div>' + body + '</div>';
   }
 
+  // Current value of a toggle ('g') field: what was picked, else its first option.
+  function segVal(label) {
+    var val = S.formVals[fKey(label)];
+    if (val !== undefined) return val;
+    var fd = formDef(), first;
+    ((fd && fd.v.sections) || []).forEach(function (s) {
+      (s.fields || []).forEach(function (f) {
+        if (f.label === label && Array.isArray(f.extra) && first === undefined) first = f.extra[0];
+      });
+    });
+    return first;
+  }
+
+  function fieldShown(f) {
+    if (!f.when) return true;
+    return f.when.split('&').every(function (c) {
+      var p = c.split('=');
+      return segVal(p[0]) === p[1];
+    });
+  }
+
   function formSectionsHtml(sections) {
     return (sections || []).map(function (s) {
       return '<div class="card" style="margin-bottom:16px"><div class="card-h">' + esc(s.title) + '</div>' +
-        '<div class="fgrid">' + (s.fields || []).map(fieldHtml).join('') + '</div></div>';
+        '<div class="fgrid">' + (s.fields || []).filter(fieldShown).map(fieldHtml).join('') + '</div></div>';
     }).join('');
   }
 
@@ -1973,15 +2016,27 @@
     var type = S.type;
     var pick = function (label) { return S.formVals[type + '|' + (S.formVariant || '-') + '|' + label] || ''; };
     if (type === 'leads') {
-      var name = String(pick('Name')).trim();
-      if (!name) { say('Name is required'); return; }
+      var ltype = segVal('Type');
+      var name, nic = '';
+      if (ltype === 'Company') {
+        name = String(pick('Company Name')).trim();
+        if (!name) { say('Company name is required'); return; }
+        if (!String(pick('Business Registration Number (BRN)')).trim()) { say('BRN is required'); return; }
+      } else {
+        var fn = String(pick('First Name')).trim(), ln = String(pick('Last Name')).trim();
+        if (!fn || !ln) { say('First and last name are required'); return; }
+        name = [pick('Mr./Ms.'), fn, ln].filter(Boolean).join(' ');
+        var idType = segVal('Identification Type');
+        nic = String(pick(idType === 'Passport' ? 'Passport Number' : 'NIC Number')).trim();
+        if (!nic) { say(idType + ' number is required'); return; }
+      }
       var id = 'LEAD/SIB/' + (3568 + S.data.leads.length - 8);
       S.data.leads.push({
-        id: id, name: name, type: pick('Type') || 'Individual',
+        id: id, name: name, type: ltype,
         status: pick('Lead Status') || 'LEAD-00-Unqualified',
         line: 'Non-Motor', rep: pick('Sales Rep') || 'K. Dowlut', readiness: 'Cold',
         created: '09/09/2026', mobile: pick('Mobile Phone') || '—', email: pick('Email') || '—',
-        nic: pick('NIC/Passport ID') || '—', nationality: pick('Nationality') || 'Mauritian',
+        nic: nic || '—', nationality: pick('Nationality') || 'Mauritian',
         occupation: pick('Occupation') || '—'
       });
       logAudit('Lead ' + id + ' created', id + ' · ' + user().name, '#508223');
@@ -2767,6 +2822,10 @@
     if (a === 'forgot') { say('A reset link would be sent to ' + S.loginEmail); return; }
     if (a === 'new') { openForm(arg); return; }
     if (a === 'variant') { S.formVariant = arg; render(); return; }
+    if (a === 'seg') {
+      var sg = String(arg), at = sg.lastIndexOf('|');
+      S.formVals[sg.slice(0, at)] = sg.slice(at + 1); render(); return;
+    }
     if (a === 'save') { saveForm(); return; }
     if (a === 'lineinfo') { say('Line entry arrives with the data Suitelet'); return; }
     if (a === 'formaction') { say(arg + ' — not wired in this build'); return; }

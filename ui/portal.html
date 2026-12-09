@@ -346,6 +346,37 @@
   .tab.on { border-bottom-color:#312d2a; }
   .foot { background:transparent; }
   .f-check input, .f-radio input { accent-color:#312d2a; }
+
+  /* record-entry forms: compact two-column cards, like the vendor request form */
+  .sub { max-width:760px; line-height:1.45; }
+  .btn-link { height:44px; padding:0 14px; font-size:15px; font-weight:500; color:#655f5b; background:transparent; }
+  .btn-link:hover { color:var(--ink); }
+  .form-layout { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:20px; align-items:start; }
+  @media (max-width:1100px) { .form-layout { grid-template-columns:1fr; } }
+  .form-card { margin-bottom:18px; border-radius:12px; }
+  .form-card .card-h { font-size:16px; font-weight:800; padding:16px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .form-meta { font-size:13px; font-weight:400; color:#8a837e; }
+  .form-meta b { color:#312d2a; font-weight:700; }
+  .form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 22px; padding:18px 22px 22px; }
+  @media (max-width:700px) { .form-grid { grid-template-columns:1fr; } }
+  .form-l { font-size:13px; font-weight:700; color:#312d2a; margin-bottom:6px; }
+  .form-l .req { font-style:normal; color:#c74634; }
+  .form-card .fld.f-in { height:40px; font-size:14px; border-radius:8px; padding:0 12px; }
+  .form-card select.fld.f-in { padding-right:34px; }
+  .form-card .fld.f-area { font-size:14px; border-radius:8px; min-height:72px; }
+  .form-card .fld::placeholder { color:#a39d98; }
+  .form-card .f-ro { height:40px; border-radius:8px; }
+  .form-card .f-seg { border-radius:8px; }
+  .form-card .f-seg button { height:38px; padding:0 18px; font-size:14px; }
+  .form-card .f-seg button.on { background:#312d2a; }
+  .form-card .f-check { height:40px; font-size:14px; font-weight:600; }
+  .form-card .sum-r { padding:11px 22px; }
+  .route { padding:16px 22px 8px; }
+  .route-s { display:flex; gap:12px; position:relative; padding-bottom:16px; }
+  .route-s i { flex:0 0 20px; height:20px; border:2px solid #d4cfca; border-radius:50%; background:#fff; z-index:1; }
+  .route-s:not(:last-child)::before { content:''; position:absolute; left:9px; top:20px; bottom:0; border-left:2px solid #ebe7e4; }
+  .route-s b { display:block; font-size:14px; font-weight:700; color:#312d2a; }
+  .route-s span { display:block; font-size:12.5px; color:#8a837e; margin-top:2px; }
 </style>
 </head>
 <body>
@@ -548,6 +579,45 @@
   // when: optional 'Field=Value' (or several joined by '&') - the field only
   // shows while those toggle fields hold those values.
   function T(label, type, extra, when) { return { label: label, type: type, extra: extra, when: when }; }
+  // D(field, value): preselect a value on a select field.
+  function D(f, value) { f.dflt = value; return f; }
+
+  // New lead form label -> NetSuite field id. createLead (lib/portal_leads.js)
+  // only accepts the ids listed in its own LEAD_FIELDS; live select options
+  // come from op 'leadFormOptions', keyed by the same ids.
+  var LEAD_NS = {
+    'Company Name': 'companyname',
+    'Business Registration Number (BRN)': 'custentity_itbs_brn_number',
+    'Business Activity': 'custentity_itbs_bussiness_activity',
+    'Certificate of Incorporation': 'custentity_itbs_certificate_incoorporate',
+    'Mr./Ms.': 'salutation',
+    'First Name': 'firstname',
+    'Last Name': 'lastname',
+    'NIC Number': 'custentity_itbs_customer_nic_passport_id',
+    'Passport Number': 'custentity_itbs_customer_nic_passport_id',
+    'Gender': 'custentity42_2',
+    'Maiden Name': 'custentity_itbs_maiden_name',
+    'Date of Birth': 'custentity_itbs_dob',
+    'Occupation': 'custentity_itbs_ins_occupation',
+    'Nationality': 'custentity_itbs_nationality',
+    'Category': 'category',
+    'Lead Status': 'entitystatus',
+    'Lead Source': 'leadsource',
+    'Sales Rep': 'salesrep',
+    'Partner': 'partner',
+    'Primary Subsidiary': 'subsidiary',
+    'Currency': 'currency',
+    'Email': 'email',
+    'Mobile Phone': 'mobilephone',
+    'Phone': 'phone',
+    'Home Phone': 'homephone',
+    'VAT Registration Number': 'custentity_itbs_vat_reg_num',
+    'Tax Reg. Number': 'vatregnumber',
+    'Politically Exposed Person': 'custentity_itbs_politically_exposed_pe',
+    'CRA Completed': 'custentityitbs_ins_cra_completed',
+    'Blacklisted': 'custentity_itbs_ins_blacklisted',
+    'Comments': 'comments'
+  };
 
   var ITEM_LINES = {
     title: 'Items',
@@ -589,8 +659,18 @@
       title: 'Lead',
       idLabel: 'Lead ID',
       actions: [],
+      intro: 'Fill in the lead details and save. The lead is created in NetSuite as Lead-00-Unqualified unless you pick another status. Fields marked * are required.',
+      // Right-hand cards (static): what NetSuite fills in, and where the lead goes next.
+      side: [
+        { title: 'System information', rows: [['Custom form', 'SIB Lead Form'], ['Lead ID', 'To be generated'], ['Stage', 'Lead']] },
+        { title: 'What happens next', steps: [
+          ['Lead created in NetSuite', 'Saved under the primary subsidiary'],
+          ['Qualify', 'Move status to Lead-01-Qualified'],
+          ['Convert to Opportunity', 'From the lead record, once qualified']
+        ] }
+      ],
       sections: [
-        { title: 'Primary Information', fields: [
+        { title: 'Lead details', fields: [
           T('Type', 'g*', ['Company', 'Individual']),
           // Company
           T('Company Name', 't*', 'e.g. Sample Supplies Ltd', 'Type=Company'),
@@ -610,24 +690,29 @@
           T('Occupation', 's', ['<Type then tab>'], 'Type=Individual'),
           T('Nationality', 's', ['Mauritian', 'Other'], 'Type=Individual'),
           // Both
-          T('VAT Registration Number', 't', 'Leave empty if not VAT registered'),
-          T('Tax Reg. Number', 't'),
           T('Category', 's*', ['Retail', 'Corporate', 'SME', 'Broker Referral']),
-          T('Lead Status', 's*', ['Lead-00-Unqualified', 'Lead-01-Qualified']), // NetSuite's Lead-stage customer statuses
+          D(T('Lead Status', 's*', ['Lead-00-Unqualified', 'Lead-01-Qualified']), 'Lead-00-Unqualified'), // NetSuite's Lead-stage customer statuses
+          // NetSuite 'leadsource' = marketing campaigns; set on ~75% of existing leads
+          T('Lead Source', 's', ['Event 3: ABC AutoFair 2025', 'GHL - New Business', 'GHL - Renewals', 'Motor Campaign 7: Preventive Awareness', 'Partner Referral']),
           T('Sales Rep', 's'),
           T('Partner', 's'),
-          T('Custom Form', 's*', ['SIB Lead Form']),
-          T('Lead ID', 'r', 'To Be Generated')
+          D(T('Primary Subsidiary', 's*', ['Safelane Insurance Brokers Ltd']), 'Safelane Insurance Brokers Ltd'),
+          D(T('Currency', 's*', ['MUR', 'EUR', 'USD', 'GBP', 'ZAR']), 'MUR') // required on the NetSuite customer record
         ] },
-        { title: 'Email | Phone | Address', fields: [
-          T('Email', 't'), T('Phone', 't'), T('Mobile Phone', 't'),
-          T('Home Phone', 't'), T('Fax', 't'), T('Address', 'a')
+        { title: 'Contact & address', fields: [
+          T('Email', 't', 'name@example.com'), T('Mobile Phone', 't', 'e.g. 5711 3451'),
+          T('Phone', 't'), T('Home Phone', 't'),
+          // NetSuite stores the address as a structured subrecord
+          T('Address Line 1', 't'), T('Address Line 2', 't'),
+          T('City', 't', 'e.g. Port Louis'), D(T('Country', 's', ['Mauritius', 'Other']), 'Mauritius')
         ] },
-        { title: 'Classification', fields: [
-          T('Comments', 'a'),
-          T('Primary Subsidiary', 's*'),
+        { title: 'Tax & compliance', fields: [
+          T('VAT Registration Number', 't', 'Leave empty if not VAT registered'),
+          T('Tax Reg. Number', 't'),
+          T('Politically Exposed Person', 'c'), // AML/KYC flag on the NetSuite lead
           T('CRA Completed', 'c'),
-          T('Blacklisted', 'c')
+          T('Blacklisted', 'c'),
+          T('Comments', 'a')
         ] }
       ]
     },
@@ -1273,6 +1358,8 @@
     formVariant: null, formVals: {},
     // Lead edit mode: null, or { statusId, saving } while editing a lead's status.
     edit: null, editStatusId: '', leadStatuses: null,
+    // New lead form: NetSuite option lists (op 'leadFormOptions') and save-in-progress flag.
+    leadFormOpts: null, formSaving: false,
     audit: [
       { text:'Placing Order PO/SIB/3903 approved', meta:'PO/SIB/3903 · Approver A. Ramjeet', time:'Today 09:42', dot:'#508223' },
       { text:'Policy POL/SIB/513 issued by Swan General', meta:'POL/SIB/513 · System', time:'Today 08:15', dot:'#227e9e' },
@@ -1933,8 +2020,15 @@
     if (!def) { say('No form defined for ' + (SINGULAR[type] || type) + ' yet'); return; }
     S.screen = 'form'; S.type = type; S.id = null; S.query = '';
     S.formVariant = def.variants ? Object.keys(def.variants)[0] : null;
+    S.formSaving = false;
     window.scrollTo(0, 0);
     render();
+    if (type === 'leads' && LIVE && !S.leadFormOpts) {
+      post('leadFormOptions').then(function (opts) {
+        if (opts && typeof opts === 'object') S.leadFormOpts = opts;
+        if (S.screen === 'form' && S.type === 'leads') render();
+      });
+    }
   }
 
   function formDef() {
@@ -1958,19 +2052,19 @@
     var body = '';
 
     if (t === 's') {
-      var single = opts.length === 1;
-      if (single && val === undefined) val = opts[0];
-      var list = single ? opts : [''].concat(opts);
-      body = '<select class="fld f-in" data-bind="formVals.' + esc(key) + '">' +
-        list.map(function (o) {
-          return '<option' + (o === (val || '') ? ' selected' : '') + '>' + esc(o) + '</option>';
-        }).join('') + '</select>';
+      var st = selectState(f);
+      var list = st.only ? st.opts : [{ id: '', name: '' }].concat(st.opts);
+      body = '<select class="fld f-in" data-bind="formVals.' + esc(key) + '"' + (st.loading ? ' disabled' : '') + '>' +
+        (st.loading ? '<option>Loading from NetSuite…</option>' : list.map(function (o) {
+          return '<option value="' + esc(o.id) + '"' + (o.id === st.val ? ' selected' : '') + '>' + esc(o.name) + '</option>';
+        }).join('')) + '</select>';
     } else if (t === 'a') {
       body = '<textarea class="fld f-area" rows="3" data-bind="formVals.' + esc(key) + '">' + esc(val || '') + '</textarea>';
     } else if (t === 'm') {
       body = '<textarea class="fld f-area" rows="3" placeholder="&lt;Type &amp; tab for single value&gt;" data-bind="formVals.' + esc(key) + '">' + esc(val || '') + '</textarea>';
     } else if (t === 'c') {
-      body = '<label class="f-check"><input type="checkbox" data-bind="formVals.' + esc(key) + '"' + (val ? ' checked' : '') + '><span>Yes</span></label>';
+      return '<div style="min-width:0;align-self:end"><label class="f-check"><input type="checkbox" data-bind="formVals.' + esc(key) + '"' +
+        (val ? ' checked' : '') + '><span>' + esc(f.label) + '</span></label></div>';
     } else if (t === 'o') {
       body = '<div class="f-radio">' + opts.map(function (o) {
         return '<label><input type="radio" name="' + esc(key) + '" value="' + esc(o) + '" data-bind="formVals.' + esc(key) + '"' +
@@ -1990,8 +2084,36 @@
     } else {
       body = '<input class="fld f-in" type="text" value="' + esc(val || '') + '" placeholder="' + esc(hint) + '" data-bind="formVals.' + esc(key) + '">';
     }
-    return '<div style="min-width:0' + (wide ? ';grid-column:1/-1' : '') + '"><div class="f-l" style="margin-bottom:5px">' +
-      esc(label) + '</div>' + body + '</div>';
+    return '<div style="min-width:0' + (wide ? ';grid-column:1/-1' : '') + '"><div class="f-l form-l">' +
+      esc(f.label) + (req ? ' <i class="req">*</i>' : '') + '</div>' + body + '</div>';
+  }
+
+  /**
+   * A select's options as {id, name} plus its current value. In live mode the
+   * New lead form's lists come from NetSuite (ids are internal ids); in demo
+   * mode the option text is both id and name. Untouched selects fall back to
+   * their only option, else their D() default (matched by name).
+   */
+  function selectState(f) {
+    var nsId = S.type === 'leads' ? LEAD_NS[f.label] : null;
+    var opts, loading = false, live = false;
+    if (LIVE && nsId && f.label !== 'Mr./Ms.') {
+      live = true;
+      loading = !S.leadFormOpts;
+      opts = (S.leadFormOpts && S.leadFormOpts[nsId]) || [];
+    } else {
+      opts = (Array.isArray(f.extra) ? f.extra : []).map(function (o) { return { id: o, name: o }; });
+    }
+    var val = S.formVals[fKey(f.label)];
+    // Only option is picked for you - in live mode only on required fields,
+    // so an optional list (sales rep, partner...) is never filled in silently.
+    var only = opts.length === 1 && (!live || f.type.slice(-1) === '*');
+    if (val === undefined && only) val = opts[0].id;
+    if (val === undefined && f.dflt !== undefined) {
+      var hit = opts.filter(function (o) { return o.name === f.dflt; })[0];
+      if (hit) val = hit.id;
+    }
+    return { opts: opts, val: val === undefined ? '' : val, loading: loading, only: only };
   }
 
   // Current value of a toggle ('g') field: what was picked, else its first option.
@@ -2015,10 +2137,11 @@
     });
   }
 
-  function formSectionsHtml(sections) {
-    return (sections || []).map(function (s) {
-      return '<div class="card" style="margin-bottom:16px"><div class="card-h">' + esc(s.title) + '</div>' +
-        '<div class="fgrid">' + (s.fields || []).filter(fieldShown).map(fieldHtml).join('') + '</div></div>';
+  function formSectionsHtml(sections, meta) {
+    return (sections || []).map(function (s, i) {
+      return '<div class="card form-card"><div class="card-h"><span>' + esc(s.title) + '</span>' +
+        (i === 0 && meta ? '<span class="form-meta">' + meta + '</span>' : '') + '</div>' +
+        '<div class="fgrid form-grid">' + (s.fields || []).filter(fieldShown).map(fieldHtml).join('') + '</div></div>';
     }).join('');
   }
 
@@ -2055,6 +2178,19 @@
       }).join('') + '</div>';
   }
 
+  function formSideHtml(cards) {
+    return cards.map(function (c) {
+      var body = '';
+      if (c.rows) body = c.rows.map(function (r) {
+        return '<div class="sum-r"><span class="sum-l">' + esc(r[0]) + '</span><span class="sum-v">' + esc(r[1]) + '</span></div>';
+      }).join('');
+      if (c.steps) body = '<div class="route">' + c.steps.map(function (st) {
+        return '<div class="route-s"><i></i><div><b>' + esc(st[0]) + '</b><span>' + esc(st[1]) + '</span></div></div>';
+      }).join('') + '</div>';
+      return '<div class="card form-card"><div class="card-h">' + esc(c.title) + '</div>' + body + '</div>';
+    }).join('');
+  }
+
   function formHtmlGeneric() {
     var fd = formDef();
     if (!fd) return '<div class="card"><div class="empty"><b>No form defined</b></div></div>';
@@ -2067,16 +2203,69 @@
         }).join('') + '</div>';
     }
     if (def.note) html += '<div class="note">' + esc(def.note) + '</div>';
-    html += '<div class="rec"><div class="rec-main">' +
-      formSectionsHtml(v.sections) + formSubtabCardHtml(v) +
-      '</div>' + formSummaryHtml(v) + '</div>';
+    var meta = 'New · Created by <b>' + esc(user().name) + '</b>';
+    if (def.side) {
+      html += '<div class="form-layout"><div class="form-main">' + formSectionsHtml(v.sections, meta) + '</div>' +
+        '<div class="form-side">' + formSideHtml(def.side) + '</div></div>';
+    } else {
+      html += '<div class="rec"><div class="rec-main">' +
+        formSectionsHtml(v.sections, meta) + formSubtabCardHtml(v) +
+        '</div>' + formSummaryHtml(v) + '</div>';
+    }
     html += '<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">' +
-      '<button class="btn" ' + act('save') + '>Save</button>' +
+      '<button class="btn" ' + act('save') + (S.formSaving ? ' disabled' : '') + '>' + (S.formSaving ? 'Saving…' : 'Save') + '</button>' +
       (v.actions || []).map(function (label) {
         return '<button class="btn-2" ' + act('formaction', label) + '>' + esc(label) + '</button>';
       }).join('') +
       '<button class="btn-2" ' + act('nav', 'list|' + S.type) + '>Cancel</button></div>';
     return html;
+  }
+
+  /** Every shown New lead field, as the payload for op 'createLead'. */
+  function leadPayload(ltype) {
+    var values = {}, address = {};
+    var fd = formDef();
+    fd.v.sections.forEach(function (sec) {
+      sec.fields.filter(fieldShown).forEach(function (f) {
+        var t = f.type.replace('*', '');
+        var raw = S.formVals[fKey(f.label)];
+        var v = t === 's' ? selectState(f).val : t === 'c' ? raw === true : (raw === undefined ? '' : String(raw).trim());
+        if (f.label === 'Address Line 1') address.addr1 = v;
+        else if (f.label === 'Address Line 2') address.addr2 = v;
+        else if (f.label === 'City') address.city = v;
+        else if (f.label === 'Country') address.country = v;
+        else if (f.label === 'Mr./Ms.') values.salutation = S.formVals[fKey(f.label)] || '';
+        else if (f.label === 'Primary Subsidiary') { /* sent on its own below */ }
+        else if (LEAD_NS[f.label]) values[LEAD_NS[f.label]] = v;
+      });
+    });
+    if (ltype === 'Individual' && segVal('Identification Type') === 'Passport') {
+      values.custentity_itbs_passportnumber = values.custentity_itbs_customer_nic_passport_id;
+    }
+    var sub = FORMS.leads.sections[0].fields.filter(function (f) { return f.label === 'Primary Subsidiary'; })[0];
+    return { isPerson: ltype === 'Individual', subsidiary: selectState(sub).val, values: values, address: address };
+  }
+
+  function createLeadLive(ltype) {
+    if (S.formSaving) return;
+    if (!S.leadFormOpts) { say('Still loading the form lists from NetSuite'); return; }
+    var lead = leadPayload(ltype);
+    var missing = [['category', 'Category'], ['entitystatus', 'Lead status'], ['currency', 'Currency']]
+      .filter(function (m) { return !lead.values[m[0]]; }).map(function (m) { return m[1]; });
+    if (!lead.subsidiary) missing.push('Primary subsidiary');
+    if (missing.length) { say(missing.join(', ') + (missing.length > 1 ? ' are' : ' is') + ' required'); return; }
+    S.formSaving = true;
+    render();
+    post('createLead', { lead: lead }).then(function (res) {
+      S.formSaving = false;
+      if (!res || !res.id) { render(); return; }  // post() already showed NetSuite's message
+      // The Suitelet already wrote the audit log entry - only the local feed here.
+      S.audit.unshift({ text: 'Lead ' + res.id + ' created', meta: res.id + ' · ' + user().name, time: 'Just now', dot: '#508223' });
+      say('Lead ' + res.id + ' created in NetSuite');
+      S.formVals = {};
+      go('list', 'leads');
+      refresh('leads', 1);
+    });
   }
 
   function saveForm() {
@@ -2097,6 +2286,7 @@
         nic = String(pick(idType === 'Passport' ? 'Passport Number' : 'NIC Number')).trim();
         if (!nic) { say(idType + ' number is required'); return; }
       }
+      if (LIVE) { createLeadLive(ltype); return; }
       var id = 'LEAD/SIB/' + (3568 + S.data.leads.length - 8);
       S.data.leads.push({
         id: id, name: name, type: ltype,
@@ -2365,7 +2555,7 @@
       case 'form':
         var fd = formDef();
         var ft = (fd && fd.def.title) || SINGULAR[S.type] || 'record';
-        return { title: ft, heading: 'New ' + ft.toLowerCase(), sub: 'Fields marked * are required.' };
+        return { title: ft, heading: 'New ' + ft.toLowerCase(), sub: (fd && fd.def.intro) || 'Fields marked * are required.' };
       case 'approvals': return { title:'Approvals', heading:'Approvals', sub:'Placing orders waiting on a decision.' };
       case 'audit': return { title:'Audit trail', heading:'Audit trail', sub:'Every status change, newest first.' };
       case 'notifications': return { title:'Notifications', heading:'Notifications', sub:'What changed since you last signed in.' };
@@ -2764,6 +2954,9 @@
       var busy = S.edit.saving;
       secondary = '<button class="btn" ' + act('editsave') + (busy || !S.leadStatuses ? ' disabled' : '') + '>' + (busy ? 'Saving…' : 'Save') + '</button>' +
         '<button class="btn-2" ' + act('editcancel') + (busy ? ' disabled' : '') + '>Cancel</button>';
+    } else if (S.screen === 'form') {
+      secondary = '<button class="btn-link" ' + act('nav', 'list|' + S.type) + '>Cancel</button>' +
+        '<button class="btn" ' + act('save') + (S.formSaving ? ' disabled' : '') + '>' + (S.formSaving ? 'Saving…' : 'Save') + '</button>';
     } else if (S.screen === 'record') {
       secondary = '<button class="btn-2" ' + act(S.type === 'leads' ? 'editlead' : 'noop') + '>Edit</button>';
       if (S.type === 'prospects') secondary += '<button class="btn-2" ' + act('printcif') + '>Print CIF</button>';

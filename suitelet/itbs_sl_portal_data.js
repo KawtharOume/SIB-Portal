@@ -109,6 +109,34 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
     }
   }
 
+  function handleLeadFormOptions(response) {
+    try {
+      writeJson(response, { status: 'ok', data: portalLeads.formOptions() });
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data leadFormOptions failed', details: err });
+      writeJson(response, { status: 'error', message: 'Could not load the lead form lists from NetSuite.' });
+    }
+  }
+
+  function handleCreateLead(response, body, user) {
+    if (!body.lead || typeof body.lead !== 'object') {
+      writeJson(response, { status: 'error', message: 'Missing lead details.' });
+      return;
+    }
+    try {
+      const result = portalLeads.createLead(body.lead);
+      audit.write({ action: 'createLead', module: 'Pipeline', ok: true,
+        message: result.id + ' created (' + result.name + ')',
+        recordType: 'lead', recordId: result.internalId, user: user });
+      writeJson(response, { status: 'ok', data: result });
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data createLead failed', details: err });
+      audit.write({ action: 'createLead', module: 'Pipeline', ok: false,
+        message: 'Create lead: ' + (err.message || err), user: user });
+      writeJson(response, { status: 'error', message: err.message || 'Could not create the lead.' });
+    }
+  }
+
   function onRequest(context) {
     const response = context.response;
 
@@ -139,6 +167,8 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
     if (body.op === 'uploadFile') { handleUploadFile(response, body, user); return; }
     if (body.op === 'leadStatuses') { handleLeadStatuses(response); return; }
     if (body.op === 'updateLeadStatus') { handleUpdateLeadStatus(response, body, user); return; }
+    if (body.op === 'leadFormOptions') { handleLeadFormOptions(response); return; }
+    if (body.op === 'createLead') { handleCreateLead(response, body, user); return; }
 
     writeJson(response, { status: 'error', message: 'Unsupported operation.' });
   }

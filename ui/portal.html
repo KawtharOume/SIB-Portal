@@ -541,6 +541,246 @@
   .opp-editing { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(49,45,42,.06); }
   .opp-editing .opp-grid { gap:18px 20px; }
   .opp-editing .fld { height:40px; }
+
+  /* ============================================================
+     Soft & minimal look (chosen Dec 2026): floating rounded sidebar,
+     no top bar strip, rounded cards with soft shadows instead of
+     borders, pill buttons and badges, pastel status colours, no blue.
+     Layout and the opportunity timeline are unchanged.
+     The font stack prefers Plus Jakarta Sans when the PC has it; the
+     file still loads no external fonts (NetSuite/offline rule above).
+     ============================================================ */
+  :root {
+    --page-bg:#f4f2ef; --edge:#ece8e4; --card-r:20px;
+    --primary:#1c1a18; --primary-hover:#000; --primary-ring:rgba(28,26,24,.16);
+    --link:#1c1a18; --link-hover:#000; --oj-focus:#1c1a18;
+    --side-bg:#1c1a18; --side-solid:#1c1a18; --side-ink:#d9d3cc; --side-muted:#8a837c;
+    --side-hover:rgba(255,255,255,.07); --side-on-bg:#fff; --side-on-ink:#1c1a18;
+    --soft-shadow:0 1px 2px rgba(28,26,24,.04), 0 8px 24px rgba(28,26,24,.05);
+    --oj-font:'Plus Jakarta Sans','Segoe UI Variable Text','Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;
+  }
+  html, body { background:var(--page-bg); }
+  :focus-visible { outline:2px solid #1c1a18; outline-offset:2px; }
+  a { color:var(--ink); text-decoration-color:#bcb6b1; }
+  /* sidebar: a floating rounded panel */
+  aside { margin:14px 0 14px 14px; top:14px; height:calc(100vh - 28px); border-radius:24px; flex-basis:248px; }
+  .side-head { text-transform:none; letter-spacing:0; font-size:12px; font-weight:600; padding:18px 24px 6px; }
+  .side-item { border-radius:999px; min-height:40px; }
+  .side-item.on { background:#fff; color:#1c1a18; font-weight:700; }
+  .side-item.on:hover { background:#fff; color:#1c1a18; }
+  .side-foot { border-top:1px solid rgba(255,255,255,.08); }
+  .side-user .av { border-radius:50%; background:#3a3633; }
+  /* top: no strip, pills sit on the page */
+  .topbar { background:transparent; border-bottom:0; position:static; padding:14px 28px 0; }
+  .crumbs button { color:#8a837c; }
+  .search { border:0; border-radius:999px; height:42px; background-color:#fff; box-shadow:0 1px 2px rgba(28,26,24,.06); }
+  .search:hover { border:0; }
+  .search:focus { border:0; box-shadow:0 0 0 2px #1c1a18; }
+  .avatar { border-radius:50%; background:#e9e4de; color:#1c1a18; }
+  .topbar .count { border-radius:999px; }
+  /* headings */
+  .pagehead { padding:16px 28px 0; align-items:flex-end; }
+  h1 { font-weight:800; letter-spacing:-.02em; }
+  .sub { color:#6f6862; }
+  .pg-back { display:inline-flex; align-items:center; gap:6px; font-size:14px; color:#6f6862; margin-bottom:10px; padding:4px 0; }
+  .pg-back:hover { color:var(--ink); }
+  .pg-back svg { width:16px; height:16px; }
+  /* cards */
+  .card { border:0; border-radius:20px; box-shadow:var(--soft-shadow); }
+  .card-h { border-bottom:0; font-size:17px; font-weight:700; padding:20px 22px 8px; }
+  .tile { border-top:0; }
+  .tile::before { content:''; display:block; width:28px; height:4px; border-radius:4px; background:var(--tile-c,#1c1a18); margin-bottom:14px; }
+  .tile:hover { box-shadow:0 2px 4px rgba(28,26,24,.05), 0 14px 32px rgba(28,26,24,.08); border-top:0; }
+  .tile-l { font-weight:600; color:#6f6862; }
+  .row-link { border-bottom:1px solid #f4f1ee; }
+  .next, .stepper, .opp-track { border:0; border-radius:20px; box-shadow:var(--soft-shadow); }
+  .next { border-left:0; }
+  .next, .stepper { margin:20px 28px 0; }
+  .next-k { color:#8a837c; }
+  /* buttons and badges */
+  .btn, .btn-no { border-radius:999px; height:42px; font-weight:600; }
+  .btn { background:#1c1a18; }
+  .btn-2 { border-radius:999px; height:42px; border-color:#e7e3df; font-weight:600; }
+  .opp-btn { border-radius:999px; height:42px; border-color:#e7e3df; font-weight:600; box-shadow:none; }
+  .opp-btn-dark { background:#1c1a18; border-color:#1c1a18; }
+  .line-btn { border-radius:999px; }
+  .st, .count, .badge, .opp-pill-st { border-radius:999px; font-weight:600; padding:2px 11px; }
+  .chip, .of-pill { border-color:#e7e3df; }
+  .chip.on, .of-pill.on { background:#1c1a18; border-color:#1c1a18; }
+  /* fields */
+  .fld { border-radius:12px; border-color:#e7e3df; }
+  .fld:hover { border-color:#d4cfca; }
+  .fld:focus { border-color:#1c1a18; box-shadow:0 0 0 1px #1c1a18; }
+  .f-ro { border-radius:12px; }
+  .of-search { border-radius:999px; border-color:#e7e3df; }
+  .of-search:focus-within { border-color:#1c1a18; box-shadow:0 0 0 1px #1c1a18; }
+  .of-pop { border:0; border-radius:16px; box-shadow:0 12px 32px rgba(28,26,24,.16); }
+  .of-opt { border-radius:10px; }
+  /* tables */
+  table.data th, table.opp-tbl th { background:#faf9f7; color:#8a837c; font-size:13px; font-weight:600; border-bottom:1px solid #f0ece8; }
+  table.data td, table.opp-tbl td { border-bottom:1px solid #f4f1ee; }
+  table.data tbody tr:hover { background:#faf9f7; }
+  .opp-scroll { margin:0 12px 12px; border:1px solid #f0ece8; border-radius:14px; }
+  /* tabs: rounded segmented control */
+  .tabs { gap:4px; border-bottom:0; background:#f3f0ed; margin:16px 20px 4px; padding:4px; border-radius:999px; width:max-content; max-width:calc(100% - 40px); }
+  .tab { height:36px; border:0; border-radius:999px; padding:0 16px; color:#6f6862; }
+  .tab.on { background:#fff; color:#1c1a18; font-weight:700; box-shadow:0 1px 3px rgba(28,26,24,.08); }
+  .opp-pills { background:#f3f0ed; border-radius:999px; }
+  .opp-pill { border-radius:999px; }
+  .opp-rel-h { border-bottom:0; padding:18px 22px; }
+  /* opportunity page details */
+  .opp-head { padding:14px 28px 0; }
+  .opp-h2 { font-size:17px; font-weight:700; border-bottom:0; padding-bottom:0; margin-bottom:18px; }
+  .opp-l { text-transform:none; letter-spacing:0; font-size:13px; font-weight:400; color:#8a837c; margin-bottom:4px; }
+  .opp-v { font-weight:500; }
+  .opp-sum { border:0; box-shadow:none; background:#f6f4f1; border-radius:16px; padding:20px; flex-basis:280px; }
+  .opp-sum-k { font-size:13px; color:#8a837c; }
+  .opp-sum-big { font-size:30px; font-weight:800; letter-spacing:-.02em; margin:2px 0 14px; }
+  .opp-sum-r2 { display:flex; justify-content:space-between; gap:12px; font-size:14px; color:#6f6862; margin-top:10px; }
+  .opp-sum-r2 b { color:var(--ink); font-weight:600; }
+  .opp-sum-bar { margin:10px 0 0; height:8px; border-radius:999px; background:#e7e2dc; }
+  .opp-sum-bar i { border-radius:999px; background:#1c1a18; }
+  .opp-file { border:0; background:#faf9f7; border-radius:14px; }
+  .opp-file:hover { background:#f3f0ed; }
+  .opp-fbadge { width:34px; height:34px; flex-basis:34px; border-radius:10px; align-items:center; padding:0; font-size:10px; }
+  .opp-drop { border-radius:14px; border-color:#ddd7d1; }
+  .opp-count { border-radius:999px; background:#f3f0ed; }
+  .opp-editing { box-shadow:0 0 0 2px #1c1a18, var(--soft-shadow); }
+  .opp-h2-note { border-radius:999px; }
+  /* misc */
+  .note, .err { border-radius:14px; }
+  .toast { border-radius:16px; background:#1c1a18; }
+  .mode { border:0; box-shadow:var(--soft-shadow); }
+  .foot { border-top:0; }
+  /* New opportunity form */
+  .onf { display:flex; gap:20px; align-items:flex-start; flex-wrap:wrap; }
+  .onf-main { flex:1 1 640px; min-width:0; display:flex; flex-direction:column; gap:16px; }
+  .onf-side { flex:0 0 300px; position:sticky; top:20px; }
+  .onf-card { padding:22px 24px; }
+  .onf-h { font-size:17px; font-weight:700; margin-bottom:18px; }
+  .onf-g { padding:0 0 16px; }
+  .onf-gt { font-size:13px; font-weight:600; color:#8a837c; margin-bottom:12px; }
+  .onf-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px 18px; }
+  .onf-card > .onf-grid { margin-top:0; }
+  @media (max-width:1200px) { .onf-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .onf-notes > div:last-child { grid-column:span 2 !important; }
+  .onf-notes .f-area { min-height:0; height:40px; padding:9px 12px; resize:vertical; }
+  .onf-card .onf-g:last-child { padding-bottom:0; }
+  .onf-items { padding-bottom:12px; }
+  .onf-items-h { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+  .onf-items-cur { display:flex; gap:12px; }
+  .onf-items-cur > div { width:150px; }
+  .onf-btns { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .onf-items .opp-scroll { margin:0; }
+  .onf-empty { text-align:left; color:#8a837c; height:64px !important; font-size:14px !important; }
+  .onf-sum { padding:22px; }
+  .onf-sum-k { font-size:13px; color:#8a837c; }
+  .onf-sum-big { font-size:28px; font-weight:800; letter-spacing:-.02em; margin:2px 0 12px; }
+  .onf-sum-note { font-size:12.5px; color:#8a837c; margin:16px 0 14px; padding-top:14px; border-top:1px solid #f4f1ee; }
+  .onf-save { width:100%; justify-content:center; margin-top:8px; }
+  /* New opportunity side cards: attachments and audit log */
+  .onf-side { display:flex; flex-direction:column; gap:16px; position:static; }
+  .fs-card { padding:20px 22px; }
+  .fs-h { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#8a837c; }
+  .fs-h svg { width:15px; height:15px; }
+  .fs-s { font-size:14px; color:#8a837c; margin:6px 0 14px; }
+  .fs-files { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
+  .opp-nofiles { font-size:14px; color:#8a837c; padding:6px 0 2px; }
+  .fs-file { display:flex; align-items:center; gap:10px; background:#faf9f7; border-radius:12px; padding:8px 10px; }
+  .fs-file b { display:block; font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fs-file small { display:block; font-size:12px; color:#8a837c; }
+  .fs-drop { display:flex; align-items:center; justify-content:center; height:46px; border:1.5px dashed #d4cfca; border-radius:12px; background:#faf9f7; font-size:15px; font-weight:600; cursor:pointer; }
+  .fs-drop:hover, .fs-drop.over { border-color:#1c1a18; background:#f3f0ed; }
+  .fs-ev { padding:12px 0; border-bottom:1px solid #f0ece8; }
+  .fs-n { margin-left:auto; font-size:12px; font-weight:700; letter-spacing:0; color:#6f6862; background:#f3f0ed; border-radius:999px; padding:1px 8px; }
+  .fs-log { max-height:300px; overflow-y:auto; margin:6px -8px 0 0; padding-right:8px; }
+  .fs-log::-webkit-scrollbar { width:6px; }
+  .fs-log::-webkit-scrollbar-thumb { background:#d4cfca; border-radius:6px; border:0; }
+  .fs-ev:last-child { border-bottom:0; padding-bottom:0; }
+  .fs-ev b { display:block; font-size:15px; font-weight:700; }
+  .fs-ev small { display:block; font-size:13px; color:#8a837c; margin-top:3px; }
+  .f-miss, .fld.f-miss, .li-in.f-miss { border-color:#d63b25 !important; box-shadow:0 0 0 1px #d63b25; }
+  .onf-miss { font-size:13px; color:#b3311f; background:#fff4f2; border-radius:12px; padding:10px 12px; margin-bottom:6px; }
+  select.li-tax { width:170px; }
+  .fld.ent-on { background-color:#faf9f7; font-weight:600; }
+  /* Opportunity line items and item popups */
+  .li-h { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+  .li-acts { display:flex; gap:10px; }
+  .li-btn { gap:8px; height:40px; }
+  .li-btn svg { width:16px; height:16px; }
+  .li-cur { display:grid; grid-template-columns:1fr 1fr; gap:16px 18px; margin-bottom:18px; }
+  .li-box { border:1px solid #f0ece8; border-radius:14px; overflow:hidden; }
+  .li-scroll { margin:0 !important; border:0 !important; border-radius:0 !important; }
+  table.li-tbl { width:100%; min-width:980px; }
+  table.li-tbl th { height:44px; padding:0 8px; font-size:13px; font-weight:600; color:#8a837c; background:#faf9f7; border-bottom:1px solid #f0ece8; white-space:nowrap; text-align:left; }
+  table.li-tbl th i, .im-l i { color:#c0392b; font-style:normal; }
+  table.li-tbl td { padding:8px 8px; border-bottom:1px solid #f4f1ee; font-size:14px; vertical-align:middle; white-space:nowrap; }
+  table.li-tbl th:first-child, table.li-tbl td:first-child { padding-left:14px; }
+  .li-item b { display:block; font-weight:600; }
+  .li-item small, .im-opt small, .im-sel small, .im-tbl td small { display:block; font-size:12px; color:#8a837c; }
+  .li-in { height:36px; width:84px; border:1px solid #e7e3df; border-radius:10px; padding:0 10px; background:#fff; font:inherit; font-size:14px; }
+  select.li-in { width:104px; padding-right:4px; }
+  .li-in:focus { outline:0; border-color:#1c1a18; box-shadow:0 0 0 1px #1c1a18; }
+  .li-wide { width:160px; }
+  .li-num { text-align:right; }
+  .li-in.li-num { width:108px; }
+  .li-in.li-qty { width:64px; }
+  .li-r { text-align:right !important; }
+  .li-rm { width:30px; height:30px; border-radius:50%; font-size:18px; line-height:30px; color:#8a837c; }
+  .li-rm:hover { background:#f3f0ed; color:#1c1a18; }
+  .li-empty { height:76px; color:#8a837c; text-align:left; }
+  .li-foot { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 20px; background:#faf9f7; border-top:1px solid #f0ece8; }
+  .li-tot { display:flex; align-items:baseline; gap:24px; }
+  .li-tot span { font-size:15px; font-weight:600; color:#6f6862; }
+  .li-tot b { font-size:18px; font-weight:800; }
+  .li-link { font-size:14px; font-weight:600; text-decoration:underline; text-decoration-color:#bcb6b1; text-underline-offset:3px; }
+  .im-back { position:fixed; inset:0; background:rgba(28,26,24,.38); z-index:100; display:flex; align-items:flex-start; justify-content:center; padding:6vh 16px; overflow:auto; }
+  .im { width:780px; max-width:100%; background:#fff; border-radius:20px; box-shadow:0 24px 60px rgba(28,26,24,.25); }
+  .im-wide { width:1120px; }
+  .im-h { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding:22px 24px 18px; border-bottom:1px solid #f0ece8; }
+  .im-t { font-size:19px; font-weight:800; }
+  .im-s { font-size:14px; color:#8a837c; margin-top:3px; }
+  .im-x { width:38px; height:38px; border-radius:12px; background:#f3f0ed; font-size:20px; flex:0 0 38px; }
+  .im-x:hover { background:#e9e4de; }
+  .im-b { padding:20px 24px 22px; }
+  .im-l { display:block; font-size:14px; font-weight:600; margin:14px 0 7px; }
+  .im-b > .im-l:first-child { margin-top:0; }
+  .im-search { position:relative; }
+  .im-dd { position:absolute; left:0; right:0; top:46px; z-index:5; background:#fff; border-radius:14px; box-shadow:0 14px 34px rgba(28,26,24,.18); padding:6px; max-height:300px; overflow:auto; }
+  .im-opt { display:block; width:100%; text-align:left; padding:9px 12px; border-radius:10px; }
+  .im-opt:hover { background:#f6f4f1; }
+  .im-opt b { font-weight:600; font-size:14px; }
+  .im-none { padding:12px; font-size:14px; color:#8a837c; }
+  .im-hint { font-size:12.5px; color:#8a837c; margin-top:6px; }
+  .im-hint b { color:#1c1a18; font-weight:600; }
+  .im-row { display:flex; gap:16px; }
+  .im-row > div { width:170px; }
+  .im-row > .im-grow { flex:1; width:auto; }
+  .im-f { display:flex; align-items:center; gap:10px; padding:16px 24px; background:#faf9f7; border-top:1px solid #f0ece8; border-radius:0 0 20px 20px; }
+  .im-cols { display:grid; grid-template-columns:1.1fr .9fr; gap:20px; }
+  .im-col { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .im-ct { font-size:14px; font-weight:700; display:flex; justify-content:space-between; }
+  .im-ct span { font-weight:600; color:#8a837c; font-size:13px; }
+  .im-list { border:1px solid #f0ece8; border-radius:14px; height:420px; overflow:auto; }
+  table.im-tbl { width:100%; }
+  table.im-tbl th { position:sticky; top:0; background:#faf9f7; height:40px; padding:0 12px; font-size:13px; font-weight:600; color:#8a837c; text-align:left; border-bottom:1px solid #f0ece8; }
+  table.im-tbl td { padding:9px 12px; font-size:14px; border-bottom:1px solid #f4f1ee; color:#4a4542; }
+  table.im-tbl td:first-child { color:#1c1a18; }
+  table.im-tbl td b { font-weight:600; }
+  table.im-tbl tbody tr { cursor:pointer; }
+  table.im-tbl tbody tr:hover { background:#faf9f7; }
+  table.im-tbl tbody tr.on { background:#f3f0ed; }
+  .im-tick { float:left; width:20px; height:20px; margin:1px 10px 0 0; border-radius:6px; border:1.5px solid #d4cfca; display:flex; align-items:center; justify-content:center; color:#fff; }
+  tr.on .im-tick { background:#1c1a18; border-color:#1c1a18; }
+  .im-empty { text-align:center; color:#8a837c !important; padding:28px 12px !important; cursor:default; }
+  .im-sels { background:#faf9f7; border-radius:14px; height:466px; overflow:auto; padding:8px; }
+  .im-nosel { text-align:center; color:#6f6862; font-size:14px; line-height:1.6; padding-top:60px; }
+  .im-sel { display:flex; align-items:center; gap:12px; background:#fff; border-radius:12px; padding:10px 12px; margin-bottom:6px; }
+  .im-sel b { display:block; font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .im-sel label { display:flex; align-items:center; gap:8px; font-size:13px; color:#8a837c; }
+  .im-sel .fld { width:72px; height:36px; }
+  @media (max-width:900px) { .im-cols { grid-template-columns:1fr; } }
+  @media (max-width:860px) { aside { margin:0; border-radius:0; height:auto; } }
   /* Dialogs: action inputs, email, notes/calls/tasks, PDF preview, duplicate check */
   .md-back { position:fixed; inset:0; background:rgba(22,21,19,.45); z-index:600; display:flex; align-items:center; justify-content:center; padding:24px; }
   .md { background:#fff; border-radius:12px; width:min(520px,96vw); max-height:92vh; display:flex; flex-direction:column; box-shadow:0 24px 60px rgba(0,0,0,.3); }
@@ -558,8 +798,7 @@
   .pager { display:flex; justify-content:center; align-items:center; gap:14px; padding:16px 0 12px; font-size:13px; color:var(--muted); }
   .aud-f { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); }
   .aud-f .fld { height:34px; width:auto; }
-  /* ============================================================
-     Soft & minimal look (chosen Dec 2026): floating rounded sidebar,
+  /* =====================================================     Soft & minimal look (chosen Dec 2026): floating rounded sidebar,
      no top bar strip, rounded cards with soft shadows instead of
      borders, pill buttons and badges, pastel status colours, no blue.
      Layout and the opportunity timeline are unchanged.
@@ -807,6 +1046,56 @@
   .fld:focus, .li-in:focus, .fld.f-in:focus { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(28,26,24,.06); }
   .search:focus { box-shadow:0 0 0 3px rgba(28,26,24,.06), 0 1px 2px rgba(28,26,24,.06); }
   .of-search:focus-within { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(28,26,24,.06); }
+=======
+
+  /* Auto-hide menu (same behaviour as the Procurement portal): on wide screens the
+     sidebar slides in when the cursor reaches the left edge and slides away when it
+     leaves. The menu button at the top left pins it open; the choice is remembered. */
+  .nav-pin { display:none; }
+  #sibNavEdge { display:none; }
+  @media (min-width:1025px) {
+    .nav-pin { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; flex:0 0 36px;
+      border-radius:999px; color:#655f5b; background:transparent; }
+    .nav-pin:hover { background:rgba(28,26,24,.06); color:#1c1a18; }
+    html.sib-nav-slide aside { position:fixed !important; left:0; top:14px; z-index:1300;
+      transform:translateX(calc(-100% - 20px)); transition:transform .22s ease, box-shadow .22s ease; box-shadow:none; }
+    html.sib-nav-slide.sib-nav-open aside { transform:none; box-shadow:0 0 48px rgba(28,26,24,.30); }
+    html.sib-nav-slide #sibNavEdge { display:block; position:fixed; left:0; top:0; bottom:0; width:14px; z-index:1299; cursor:pointer; }
+    #sibNavEdge:after { content:''; position:absolute; left:3px; top:50%; width:4px; height:56px; margin-top:-28px; border-radius:4px;
+      background:rgba(28,26,24,.22); transition:background .15s; }
+    #sibNavEdge:hover:after { background:rgba(28,26,24,.5); }
+  }
+
+  /* Sidebar and font matched to the Omnicane Procurement portal (Dec 2026):
+     Redwood font stack, full-height square dark sidebar, upper-case section
+     heads, 14px rows with a soft white highlight, square teal avatar. */
+  :root {
+    --oj-font:"Oracle Sans",-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    --side-bg:rgb(49,45,42); --side-solid:rgb(49,45,42); --side-ink:rgb(174,168,162); --side-muted:rgb(101,95,91);
+    --side-hover:rgba(255,255,255,.05); --side-on-bg:rgba(255,255,255,.09); --side-on-ink:#fff;
+  }
+  html, body, button, input, select, textarea { font-family:var(--oj-font); -webkit-font-smoothing:antialiased; }
+  aside { margin:0; top:0; height:100vh; border-radius:0; flex:0 0 248px; width:248px; background:var(--side-bg);
+    color:var(--side-ink); overflow:hidden; }
+  aside > div:nth-child(2) { overflow-y:auto; padding:6px 12px 12px !important; }
+  .side-top { padding:20px 20px 18px; border-bottom:0; }
+  .side-head { text-transform:uppercase; font-size:10.5px; letter-spacing:.13em; font-weight:700; color:var(--side-muted);
+    padding:16px 12px 7px; }
+  .side-item { width:100%; margin:0; padding:9px 12px; min-height:0; gap:11px; border-radius:9px; border-left:0;
+    font-size:14px; font-weight:500; color:var(--side-ink); }
+  .side-item:hover { background:var(--side-hover); color:var(--side-ink); }
+  .side-item.on, .side-item.on:hover { background:var(--side-on-bg); color:#fff; font-weight:600; }
+  .side-item svg { width:18px; height:18px; flex:0 0 18px; }
+  .pill-n { min-width:19px; height:19px; line-height:19px; padding:0 5px; border-radius:6px; font-size:11px; font-weight:800; }
+  .side-foot { padding:14px 18px; border-top:1px solid rgba(255,255,255,.07); }
+  .side-user .av { width:36px; height:36px; border-radius:9px; background:#1f708d; color:#fff; font-weight:700; font-size:13px; }
+  .side-user .nm { color:#eef1f5; font-weight:600; font-size:13.5px; }
+  .side-user .rl { font-size:11.5px; }
+  @media (min-width:1025px) {
+    html.sib-nav-slide aside { top:0; bottom:0; height:100vh; transform:translateX(-100%); }
+    html.sib-nav-slide.sib-nav-open aside { box-shadow:0 0 48px rgba(9,14,24,.38); }
+  }
+  @media (max-width:860px) { aside { height:auto; width:auto; } }
 </style>
 </head>
 <body>
@@ -3724,7 +4013,24 @@
       return '<div style="min-width:0">' + lbl() + body + '</div>';
     }
 
-    if (t === 's') {
+    if (S.screen === 'form' && S.type === 'opportunities' && f.label === 'Lead/Prospect') return entityPickerHtml(label);
+    if (S.screen === 'form' && S.type === 'opportunities' && t === 's' && OPP_LIST_FOR[f.label]) {
+      var lo = oppCreateOpts();
+      var list = lo ? (lo[OPP_LIST_FOR[f.label]] || []) : null;
+      var miss = S.formMissing && S.formMissing.indexOf(f.label) !== -1 && !val;
+      body = '<select class="fld f-in' + (miss ? ' f-miss' : '') + '" data-bind="formVals.' + esc(key) + '"' + (list ? '' : ' disabled') + '>' +
+        (list ? '<option value=""></option>' + list.map(function (o) {
+          return '<option value="' + esc(o.id) + '"' + (String(o.id) === String(val || '') ? ' selected' : '') + '>' + esc(o.name) + '</option>';
+        }).join('') : '<option>Loading…</option>') + '</select>';
+      return '<div style="min-width:0"><div class="f-l" style="margin-bottom:5px">' + esc(label) + '</div>' + body + '</div>';
+    }
+    if (t === 's' && f.label === 'Type' && S.type === 'opportunities' && FORMS.opportunities.variants) {
+      // Type chooses Motor or Non-Motor, which swaps the rest of the form.
+      body = '<select class="fld f-in" data-bind="formVariant">' +
+        Object.keys(FORMS.opportunities.variants).map(function (o) {
+          return '<option' + (o === S.formVariant ? ' selected' : '') + '>' + esc(o) + '</option>';
+        }).join('') + '</select>';
+    } else if (t === 's') {
       var st = selectState(f);
       var list = st.only ? st.opts : [{ id: '', name: '' }].concat(st.opts);
       if (st.val && !list.some(function (o) { return o.id === st.val; })) list = list.concat([{ id: st.val, name: st.val }]);
@@ -4325,7 +4631,7 @@
     if (S.type === 'opportunities' && fd.variants) return oppNewFormHtml(fd);
     var def = fd.def, v = fd.v;
     var html = '';
-    if (fd.variants) {
+    if (fd.variants && S.type !== 'opportunities') {
       html += '<div class="lob-row"><span class="lob-label">LINE OF BUSINESS</span>' +
         fd.variants.map(function (name) {
           return '<button class="chip' + (S.formVariant === name ? ' on' : '') + '" ' + act('variant', name) + '>' + esc(name) + '</button>';
@@ -5229,7 +5535,10 @@
     }
 
     return '<div class="app">' + sideHtml() + '<main>' +
-      '<div class="topbar">' + crumbHtml() +
+      '<div class="topbar"><button class="nav-pin" id="sibNavPin" type="button" aria-label="Menu" title="' +
+        (navPinned() ? 'Auto-hide menu' : 'Pin menu open') + '">' +
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>' +
+        crumbHtml() +
         (S.screen === 'list'
           // Lists have their own search box in the filter bar (searched in NetSuite).
           ? '<span class="search" style="visibility:hidden" aria-hidden="true"></span>'
@@ -5273,6 +5582,7 @@
     root.innerHTML = html;
     redwoodCase(root);
     if (S.authed) saveLocation();
+    if (typeof navApply === 'function') navApply();
     if (keep) {
       var back = root.querySelector('[data-bind="' + keep.bind + '"]');
       if (back) { back.focus(); if (keep.pos !== null && back.setSelectionRange) { try { back.setSelectionRange(keep.pos, keep.pos); } catch (e) {} } }
@@ -5479,6 +5789,45 @@
     if (!el) return;
     var path = el.getAttribute('data-bind');
     var v = el.type === 'checkbox' ? el.checked : el.value;
+    if (path === 'ent.q') {
+      if (ev.type !== 'input') return;
+      var ep2 = S.entityPick;
+      ep2.q = v; ep2.open = true;
+      if (ep2.chosen && v !== ep2.chosen.name) ep2.chosen = null;
+      clearTimeout(S.entTimer);
+      S.entTimer = setTimeout(searchEntitiesNow, LIVE ? 300 : 60);
+      render();
+      return;
+    }
+    if (path.indexOf('im.') === 0) {
+      var im = S.itemModal;
+      if (!im) return;
+      var ik = path.slice(3);
+      im[ik] = v;
+      if (ik === 'q') {
+        if (ev.type !== 'input') return;
+        if (im.mode === 'one') { im.dd = true; if (im.item && v !== im.item.name) im.item = null; }
+        render();
+      } else if (ik === 'qty' && ev.type === 'change' && im.item && !itemIsPct(im.item) && im.item.price !== '' && im.item.price !== null) {
+        im.amount = (numOf(v) * numOf(im.item.price)).toFixed(2); render();
+      }
+      return;
+    }
+    if (path.indexOf('ims.') === 0) { if (S.itemModal && S.itemModal.sel[Number(path.slice(4))]) S.itemModal.sel[Number(path.slice(4))].qty = v; return; }
+    if (path.indexOf('ol.') === 0) {
+      var op = path.split('.'), ln = (S.oppLines || [])[Number(op[1])];
+      if (!ln) return;
+      ln[op[2]] = v;
+      if (ev.type === 'change') {
+        if ((op[2] === 'qty' || op[2] === 'rate') && ln.rate !== '') ln.amount = (numOf(ln.qty) * numOf(ln.rate)).toFixed(2);
+        render();
+      }
+      return;
+    }
+    if (path === 'formVariant') {
+      if (ev.type === 'change' && v !== S.formVariant) { S.formVariant = v; applyOppDefaults(); formLog('Type changed to ' + v); render(); }
+      return;
+    }
     if (path === 'flt.q') {
       // Search as you type (in NetSuite when live); wait for a pause first.
       if (ev.type !== 'input' || !S.type) return;
@@ -5698,12 +6047,6 @@
 
 
   /* ============================================================
-     Remember where the user is, so a page reload (F5) reopens the same
-     screen instead of the dashboard. Kept in the address after '#', e.g.
-     #record/opportunities/OPP%2FSIB%2F4771 - the Suitelet's own ?script=&deploy=
-     part of the URL is left untouched.
-     ============================================================ */
-  /* ============================================================
      Routes (A10): #/policies (a list), #/policies/POL/SIB/512 (a
      record - the number keeps its slashes), #/approvals, #/vehicle/<id>/<opp>.
      Every screen change is a browser history entry, so Back/Forward
@@ -5786,6 +6129,46 @@
     NAV_DEPTH = (ev.state && ev.state.d) || 0;
     if (S.authed) restoreLocation();
   });
+  /* ============================================================
+     Auto-hide menu - ported from the Procurement portal's
+     sidebar_slide.js. render() replaces the page, so the sidebar is
+     found fresh each time and events are delegated from the document.
+     ============================================================ */
+  var NAV_KEY = 'sib_nav_pinned', navTimer = null;
+  function navPinned() { try { return localStorage.getItem(NAV_KEY) === '1'; } catch (e) { return false; } }
+  function navSliding() { return !!S.authed && window.innerWidth > 1024 && !navPinned(); }
+  function navApply() {
+    var root = document.documentElement, slide = navSliding();
+    root.classList.toggle('sib-nav-slide', slide);
+    if (!slide) root.classList.remove('sib-nav-open');
+    var b = document.getElementById('sibNavPin');
+    if (b) b.title = navPinned() ? 'Auto-hide menu' : 'Pin menu open';
+    if (!document.getElementById('sibNavEdge') && document.body) {
+      var e = document.createElement('div'); e.id = 'sibNavEdge'; e.title = 'Show menu'; document.body.appendChild(e);
+    }
+  }
+  function navOpen() { clearTimeout(navTimer); document.documentElement.classList.add('sib-nav-open'); }
+  function navClose(delay) {
+    clearTimeout(navTimer);
+    navTimer = setTimeout(function () { document.documentElement.classList.remove('sib-nav-open'); }, delay == null ? 250 : delay);
+  }
+  function inNav(t) { return !!(t && t.closest && (t.closest('aside') || t.closest('#sibNavEdge'))); }
+  document.addEventListener('mouseover', function (e) { if (navSliding() && inNav(e.target)) navOpen(); }, true);
+  document.addEventListener('mouseout', function (e) { if (navSliding() && inNav(e.target) && !inNav(e.relatedTarget)) navClose(); }, true);
+  document.addEventListener('click', function (e) {
+    if (navSliding() && e.target.closest && e.target.closest('#sibNavEdge')) { navOpen(); return; }
+    if (e.target.closest && e.target.closest('#sibNavPin')) {
+      try { localStorage.setItem(NAV_KEY, navPinned() ? '0' : '1'); } catch (er) { /* private mode */ }
+      navApply();
+      return;
+    }
+    // Picking a page from the slid-in menu closes it.
+    if (navSliding() && e.target.closest && e.target.closest('aside [data-act]')) navClose(0);
+  }, true);
+  document.documentElement.addEventListener('mouseleave', function () { if (navSliding()) navClose(400); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') navClose(0); });
+  window.addEventListener('resize', navApply);
+  navApply();
 
   /* ============================================================
      Boot

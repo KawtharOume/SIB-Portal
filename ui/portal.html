@@ -541,7 +541,23 @@
   .opp-editing { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(49,45,42,.06); }
   .opp-editing .opp-grid { gap:18px 20px; }
   .opp-editing .fld { height:40px; }
-
+  /* Dialogs: action inputs, email, notes/calls/tasks, PDF preview, duplicate check */
+  .md-back { position:fixed; inset:0; background:rgba(22,21,19,.45); z-index:600; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .md { background:#fff; border-radius:12px; width:min(520px,96vw); max-height:92vh; display:flex; flex-direction:column; box-shadow:0 24px 60px rgba(0,0,0,.3); }
+  .md.wide { width:min(1100px,96vw); height:92vh; }
+  .md-h { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; border-bottom:1px solid var(--hair); font-weight:700; font-size:15px; }
+  .md-x { font-size:22px; line-height:1; color:var(--muted); }
+  .md-d { padding:12px 20px 0; font-size:13px; color:var(--muted); }
+  .md-b { padding:16px 20px; overflow:auto; display:flex; flex-direction:column; gap:12px; flex:1; }
+  .md-b label { display:flex; flex-direction:column; gap:5px; font-size:12.5px; font-weight:600; color:#48606f; }
+  .md-b label.chk { flex-direction:row; align-items:center; gap:8px; }
+  .md-b textarea.fld { min-height:96px; resize:vertical; padding:8px 10px; }
+  .md-txt { font-size:13.5px; }
+  .md-pdf { width:100%; height:100%; min-height:60vh; border:0; background:#f6f4f2; }
+  .md-f { display:flex; justify-content:flex-end; gap:10px; padding:14px 20px; border-top:1px solid var(--hair); }
+  .pager { display:flex; justify-content:center; align-items:center; gap:14px; padding:16px 0 12px; font-size:13px; color:var(--muted); }
+  .aud-f { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); }
+  .aud-f .fld { height:34px; width:auto; }
   /* ============================================================
      Soft & minimal look (chosen Dec 2026): floating rounded sidebar,
      no top bar strip, rounded cards with soft shadows instead of
@@ -689,7 +705,11 @@
   .fs-file { display:flex; align-items:center; gap:10px; background:#faf9f7; border-radius:12px; padding:8px 10px; }
   .fs-file b { display:block; font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .fs-file small { display:block; font-size:12px; color:#8a837c; }
-  .fs-drop { display:flex; align-items:center; justify-content:center; height:46px; border:1.5px dashed #d4cfca; border-radius:12px; background:#faf9f7; font-size:15px; font-weight:600; cursor:pointer; }
+  .fs-drop { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:18px 12px; border:1.5px dashed #d4cfca; border-radius:14px; background:#faf9f7; cursor:pointer; text-align:center; color:#6f6862; }
+  .fs-drop svg { width:22px; height:22px; margin-bottom:4px; }
+  .fs-drop b { font-size:14.5px; font-weight:600; color:#1c1a18; }
+  .fs-drop u, .opp-drop u { text-decoration-color:#bcb6b1; text-underline-offset:3px; }
+  .fs-drop small { font-size:12.5px; color:#8a837c; }
   .fs-drop:hover, .fs-drop.over { border-color:#1c1a18; background:#f3f0ed; }
   .fs-ev { padding:12px 0; border-bottom:1px solid #f0ece8; }
   .fs-n { margin-left:auto; font-size:12px; font-weight:700; letter-spacing:0; color:#6f6862; background:#f3f0ed; border-radius:999px; padding:1px 8px; }
@@ -781,24 +801,6 @@
   .im-sel .fld { width:72px; height:36px; }
   @media (max-width:900px) { .im-cols { grid-template-columns:1fr; } }
   @media (max-width:860px) { aside { margin:0; border-radius:0; height:auto; } }
-  /* Dialogs: action inputs, email, notes/calls/tasks, PDF preview, duplicate check */
-  .md-back { position:fixed; inset:0; background:rgba(22,21,19,.45); z-index:600; display:flex; align-items:center; justify-content:center; padding:24px; }
-  .md { background:#fff; border-radius:12px; width:min(520px,96vw); max-height:92vh; display:flex; flex-direction:column; box-shadow:0 24px 60px rgba(0,0,0,.3); }
-  .md.wide { width:min(1100px,96vw); height:92vh; }
-  .md-h { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; border-bottom:1px solid var(--hair); font-weight:700; font-size:15px; }
-  .md-x { font-size:22px; line-height:1; color:var(--muted); }
-  .md-d { padding:12px 20px 0; font-size:13px; color:var(--muted); }
-  .md-b { padding:16px 20px; overflow:auto; display:flex; flex-direction:column; gap:12px; flex:1; }
-  .md-b label { display:flex; flex-direction:column; gap:5px; font-size:12.5px; font-weight:600; color:#48606f; }
-  .md-b label.chk { flex-direction:row; align-items:center; gap:8px; }
-  .md-b textarea.fld { min-height:96px; resize:vertical; padding:8px 10px; }
-  .md-txt { font-size:13.5px; }
-  .md-pdf { width:100%; height:100%; min-height:60vh; border:0; background:#f6f4f2; }
-  .md-f { display:flex; justify-content:flex-end; gap:10px; padding:14px 20px; border-top:1px solid var(--hair); }
-  .pager { display:flex; justify-content:center; align-items:center; gap:14px; padding:16px 0 12px; font-size:13px; color:var(--muted); }
-  .aud-f { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); }
-  .aud-f .fld { height:34px; width:auto; }
-
   /* Auto-hide menu (same behaviour as the Procurement portal): on wide screens the
      sidebar slides in when the cursor reaches the left edge and slides away when it
      leaves. The menu button at the top left pins it open; the choice is remembered. */
@@ -863,6 +865,12 @@
   .topbar .search:focus { border:1px solid #1c1a18; box-shadow:none; }
   .topbar .nav-pin { border-radius:8px; color:#4a4542; }
   .pagehead { padding-top:22px; }
+
+  /* Focus: a soft ring instead of a dark double outline */
+  input:focus-visible, select:focus-visible, textarea:focus-visible { outline:none; }
+  .fld:focus, .li-in:focus, .fld.f-in:focus { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(28,26,24,.06); }
+  .search:focus { box-shadow:0 0 0 3px rgba(28,26,24,.06), 0 1px 2px rgba(28,26,24,.06); }
+  .of-search:focus-within { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(28,26,24,.06); }
 </style>
 </head>
 <body>
@@ -2846,7 +2854,7 @@
         return '<button class="opp-file" ' + act('viewfile', arg + '|' + f.id) + ' title="' + esc(f.name) + '">' + fileBadge(f.name) +
           '<span style="min-width:0;text-align:left"><b>' + esc(f.name) + '</b><small>' + esc(fileSize(f.size) || 'View') + '</small></span></button>';
       }).join('') +
-        (editing ? '<label class="opp-drop" data-drop="' + esc(arg) + '">' + ICON.up + '<span><b>Drop files here</b><small>or click to browse · PDF, images, Word or Excel up to 8 MB</small></span>' + input + '</label>' : '') +
+        (editing ? '<label class="opp-drop" data-drop="' + esc(arg) + '">' + ICON.up + '<span><b>Drop files here or <u>browse</u></b><small>PDF, images, Word or Excel · up to 8 MB</small></span>' + input + '</label>' : '') +
       '</div>' : '<div class="opp-nofiles">No attachments yet. Press Edit to add files.</div>');
     }
     var parts = attachPreviewParts(S.attachments);
@@ -3062,6 +3070,7 @@
     var oppId = S.type === 'opportunities' ? S.id : (S.vehView && S.vehView.oppId);
     S.vehView = { id: id, oppId: oppId, loading: true, data: null };
     S.screen = 'vehview'; S.query = '';
+    S.navPush = true;  // its own browser history entry, so Back returns to the opportunity
     window.scrollTo(0, 0);
     render();
     if (!LIVE) {
@@ -3753,25 +3762,29 @@
     var hint = typeof f.extra === 'string' ? f.extra : '';
     var opts = Array.isArray(f.extra) ? f.extra : [];
     var body = '';
+    var lbl = function () { return '<div class="f-l form-l">' + esc(f.label) + (req ? ' <i class="req">*</i>' : '') + '</div>'; };
 
-    if (S.screen === 'form' && S.type === 'opportunities' && f.label === 'Lead/Prospect') return entityPickerHtml(label);
+    if (S.screen === 'form' && S.type === 'opportunities' && f.label === 'Lead/Prospect') return entityPickerHtml(f.label, lbl());
     if (S.screen === 'form' && S.type === 'opportunities' && t === 's' && OPP_LIST_FOR[f.label]) {
       var lo = oppCreateOpts();
-      var list = lo ? (lo[OPP_LIST_FOR[f.label]] || []) : null;
+      var olist = lo ? (lo[OPP_LIST_FOR[f.label]] || []) : null;
       var miss = S.formMissing && S.formMissing.indexOf(f.label) !== -1 && !val;
-      body = '<select class="fld f-in' + (miss ? ' f-miss' : '') + '" data-bind="formVals.' + esc(key) + '"' + (list ? '' : ' disabled') + '>' +
-        (list ? '<option value=""></option>' + list.map(function (o) {
+      body = '<select class="fld f-in' + (miss ? ' f-miss' : '') + '" data-bind="formVals.' + esc(key) + '"' + (olist ? '' : ' disabled') + '>' +
+        (olist ? '<option value=""></option>' + olist.map(function (o) {
           return '<option value="' + esc(o.id) + '"' + (String(o.id) === String(val || '') ? ' selected' : '') + '>' + esc(o.name) + '</option>';
-        }).join('') : '<option>Loading…</option>') + '</select>';
-      return '<div style="min-width:0"><div class="f-l" style="margin-bottom:5px">' + esc(label) + '</div>' + body + '</div>';
+        }).join('') : '<option>Loading from NetSuite…</option>') + '</select>';
+      return '<div style="min-width:0">' + lbl() + body + '</div>';
     }
-    if (t === 's' && f.label === 'Type' && S.type === 'opportunities' && FORMS.opportunities.variants) {
+    if (S.screen === 'form' && t === 's' && f.label === 'Type' && S.type === 'opportunities' && FORMS.opportunities.variants) {
       // Type chooses Motor or Non-Motor, which swaps the rest of the form.
       body = '<select class="fld f-in" data-bind="formVariant">' +
         Object.keys(FORMS.opportunities.variants).map(function (o) {
           return '<option' + (o === S.formVariant ? ' selected' : '') + '>' + esc(o) + '</option>';
         }).join('') + '</select>';
-    } else if (t === 's') {
+      return '<div style="min-width:0">' + lbl() + body + '</div>';
+    }
+
+    if (t === 's') {
       var st = selectState(f);
       var list = st.only ? st.opts : [{ id: '', name: '' }].concat(st.opts);
       if (st.val && !list.some(function (o) { return o.id === st.val; })) list = list.concat([{ id: st.val, name: st.val }]);
@@ -3917,21 +3930,21 @@
      ============================================================ */
   // SIB's sales items as NetSuite has them (subsidiary 11), for sample mode.
   var DEMO_ITEMS = [
-    { id: '4844', code: 'Premium Control - AR', name: 'Basic Premium', type: 'Service', description: 'Basic Premium', price: '' },
-    { id: '4843', code: 'Policy Fee - AR', name: 'Policy Fee', type: 'Service', description: 'Policy Fee', price: '' },
-    { id: '4851', code: 'Brokerage Fee', name: 'Brokerage Fee', type: 'Service', description: 'Brokerage Fee', price: 391.30434783 },
-    { id: '4841', code: 'FSC Fee - AR', name: 'FSC Fee', type: 'Service', description: 'FSC Fee', price: '' },
-    { id: '4842', code: 'Hit and Run Fee - AR', name: 'Hit and Run Fee', type: 'Service', description: 'Hit and Run Fee', price: '' },
-    { id: '8128', code: 'Medical Premium Control - AR', name: 'Medical Premium Control - AR', type: 'Service', description: 'Medical Premium', price: '' },
-    { id: '8751', code: 'COMM001', name: 'Commission Medical', type: 'Service', description: 'Commission medical', price: '' },
-    { id: '5510', code: 'Commission', name: 'Commission', type: 'Service', description: '', price: '' },
-    { id: '8750', code: 'DISC001', name: 'Discount 5%', type: 'Discount', description: 'Discount 5%', price: -5 },
-    { id: '8749', code: 'DISC002', name: 'Discount 10%', type: 'Discount', description: 'Discount 10%', price: -10 },
-    { id: '5673', code: 'Special Discount', name: 'Special Discount', type: 'Discount', description: 'Special Discount', price: -6 },
-    { id: '8752', code: 'TDS001', name: 'TDS Receivable on Commission', type: 'Discount', description: 'TDS Receivable on Commission', price: -3 },
-    { id: '7361', code: 'Other Income', name: 'Other Income', type: 'Service', description: 'Other Income', price: '' },
-    { id: '6372', code: 'Licence Cost', name: 'Licence Cost', type: 'Service', description: '', price: '' },
-    { id: '9295', code: 'Rebilling 1', name: 'Rebilling 1', type: 'OthCharge', description: '', price: '' }
+    { id: '4844', code: 'Premium Control - AR', name: 'Basic Premium', type: 'Service', description: 'Basic Premium', price: '', taxCode: '12' },
+    { id: '4843', code: 'Policy Fee - AR', name: 'Policy Fee', type: 'Service', description: 'Policy Fee', price: '', taxCode: '12' },
+    { id: '4851', code: 'Brokerage Fee', name: 'Brokerage Fee', type: 'Service', description: 'Brokerage Fee', price: 391.30434783, taxCode: '14' },
+    { id: '4841', code: 'FSC Fee - AR', name: 'FSC Fee', type: 'Service', description: 'FSC Fee', price: '', taxCode: '12' },
+    { id: '4842', code: 'Hit and Run Fee - AR', name: 'Hit and Run Fee', type: 'Service', description: 'Hit and Run Fee', price: '', taxCode: '12' },
+    { id: '8128', code: 'Medical Premium Control - AR', name: 'Medical Premium Control - AR', type: 'Service', description: 'Medical Premium', price: '', taxCode: '33' },
+    { id: '8751', code: 'COMM001', name: 'Commission Medical', type: 'Service', description: 'Commission medical', price: '', taxCode: '33' },
+    { id: '5510', code: 'Commission', name: 'Commission', type: 'Service', description: '', price: '', taxCode: '' },
+    { id: '8750', code: 'DISC001', name: 'Discount 5%', type: 'Discount', description: 'Discount 5%', price: -5, taxCode: '33' },
+    { id: '8749', code: 'DISC002', name: 'Discount 10%', type: 'Discount', description: 'Discount 10%', price: -10, taxCode: '33' },
+    { id: '5673', code: 'Special Discount', name: 'Special Discount', type: 'Discount', description: 'Special Discount', price: -6, taxCode: '' },
+    { id: '8752', code: 'TDS001', name: 'TDS Receivable on Commission', type: 'Discount', description: 'TDS Receivable on Commission', price: -3, taxCode: '33' },
+    { id: '7361', code: 'Other Income', name: 'Other Income', type: 'Service', description: 'Other Income', price: '', taxCode: '14' },
+    { id: '6372', code: 'Licence Cost', name: 'Licence Cost', type: 'Service', description: '', price: '', taxCode: '' },
+    { id: '9295', code: 'Rebilling 1', name: 'Rebilling 1', type: 'OthCharge', description: '', price: '', taxCode: '' }
   ];
   var LINE_UNITS = ['', 'Each', 'Policy', 'Vehicle', 'Year'];
 
@@ -3963,7 +3976,7 @@
     var q = qty === undefined || qty === '' ? '1' : String(qty);
     var rate = itemIsPct(i) || i.price === '' || i.price === null ? '' : Number(i.price).toFixed(2);
     return { itemId: i.id, item: i.name, code: i.code, description: i.description || i.name, qty: q, units: '',
-      rate: rate, amount: rate === '' ? '' : (numOf(q) * numOf(rate)).toFixed(2), tax: S.defaultTaxCode || '' };
+      rate: rate, amount: rate === '' ? '' : (numOf(q) * numOf(rate)).toFixed(2), tax: i.taxCode || '' };
   }
   function lineCalc(l) {
     var amt = numOf(l.amount), tax = amt * taxRate(l.tax);
@@ -4105,7 +4118,8 @@
     }).join('');
     return '<div class="card fs-card"><div class="fs-h">' + ICON.clip + 'Attachments</div>' +
         '<div class="fs-s">Quotes, proposals and supporting documents.</div>' + files +
-        '<label class="fs-drop" data-formdrop="1">+ Attach files<input type="file" multiple class="form-file-input" hidden></label></div>' +
+        '<label class="fs-drop" data-formdrop="1">' + ICON.up + '<b>Drop files here or <u>browse</u></b><small>PDF, images, Word, Excel · max 8 MB</small>' +
+          '<input type="file" multiple class="form-file-input" hidden></label></div>' +
       '<div class="card fs-card"><div class="fs-h">' + ICON.clock + 'Audit log<span class="fs-n">' + S.formLog.length + '</span></div>' +
         '<div class="fs-log">' + log + '</div></div>';
   }
@@ -4158,12 +4172,12 @@
       { id: '16', name: '3 - Exempt Supplies', rate: 0 }, { id: '33', name: '90 Outside scope of VAT (Output)', rate: 0 }]
   };
   var DEMO_ENTITIES = [
-    { id: '19976', code: '1315', name: 'BEEHARRY Bissoonath', stage: 'Customer-06-Closed Won' },
+    { id: '19976', code: '1315', name: 'BEEHARRY Bissoonath', stage: 'Customer-06-Closed Won', rep: '16512', currency: '1' },
     { id: '21704', code: '1968', name: 'BEEHARRY Tony Yannick', stage: 'Customer-06-Closed Won' },
     { id: '20945', code: '1703', name: 'LALLEEBEEHARRY Oumesh', stage: 'Prospect-02-In Discussion' },
     { id: '16791', code: '144', name: 'BEEHAIES Urmila Devi', stage: 'Lead-00-Unqualified' },
-    { id: '16431', code: '9', name: 'WONG WOON CHONG Christopher Woon Kai Liang', stage: 'Prospect-02-In Discussion' },
-    { id: '26008', code: '3568', name: 'PAC SOO Shia Khee Vong Christophe', stage: 'Prospect-02-In Discussion' }
+    { id: '16431', code: '9', name: 'WONG WOON CHONG Christopher Woon Kai Liang', stage: 'Prospect-02-In Discussion', rep: '16326', currency: '1' },
+    { id: '26008', code: '3568', name: 'PAC SOO Shia Khee Vong Christophe', stage: 'Prospect-02-In Discussion', rep: '25111', currency: '1' }
   ];
 
   function oppCreateOpts() {
@@ -4176,7 +4190,7 @@
     }
     return null;
   }
-  function optName(list, id) {
+  function oppOptName(list, id) {
     var o = ((oppCreateOpts() || {})[list] || []).filter(function (x) { return String(x.id) === String(id); })[0];
     return o ? o.name : '';
   }
@@ -4190,8 +4204,11 @@
     setIf('Location', pl && pl.id);
     var mur = (o.currency || []).filter(function (x) { return x.name === 'MUR'; })[0];
     setIf('Currency', mur && mur.id);
-    var tx = (o.taxCode || []).filter(function (x) { return x.id === '14'; })[0];
-    S.defaultTaxCode = tx ? tx.id : '';
+    // As on SIB's own opportunities: start at 02-In Discussion, closing today.
+    var st = (o.status || []).filter(function (x) { return /^02-/.test(x.name); })[0];
+    if (st && !S.formVals[fKey('Status')]) { S.formVals[fKey('Status')] = st.id; if (st.probability !== undefined) S.formVals[fKey('Probability')] = st.probability + '%'; }
+    var d = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    setIf('Expected Close', d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()));
   }
   function taxRate(id) {
     var t = ((oppCreateOpts() || {}).taxCode || []).filter(function (x) { return String(x.id) === String(id); })[0];
@@ -4199,7 +4216,7 @@
   }
 
   // The opportunity's customer: a search box, since SIB has thousands.
-  function entityPickerHtml(label) {
+  function entityPickerHtml(label, labelHtml) {
     var p = S.entityPick;
     var dd = '';
     if (p.open && String(p.q || '').trim().length >= 2) {
@@ -4207,7 +4224,7 @@
         return '<button class="im-opt" ' + act('entpick', e.id) + '><b>' + esc(e.name) + '</b><small>' + esc(e.code) + (e.stage ? ' · ' + esc(e.stage) : '') + '</small></button>';
       }).join('') : '<div class="im-none">No lead, prospect or customer matches “' + esc(p.q) + '”.</div>') + '</div>';
     }
-    return '<div style="min-width:0"><div class="f-l" style="margin-bottom:5px">' + esc(label) + '</div>' +
+    return '<div style="min-width:0">' + (labelHtml || '<div class="f-l form-l">' + esc(label) + '</div>') +
       '<div class="im-search"><input class="fld f-in' + (p.chosen ? ' ent-on' : '') + (S.formMissing && !p.chosen && S.formMissing.indexOf('Lead/Prospect') !== -1 ? ' f-miss' : '') + '" data-bind="ent.q" placeholder="Search name or number…" value="' + esc(p.q) + '" autocomplete="off">' + dd + '</div></div>';
   }
   function searchEntitiesNow() {
@@ -4269,7 +4286,8 @@
         S.data.opportunities = (S.data.opportunities || []).filter(function (r) { return r.id !== row.id; });
         S.data.opportunities.unshift(row);
       }
-      logAudit('Opportunity ' + tranid + ' created', tranid + ' · ' + user().name, '#508223');
+      // The Suitelet already wrote the audit log entry - only the on-screen feed here.
+      S.audit.unshift({ text: 'Opportunity ' + tranid + ' created', meta: tranid + ' · ' + user().name, time: 'Just now', dot: '#508223' });
       go('record', 'opportunities', tranid);
       render();
     };
@@ -4279,10 +4297,10 @@
       (S.data.opportunities || []).forEach(function (r) { var m = String(r.id).match(/(\d+)$/); if (m) n = Math.max(n, Number(m[1])); });
       var tranid = 'OPP/SIB/' + (n + 1);
       var proj = numOf(values.projectedTotal) || linesTotal();
-      var row = { id: tranid, name: S.entityPick.chosen.name, policyClass: optName('policyClass', values.policyClass), type: type,
-        status: optName('status', values.status), amount: proj, probability: numOf(values.probability || 20),
-        expClose: values.expClose.split('-').reverse().join('/'), lead: '', dept: optName('dept', values.dept) || '-',
-        location: optName('location', values.location), rep: optName('rep', values.rep) || '-' };
+      var row = { id: tranid, name: S.entityPick.chosen.name, policyClass: oppOptName('policyClass', values.policyClass), type: type,
+        status: oppOptName('status', values.status), amount: proj, probability: numOf(values.probability || 20),
+        expClose: values.expClose.split('-').reverse().join('/'), lead: '', dept: oppOptName('dept', values.dept) || '-',
+        location: oppOptName('location', values.location), rep: oppOptName('rep', values.rep) || '-' };
       var dk = attachmentsKey('opportunities', tranid);
       S.demoFiles[dk] = files.map(function (f) { return { id: 'demo-' + Math.random(), name: f.name, size: f.size, mime: f.file.type || 'application/octet-stream', dataUri: '' }; });
       say('Opportunity ' + tranid + ' saved');
@@ -4367,7 +4385,7 @@
     if (S.type === 'opportunities' && fd.variants) return oppNewFormHtml(fd);
     var def = fd.def, v = fd.v;
     var html = '';
-    if (fd.variants && S.type !== 'opportunities') {
+    if (fd.variants) {
       html += '<div class="lob-row"><span class="lob-label">LINE OF BUSINESS</span>' +
         fd.variants.map(function (name) {
           return '<button class="chip' + (S.formVariant === name ? ' on' : '') + '" ' + act('variant', name) + '>' + esc(name) + '</button>';
@@ -5252,13 +5270,14 @@
       var busy = S.edit.saving;
       secondary = '<button class="btn" ' + act('editsave') + (busy || !S.leadStatuses ? ' disabled' : '') + '>' + (busy ? 'Saving…' : 'Save') + '</button>' +
         '<button class="btn-2" ' + act('editcancel') + (busy ? ' disabled' : '') + '>Cancel</button>';
+    } else if (S.screen === 'form' && S.type === 'opportunities') {
+      secondary = '';
     } else if (S.screen === 'form') {
-      secondary = '<button class="btn-link" ' + act('nav', 'list|' + S.type) + '>Cancel</button>' +
+      secondary = '<button class="btn-link" ' + (S.formFrom ? act('open', 'opportunities|' + S.formFrom) : act('nav', 'list|' + S.type)) + '>Cancel</button>' +
         '<button class="btn" ' + act('save') + (S.formSaving ? ' disabled' : '') + '>' + (S.formSaving ? 'Saving…' : 'Save') + '</button>';
     } else if (S.screen === 'record' && LIVE) {
       secondary = (S.type === 'leads' && can('edit', 'leads') ? '<button class="btn-2" ' + act('editlead') + '>Edit</button>' : '') +
-        liveRecordButtons(r, false) +
-        '<button class="btn-2" ' + act('nav','list|' + S.type) + '>Back</button>';
+        liveRecordButtons(r, false);
     } else if (S.screen === 'record') {
       secondary = '<button class="btn-2" ' + act(S.type === 'leads' ? 'editlead' : 'noop') + '>Edit</button>';
       if (S.type === 'prospects') secondary += '<button class="btn-2" ' + act('printcif') + '>Print CIF</button>';
@@ -5368,7 +5387,14 @@
     if (a === 'back') { goBack(); return; }
     if (a === 'entpick') {
       var ep = S.entityPick, eh = ep.hits.filter(function (x) { return String(x.id) === String(arg); })[0];
-      if (eh) { ep.chosen = eh; ep.q = eh.name; ep.open = false; formLog('Lead/Prospect set to ' + eh.name); render(); }
+      if (eh) {
+        ep.chosen = eh; ep.q = eh.name; ep.open = false;
+        // NetSuite takes the sales rep and currency from the customer.
+        if (eh.rep) S.formVals[fKey('Sales Rep')] = eh.rep;
+        if (eh.currency) S.formVals[fKey('Currency')] = eh.currency;
+        formLog('Lead/Prospect set to ' + eh.name);
+        render();
+      }
       return;
     }
     if (a === 'imopen') { openItemModal(arg); return; }
@@ -5518,45 +5544,6 @@
     if (!el) return;
     var path = el.getAttribute('data-bind');
     var v = el.type === 'checkbox' ? el.checked : el.value;
-    if (path === 'ent.q') {
-      if (ev.type !== 'input') return;
-      var ep2 = S.entityPick;
-      ep2.q = v; ep2.open = true;
-      if (ep2.chosen && v !== ep2.chosen.name) ep2.chosen = null;
-      clearTimeout(S.entTimer);
-      S.entTimer = setTimeout(searchEntitiesNow, LIVE ? 300 : 60);
-      render();
-      return;
-    }
-    if (path.indexOf('im.') === 0) {
-      var im = S.itemModal;
-      if (!im) return;
-      var ik = path.slice(3);
-      im[ik] = v;
-      if (ik === 'q') {
-        if (ev.type !== 'input') return;
-        if (im.mode === 'one') { im.dd = true; if (im.item && v !== im.item.name) im.item = null; }
-        render();
-      } else if (ik === 'qty' && ev.type === 'change' && im.item && !itemIsPct(im.item) && im.item.price !== '' && im.item.price !== null) {
-        im.amount = (numOf(v) * numOf(im.item.price)).toFixed(2); render();
-      }
-      return;
-    }
-    if (path.indexOf('ims.') === 0) { if (S.itemModal && S.itemModal.sel[Number(path.slice(4))]) S.itemModal.sel[Number(path.slice(4))].qty = v; return; }
-    if (path.indexOf('ol.') === 0) {
-      var op = path.split('.'), ln = (S.oppLines || [])[Number(op[1])];
-      if (!ln) return;
-      ln[op[2]] = v;
-      if (ev.type === 'change') {
-        if ((op[2] === 'qty' || op[2] === 'rate') && ln.rate !== '') ln.amount = (numOf(ln.qty) * numOf(ln.rate)).toFixed(2);
-        render();
-      }
-      return;
-    }
-    if (path === 'formVariant') {
-      if (ev.type === 'change' && v !== S.formVariant) { S.formVariant = v; applyOppDefaults(); formLog('Type changed to ' + v); render(); }
-      return;
-    }
     if (path === 'flt.q') {
       // Search as you type (in NetSuite when live); wait for a pause first.
       if (ev.type !== 'input' || !S.type) return;
@@ -5607,10 +5594,83 @@
       if (ev.type === 'change' && ['vclass', 'make', 'model', 'variant'].indexOf(vk) !== -1) onVehChange(vk);
       return;
     }
+    if (path === 'ent.q') {
+      if (ev.type !== 'input') return;
+      var ep2 = S.entityPick;
+      ep2.q = v; ep2.open = true;
+      if (ep2.chosen && v !== ep2.chosen.name) ep2.chosen = null;
+      clearTimeout(S.entTimer);
+      S.entTimer = setTimeout(searchEntitiesNow, LIVE ? 300 : 60);
+      render();
+      return;
+    }
+    if (path.indexOf('im.') === 0) {
+      var im = S.itemModal;
+      if (!im) return;
+      var ik = path.slice(3);
+      im[ik] = v;
+      if (ik === 'q') {
+        if (ev.type !== 'input') return;
+        if (im.mode === 'one') { im.dd = true; if (im.item && v !== im.item.name) im.item = null; }
+        render();
+      } else if (ik === 'qty' && ev.type === 'change' && im.item && !itemIsPct(im.item) && im.item.price !== '' && im.item.price !== null) {
+        im.amount = (numOf(v) * numOf(im.item.price)).toFixed(2); render();
+      }
+      return;
+    }
+    if (path.indexOf('ims.') === 0) { if (S.itemModal && S.itemModal.sel[Number(path.slice(4))]) S.itemModal.sel[Number(path.slice(4))].qty = v; return; }
+    if (path.indexOf('ol.') === 0) {
+      var op = path.split('.'), ln = (S.oppLines || [])[Number(op[1])];
+      if (!ln) return;
+      ln[op[2]] = v;
+      if (ev.type === 'change') {
+        if ((op[2] === 'qty' || op[2] === 'rate') && ln.rate !== '') ln.amount = (numOf(ln.qty) * numOf(ln.rate)).toFixed(2);
+        render();
+      }
+      return;
+    }
+    if (path === 'formVariant') {
+      if (ev.type === 'change' && v !== S.formVariant) { S.formVariant = v; applyOppDefaults(); formLog('Type changed to ' + v); render(); }
+      return;
+    }
+    if (path === 'oppf.q') {
+      // Search as you type; wait for a pause before asking NetSuite.
+      if (ev.type !== 'input') return;
+      S.oppFilter.q = v;
+      clearTimeout(S.oppSearchTimer);
+      S.oppSearchTimer = setTimeout(oppFilterChanged, LIVE ? 400 : 120);
+      return;
+    }
+    if (path.indexOf('oppf.') === 0) {
+      if (ev.type !== 'change') return;
+      S.oppFilter[path.slice(5)] = v;
+      S.oppFilterOpen = 'close';
+      oppFilterChanged();
+      return;
+    }
+    if (path.indexOf('oppe.') === 0) {
+      if (!S.oppEdit) return;
+      var ok = path.slice(5);
+      S.oppEdit.values[ok] = v;
+      // A new status brings its default probability, as in NetSuite.
+      if (ok === 'status' && ev.type === 'change') {
+        var so = (S.oppEdit.lists.status || []).filter(function (o) { return String(o.id) === String(v); })[0];
+        if (so && so.probability !== undefined && so.probability !== '') { S.oppEdit.values.probability = String(so.probability); render(); }
+      }
+      return;
+    }
+    if (path.indexOf('veh.') === 0) {
+      if (!S.veh) return;
+      var vk = path.slice(4);
+      S.veh.values[vk] = v;
+      if (ev.type === 'change' && ['vclass', 'make', 'model', 'variant'].indexOf(vk) !== -1) onVehChange(vk);
+      return;
+    }
     if (path.indexOf('formVals.') === 0) {
       S.formVals[path.slice(9)] = v;
       if (ev.type === 'change' && S.screen === 'form' && S.type === 'opportunities') {
-        if (/\|Status$/.test(path)) {
+        if (/\|Policy Class$/.test(path) && !S.formVals[fKey('Class')]) { S.formVals[fKey('Class')] = v; render(); }
+        else if (/\|Status$/.test(path)) {
           var so = ((oppCreateOpts() || {}).status || []).filter(function (x) { return String(x.id) === String(v); })[0];
           if (so && so.probability !== undefined && so.probability !== '') S.formVals[fKey('Probability')] = so.probability + '%';
           render();
@@ -5703,6 +5763,12 @@
 
 
   /* ============================================================
+     Remember where the user is, so a page reload (F5) reopens the same
+     screen instead of the dashboard. Kept in the address after '#', e.g.
+     #record/opportunities/OPP%2FSIB%2F4771 - the Suitelet's own ?script=&deploy=
+     part of the URL is left untouched.
+     ============================================================ */
+  /* ============================================================
      Routes (A10): #/policies (a list), #/policies/POL/SIB/512 (a
      record - the number keeps its slashes), #/approvals, #/vehicle/<id>/<opp>.
      Every screen change is a browser history entry, so Back/Forward
@@ -5722,19 +5788,17 @@
     }
   }
 
-  // Each new page gets its own browser-history entry, so the portal's Back
-  // link and the browser's back button both step through pages visited.
-  // NAV_DEPTH counts entries added in this tab; 0 means Back has nowhere to
-  // go in history and falls back to the page's parent.
-  var NAV_DEPTH = 0, NAV_POPPING = false;
+  // NAV_DEPTH counts the portal pages this tab has stepped through, so the
+  // Back link knows whether there is a page to go back to; 0 means the page
+  // was opened directly (link, bookmark, reload) and Back goes to its parent.
+  var NAV_DEPTH = 0;
   function saveLocation() {
     var h = locationHash(), push = S.navPush;
     S.navPush = false;
     if (location.hash === h) return;
     try {
-      // go() asks for a new history entry (S.navPush); Back/Forward and redirects replace it.
-      if (NAV_POPPING || !location.hash || !push) history.replaceState({ d: NAV_DEPTH }, '', h);
-      else { NAV_DEPTH++; history.pushState({ d: NAV_DEPTH }, '', h); }
+      if (push && location.hash && !RESTORING) history.pushState({ d: ++NAV_DEPTH }, '', h);
+      else history.replaceState({ d: NAV_DEPTH }, '', h);
     } catch (e) { /* sandboxed frame: skip */ }
   }
 
@@ -5747,24 +5811,22 @@
     else go('home');
   }
 
+  /** The Back link on every page: the previous portal page, else the page above this one. */
   function goBack() {
     // A form shares its address with the page it was opened from, so
     // stepping back in history would skip that page: return to it directly.
-    if (S.screen === 'form' || S.screen === 'vehicle' || NAV_DEPTH < 1) { goParent(); render(); return; }
+    if (S.screen === 'form' || S.screen === 'vehicle' || NAV_DEPTH < 1) { goParent(); return; }
     history.back();
   }
 
-  window.addEventListener('popstate', function (ev) {
-    if (!S.authed) return;
-    NAV_DEPTH = (ev.state && ev.state.d) || 0;
-    NAV_POPPING = true;
-    try {
-      restoreLocation();  // also reloads a list it lands on
-      render();
-    } finally { NAV_POPPING = false; }
-  });
-
+  var RESTORING = false;
   function restoreLocation() {
+    RESTORING = true;
+    try { restoreLocation_(); } finally { RESTORING = false; }
+    S.navPush = false;
+    saveLocation();
+  }
+  function restoreLocation_() {
     var raw = (location.hash || '').replace(/^#\/?/, '');
     if (!raw) { go('home'); return; }
     var p = raw.split('/').map(function (x) { try { return decodeURIComponent(x); } catch (e) { return ''; } });
@@ -5783,6 +5845,12 @@
     S.navPush = false;
     saveLocation();
   }
+
+  // Back / Forward in the browser.
+  window.addEventListener('popstate', function (ev) {
+    NAV_DEPTH = (ev.state && ev.state.d) || 0;
+    if (S.authed) restoreLocation();
+  });
 
   /* ============================================================
      Auto-hide menu - ported from the Procurement portal's

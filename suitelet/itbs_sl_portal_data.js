@@ -301,6 +301,23 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
     }
   }
 
+  /** New opportunity form (built in the live File Cabinet, merged here): create with lines. */
+  function handleOppCreate(res, body, user, p) {
+    try {
+      perms.require(p, 'create', 'opportunities', 'create opportunities');
+      const saved = portalOpp.create(body.values || {}, body.lines || []);
+      audit.write({ action: 'createOpportunity', module: 'Pipeline', ok: true,
+        message: 'Opportunity ' + saved.tranid + ' created', recordType: 'opportunity', recordId: saved.id, user: who(user) });
+      let row = null;
+      try { row = portalData.getResource('opportunities', saved.tranid, p); } catch (e) { row = null; }
+      ok(res, { id: saved.id, tranid: saved.tranid, row: row });
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data oppCreate failed', details: err });
+      audit.write({ action: 'createOpportunity', module: 'Pipeline', ok: false, message: err.message || String(err), user: who(user) });
+      fail(res, err.message || 'Could not create the opportunity.');
+    }
+  }
+
   /** Read-only ops that only need the right to view a screen. */
   function simple(res, fn, failMsg) {
     try { ok(res, fn()); }
@@ -352,6 +369,10 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'getVehicle': simple(res, () => { needView('opportunities'); const v = portalVehicle.get(body.id); if (!v) throw new Error('Vehicle not found.'); return v; }, 'Could not load the vehicle.'); return;
       case 'oppEdit': simple(res, () => { findRow('opportunities', body.oppId, p); perms.require(p, 'edit', 'opportunities', 'edit opportunities'); return portalOpp.editData(body.oppId); }, 'Could not open the opportunity for editing.'); return;
       case 'oppUpdate': handleOppUpdate(res, body, user, p); return;
+      case 'oppCreateOptions': simple(res, () => { perms.require(p, 'create', 'opportunities', 'create opportunities'); return portalOpp.createOptions(); }, 'Could not load the form lists.'); return;
+      case 'searchEntities': simple(res, () => { needView('opportunities'); return portalOpp.searchEntities(body.q); }, 'Could not search leads.'); return;
+      case 'itemOptions': simple(res, () => { needView('opportunities'); return portalOpp.itemOptions(); }, 'Could not load items.'); return;
+      case 'oppCreate': handleOppCreate(res, body, user, p); return;
       case 'oppFilterOptions': simple(res, () => { needView('opportunities'); return portalOpp.filterOptions(); }, 'Could not load filters.'); return;
       case 'audit':
         // A note from the portal itself (e.g. a screen action with no NetSuite write).

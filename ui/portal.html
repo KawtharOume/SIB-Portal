@@ -541,6 +541,246 @@
   .opp-editing { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(49,45,42,.06); }
   .opp-editing .opp-grid { gap:18px 20px; }
   .opp-editing .fld { height:40px; }
+
+  /* ============================================================
+     Soft & minimal look (chosen Dec 2026): floating rounded sidebar,
+     no top bar strip, rounded cards with soft shadows instead of
+     borders, pill buttons and badges, pastel status colours, no blue.
+     Layout and the opportunity timeline are unchanged.
+     The font stack prefers Plus Jakarta Sans when the PC has it; the
+     file still loads no external fonts (NetSuite/offline rule above).
+     ============================================================ */
+  :root {
+    --page-bg:#f4f2ef; --edge:#ece8e4; --card-r:20px;
+    --primary:#1c1a18; --primary-hover:#000; --primary-ring:rgba(28,26,24,.16);
+    --link:#1c1a18; --link-hover:#000; --oj-focus:#1c1a18;
+    --side-bg:#1c1a18; --side-solid:#1c1a18; --side-ink:#d9d3cc; --side-muted:#8a837c;
+    --side-hover:rgba(255,255,255,.07); --side-on-bg:#fff; --side-on-ink:#1c1a18;
+    --soft-shadow:0 1px 2px rgba(28,26,24,.04), 0 8px 24px rgba(28,26,24,.05);
+    --oj-font:'Plus Jakarta Sans','Segoe UI Variable Text','Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;
+  }
+  html, body { background:var(--page-bg); }
+  :focus-visible { outline:2px solid #1c1a18; outline-offset:2px; }
+  a { color:var(--ink); text-decoration-color:#bcb6b1; }
+  /* sidebar: a floating rounded panel */
+  aside { margin:14px 0 14px 14px; top:14px; height:calc(100vh - 28px); border-radius:24px; flex-basis:248px; }
+  .side-head { text-transform:none; letter-spacing:0; font-size:12px; font-weight:600; padding:18px 24px 6px; }
+  .side-item { border-radius:999px; min-height:40px; }
+  .side-item.on { background:#fff; color:#1c1a18; font-weight:700; }
+  .side-item.on:hover { background:#fff; color:#1c1a18; }
+  .side-foot { border-top:1px solid rgba(255,255,255,.08); }
+  .side-user .av { border-radius:50%; background:#3a3633; }
+  /* top: no strip, pills sit on the page */
+  .topbar { background:transparent; border-bottom:0; position:static; padding:14px 28px 0; }
+  .crumbs button { color:#8a837c; }
+  .search { border:0; border-radius:999px; height:42px; background-color:#fff; box-shadow:0 1px 2px rgba(28,26,24,.06); }
+  .search:hover { border:0; }
+  .search:focus { border:0; box-shadow:0 0 0 2px #1c1a18; }
+  .avatar { border-radius:50%; background:#e9e4de; color:#1c1a18; }
+  .topbar .count { border-radius:999px; }
+  /* headings */
+  .pagehead { padding:16px 28px 0; align-items:flex-end; }
+  h1 { font-weight:800; letter-spacing:-.02em; }
+  .sub { color:#6f6862; }
+  .pg-back { display:inline-flex; align-items:center; gap:6px; font-size:14px; color:#6f6862; margin-bottom:10px; padding:4px 0; }
+  .pg-back:hover { color:var(--ink); }
+  .pg-back svg { width:16px; height:16px; }
+  /* cards */
+  .card { border:0; border-radius:20px; box-shadow:var(--soft-shadow); }
+  .card-h { border-bottom:0; font-size:17px; font-weight:700; padding:20px 22px 8px; }
+  .tile { border-top:0; }
+  .tile::before { content:''; display:block; width:28px; height:4px; border-radius:4px; background:var(--tile-c,#1c1a18); margin-bottom:14px; }
+  .tile:hover { box-shadow:0 2px 4px rgba(28,26,24,.05), 0 14px 32px rgba(28,26,24,.08); border-top:0; }
+  .tile-l { font-weight:600; color:#6f6862; }
+  .row-link { border-bottom:1px solid #f4f1ee; }
+  .next, .stepper, .opp-track { border:0; border-radius:20px; box-shadow:var(--soft-shadow); }
+  .next { border-left:0; }
+  .next, .stepper { margin:20px 28px 0; }
+  .next-k { color:#8a837c; }
+  /* buttons and badges */
+  .btn, .btn-no { border-radius:999px; height:42px; font-weight:600; }
+  .btn { background:#1c1a18; }
+  .btn-2 { border-radius:999px; height:42px; border-color:#e7e3df; font-weight:600; }
+  .opp-btn { border-radius:999px; height:42px; border-color:#e7e3df; font-weight:600; box-shadow:none; }
+  .opp-btn-dark { background:#1c1a18; border-color:#1c1a18; }
+  .line-btn { border-radius:999px; }
+  .st, .count, .badge, .opp-pill-st { border-radius:999px; font-weight:600; padding:2px 11px; }
+  .chip, .of-pill { border-color:#e7e3df; }
+  .chip.on, .of-pill.on { background:#1c1a18; border-color:#1c1a18; }
+  /* fields */
+  .fld { border-radius:12px; border-color:#e7e3df; }
+  .fld:hover { border-color:#d4cfca; }
+  .fld:focus { border-color:#1c1a18; box-shadow:0 0 0 1px #1c1a18; }
+  .f-ro { border-radius:12px; }
+  .of-search { border-radius:999px; border-color:#e7e3df; }
+  .of-search:focus-within { border-color:#1c1a18; box-shadow:0 0 0 1px #1c1a18; }
+  .of-pop { border:0; border-radius:16px; box-shadow:0 12px 32px rgba(28,26,24,.16); }
+  .of-opt { border-radius:10px; }
+  /* tables */
+  table.data th, table.opp-tbl th { background:#faf9f7; color:#8a837c; font-size:13px; font-weight:600; border-bottom:1px solid #f0ece8; }
+  table.data td, table.opp-tbl td { border-bottom:1px solid #f4f1ee; }
+  table.data tbody tr:hover { background:#faf9f7; }
+  .opp-scroll { margin:0 12px 12px; border:1px solid #f0ece8; border-radius:14px; }
+  /* tabs: rounded segmented control */
+  .tabs { gap:4px; border-bottom:0; background:#f3f0ed; margin:16px 20px 4px; padding:4px; border-radius:999px; width:max-content; max-width:calc(100% - 40px); }
+  .tab { height:36px; border:0; border-radius:999px; padding:0 16px; color:#6f6862; }
+  .tab.on { background:#fff; color:#1c1a18; font-weight:700; box-shadow:0 1px 3px rgba(28,26,24,.08); }
+  .opp-pills { background:#f3f0ed; border-radius:999px; }
+  .opp-pill { border-radius:999px; }
+  .opp-rel-h { border-bottom:0; padding:18px 22px; }
+  /* opportunity page details */
+  .opp-head { padding:14px 28px 0; }
+  .opp-h2 { font-size:17px; font-weight:700; border-bottom:0; padding-bottom:0; margin-bottom:18px; }
+  .opp-l { text-transform:none; letter-spacing:0; font-size:13px; font-weight:400; color:#8a837c; margin-bottom:4px; }
+  .opp-v { font-weight:500; }
+  .opp-sum { border:0; box-shadow:none; background:#f6f4f1; border-radius:16px; padding:20px; flex-basis:280px; }
+  .opp-sum-k { font-size:13px; color:#8a837c; }
+  .opp-sum-big { font-size:30px; font-weight:800; letter-spacing:-.02em; margin:2px 0 14px; }
+  .opp-sum-r2 { display:flex; justify-content:space-between; gap:12px; font-size:14px; color:#6f6862; margin-top:10px; }
+  .opp-sum-r2 b { color:var(--ink); font-weight:600; }
+  .opp-sum-bar { margin:10px 0 0; height:8px; border-radius:999px; background:#e7e2dc; }
+  .opp-sum-bar i { border-radius:999px; background:#1c1a18; }
+  .opp-file { border:0; background:#faf9f7; border-radius:14px; }
+  .opp-file:hover { background:#f3f0ed; }
+  .opp-fbadge { width:34px; height:34px; flex-basis:34px; border-radius:10px; align-items:center; padding:0; font-size:10px; }
+  .opp-drop { border-radius:14px; border-color:#ddd7d1; }
+  .opp-count { border-radius:999px; background:#f3f0ed; }
+  .opp-editing { box-shadow:0 0 0 2px #1c1a18, var(--soft-shadow); }
+  .opp-h2-note { border-radius:999px; }
+  /* misc */
+  .note, .err { border-radius:14px; }
+  .toast { border-radius:16px; background:#1c1a18; }
+  .mode { border:0; box-shadow:var(--soft-shadow); }
+  .foot { border-top:0; }
+  /* New opportunity form */
+  .onf { display:flex; gap:20px; align-items:flex-start; flex-wrap:wrap; }
+  .onf-main { flex:1 1 640px; min-width:0; display:flex; flex-direction:column; gap:16px; }
+  .onf-side { flex:0 0 300px; position:sticky; top:20px; }
+  .onf-card { padding:22px 24px; }
+  .onf-h { font-size:17px; font-weight:700; margin-bottom:18px; }
+  .onf-g { padding:0 0 16px; }
+  .onf-gt { font-size:13px; font-weight:600; color:#8a837c; margin-bottom:12px; }
+  .onf-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px 18px; }
+  .onf-card > .onf-grid { margin-top:0; }
+  @media (max-width:1200px) { .onf-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .onf-notes > div:last-child { grid-column:span 2 !important; }
+  .onf-notes .f-area { min-height:0; height:40px; padding:9px 12px; resize:vertical; }
+  .onf-card .onf-g:last-child { padding-bottom:0; }
+  .onf-items { padding-bottom:12px; }
+  .onf-items-h { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+  .onf-items-cur { display:flex; gap:12px; }
+  .onf-items-cur > div { width:150px; }
+  .onf-btns { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .onf-items .opp-scroll { margin:0; }
+  .onf-empty { text-align:left; color:#8a837c; height:64px !important; font-size:14px !important; }
+  .onf-sum { padding:22px; }
+  .onf-sum-k { font-size:13px; color:#8a837c; }
+  .onf-sum-big { font-size:28px; font-weight:800; letter-spacing:-.02em; margin:2px 0 12px; }
+  .onf-sum-note { font-size:12.5px; color:#8a837c; margin:16px 0 14px; padding-top:14px; border-top:1px solid #f4f1ee; }
+  .onf-save { width:100%; justify-content:center; margin-top:8px; }
+  /* New opportunity side cards: attachments and audit log */
+  .onf-side { display:flex; flex-direction:column; gap:16px; position:static; }
+  .fs-card { padding:20px 22px; }
+  .fs-h { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#8a837c; }
+  .fs-h svg { width:15px; height:15px; }
+  .fs-s { font-size:14px; color:#8a837c; margin:6px 0 14px; }
+  .fs-files { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
+  .opp-nofiles { font-size:14px; color:#8a837c; padding:6px 0 2px; }
+  .fs-file { display:flex; align-items:center; gap:10px; background:#faf9f7; border-radius:12px; padding:8px 10px; }
+  .fs-file b { display:block; font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fs-file small { display:block; font-size:12px; color:#8a837c; }
+  .fs-drop { display:flex; align-items:center; justify-content:center; height:46px; border:1.5px dashed #d4cfca; border-radius:12px; background:#faf9f7; font-size:15px; font-weight:600; cursor:pointer; }
+  .fs-drop:hover, .fs-drop.over { border-color:#1c1a18; background:#f3f0ed; }
+  .fs-ev { padding:12px 0; border-bottom:1px solid #f0ece8; }
+  .fs-n { margin-left:auto; font-size:12px; font-weight:700; letter-spacing:0; color:#6f6862; background:#f3f0ed; border-radius:999px; padding:1px 8px; }
+  .fs-log { max-height:300px; overflow-y:auto; margin:6px -8px 0 0; padding-right:8px; }
+  .fs-log::-webkit-scrollbar { width:6px; }
+  .fs-log::-webkit-scrollbar-thumb { background:#d4cfca; border-radius:6px; border:0; }
+  .fs-ev:last-child { border-bottom:0; padding-bottom:0; }
+  .fs-ev b { display:block; font-size:15px; font-weight:700; }
+  .fs-ev small { display:block; font-size:13px; color:#8a837c; margin-top:3px; }
+  .f-miss, .fld.f-miss, .li-in.f-miss { border-color:#d63b25 !important; box-shadow:0 0 0 1px #d63b25; }
+  .onf-miss { font-size:13px; color:#b3311f; background:#fff4f2; border-radius:12px; padding:10px 12px; margin-bottom:6px; }
+  select.li-tax { width:170px; }
+  .fld.ent-on { background-color:#faf9f7; font-weight:600; }
+  /* Opportunity line items and item popups */
+  .li-h { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+  .li-acts { display:flex; gap:10px; }
+  .li-btn { gap:8px; height:40px; }
+  .li-btn svg { width:16px; height:16px; }
+  .li-cur { display:grid; grid-template-columns:1fr 1fr; gap:16px 18px; margin-bottom:18px; }
+  .li-box { border:1px solid #f0ece8; border-radius:14px; overflow:hidden; }
+  .li-scroll { margin:0 !important; border:0 !important; border-radius:0 !important; }
+  table.li-tbl { width:100%; min-width:980px; }
+  table.li-tbl th { height:44px; padding:0 8px; font-size:13px; font-weight:600; color:#8a837c; background:#faf9f7; border-bottom:1px solid #f0ece8; white-space:nowrap; text-align:left; }
+  table.li-tbl th i, .im-l i { color:#c0392b; font-style:normal; }
+  table.li-tbl td { padding:8px 8px; border-bottom:1px solid #f4f1ee; font-size:14px; vertical-align:middle; white-space:nowrap; }
+  table.li-tbl th:first-child, table.li-tbl td:first-child { padding-left:14px; }
+  .li-item b { display:block; font-weight:600; }
+  .li-item small, .im-opt small, .im-sel small, .im-tbl td small { display:block; font-size:12px; color:#8a837c; }
+  .li-in { height:36px; width:84px; border:1px solid #e7e3df; border-radius:10px; padding:0 10px; background:#fff; font:inherit; font-size:14px; }
+  select.li-in { width:104px; padding-right:4px; }
+  .li-in:focus { outline:0; border-color:#1c1a18; box-shadow:0 0 0 1px #1c1a18; }
+  .li-wide { width:160px; }
+  .li-num { text-align:right; }
+  .li-in.li-num { width:108px; }
+  .li-in.li-qty { width:64px; }
+  .li-r { text-align:right !important; }
+  .li-rm { width:30px; height:30px; border-radius:50%; font-size:18px; line-height:30px; color:#8a837c; }
+  .li-rm:hover { background:#f3f0ed; color:#1c1a18; }
+  .li-empty { height:76px; color:#8a837c; text-align:left; }
+  .li-foot { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 20px; background:#faf9f7; border-top:1px solid #f0ece8; }
+  .li-tot { display:flex; align-items:baseline; gap:24px; }
+  .li-tot span { font-size:15px; font-weight:600; color:#6f6862; }
+  .li-tot b { font-size:18px; font-weight:800; }
+  .li-link { font-size:14px; font-weight:600; text-decoration:underline; text-decoration-color:#bcb6b1; text-underline-offset:3px; }
+  .im-back { position:fixed; inset:0; background:rgba(28,26,24,.38); z-index:100; display:flex; align-items:flex-start; justify-content:center; padding:6vh 16px; overflow:auto; }
+  .im { width:780px; max-width:100%; background:#fff; border-radius:20px; box-shadow:0 24px 60px rgba(28,26,24,.25); }
+  .im-wide { width:1120px; }
+  .im-h { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding:22px 24px 18px; border-bottom:1px solid #f0ece8; }
+  .im-t { font-size:19px; font-weight:800; }
+  .im-s { font-size:14px; color:#8a837c; margin-top:3px; }
+  .im-x { width:38px; height:38px; border-radius:12px; background:#f3f0ed; font-size:20px; flex:0 0 38px; }
+  .im-x:hover { background:#e9e4de; }
+  .im-b { padding:20px 24px 22px; }
+  .im-l { display:block; font-size:14px; font-weight:600; margin:14px 0 7px; }
+  .im-b > .im-l:first-child { margin-top:0; }
+  .im-search { position:relative; }
+  .im-dd { position:absolute; left:0; right:0; top:46px; z-index:5; background:#fff; border-radius:14px; box-shadow:0 14px 34px rgba(28,26,24,.18); padding:6px; max-height:300px; overflow:auto; }
+  .im-opt { display:block; width:100%; text-align:left; padding:9px 12px; border-radius:10px; }
+  .im-opt:hover { background:#f6f4f1; }
+  .im-opt b { font-weight:600; font-size:14px; }
+  .im-none { padding:12px; font-size:14px; color:#8a837c; }
+  .im-hint { font-size:12.5px; color:#8a837c; margin-top:6px; }
+  .im-hint b { color:#1c1a18; font-weight:600; }
+  .im-row { display:flex; gap:16px; }
+  .im-row > div { width:170px; }
+  .im-row > .im-grow { flex:1; width:auto; }
+  .im-f { display:flex; align-items:center; gap:10px; padding:16px 24px; background:#faf9f7; border-top:1px solid #f0ece8; border-radius:0 0 20px 20px; }
+  .im-cols { display:grid; grid-template-columns:1.1fr .9fr; gap:20px; }
+  .im-col { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .im-ct { font-size:14px; font-weight:700; display:flex; justify-content:space-between; }
+  .im-ct span { font-weight:600; color:#8a837c; font-size:13px; }
+  .im-list { border:1px solid #f0ece8; border-radius:14px; height:420px; overflow:auto; }
+  table.im-tbl { width:100%; }
+  table.im-tbl th { position:sticky; top:0; background:#faf9f7; height:40px; padding:0 12px; font-size:13px; font-weight:600; color:#8a837c; text-align:left; border-bottom:1px solid #f0ece8; }
+  table.im-tbl td { padding:9px 12px; font-size:14px; border-bottom:1px solid #f4f1ee; color:#4a4542; }
+  table.im-tbl td:first-child { color:#1c1a18; }
+  table.im-tbl td b { font-weight:600; }
+  table.im-tbl tbody tr { cursor:pointer; }
+  table.im-tbl tbody tr:hover { background:#faf9f7; }
+  table.im-tbl tbody tr.on { background:#f3f0ed; }
+  .im-tick { float:left; width:20px; height:20px; margin:1px 10px 0 0; border-radius:6px; border:1.5px solid #d4cfca; display:flex; align-items:center; justify-content:center; color:#fff; }
+  tr.on .im-tick { background:#1c1a18; border-color:#1c1a18; }
+  .im-empty { text-align:center; color:#8a837c !important; padding:28px 12px !important; cursor:default; }
+  .im-sels { background:#faf9f7; border-radius:14px; height:466px; overflow:auto; padding:8px; }
+  .im-nosel { text-align:center; color:#6f6862; font-size:14px; line-height:1.6; padding-top:60px; }
+  .im-sel { display:flex; align-items:center; gap:12px; background:#fff; border-radius:12px; padding:10px 12px; margin-bottom:6px; }
+  .im-sel b { display:block; font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .im-sel label { display:flex; align-items:center; gap:8px; font-size:13px; color:#8a837c; }
+  .im-sel .fld { width:72px; height:36px; }
+  @media (max-width:900px) { .im-cols { grid-template-columns:1fr; } }
+  @media (max-width:860px) { aside { margin:0; border-radius:0; height:auto; } }
   /* Dialogs: action inputs, email, notes/calls/tasks, PDF preview, duplicate check */
   .md-back { position:fixed; inset:0; background:rgba(22,21,19,.45); z-index:600; display:flex; align-items:center; justify-content:center; padding:24px; }
   .md { background:#fff; border-radius:12px; width:min(520px,96vw); max-height:92vh; display:flex; flex-direction:column; box-shadow:0 24px 60px rgba(0,0,0,.3); }
@@ -907,9 +1147,8 @@
           form: 'SIB Opportunity - Motor',
           sections: [
             { title: 'Primary Information', fields: [
-              T('Custom Form', 's*', ['SIB Opportunity - Motor']),
+              T('Type', 's*', ['Motor']),
               T('Opportunity #', 'r', 'To Be Generated'),
-              T('Type', 's', ['Motor']),
               T('Fleet', 'c'),
               T('Lead/Prospect', 's*'),
               T('Policy Class', 's*'),
@@ -940,11 +1179,10 @@
           form: 'SIB Opportunity - Non Motor',
           sections: [
             { title: 'Primary Information', fields: [
-              T('Custom Form', 's*', ['SIB Opportunity - Non Motor']),
-              T('Type', 's', ['Non-Motor']),
+              T('Type', 's*', ['Non-Motor']),
+              T('Opportunity #', 'r', 'To Be Generated'),
               T('Lead/Prospect', 's*'),
               T('Policy Class', 's*'),
-              T('Opportunity #', 'r', 'To Be Generated'),
               T('Sales Rep', 's'),
               T('Status', 's*', ['01-Prospecting', '02-In Discussion', '03-Proposal', '04-Negotiation', '05-Closed Won', '06-Closed Lost']),
               T('Probability', 'n*', '20.0%'),
@@ -1523,6 +1761,7 @@
   }
 
   var S = {
+    oppLines: [], itemModal: null, formFiles: [], formLog: [], entityPick: { q: '', hits: [], open: false, loading: false, chosen: null },
     authed: false,
     screen: 'home', type: null, id: null, tab: 0,
     query: '', lineFilter: '- All -', repFilter: '- All -', stageFilter: '- All -',
@@ -1594,7 +1833,7 @@
     lost:    { bg:'#fff8f7', fg:'#b3311f' },
     pending: { bg:'#fef9f2', fg:'#ac630c' },
     proc:    { bg:'#f1efed', fg:'#514c47' },
-    open:    { bg:'#f4f8fc', fg:'#256eb7' }
+    open:    { bg:'#fdf1e2', fg:'#9a5a0d' }
   };
   function tone(v) {
     var s = String(v || '').toLowerCase();
@@ -2447,11 +2686,14 @@
     edit: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
     car: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16v-3l2-5h11l3 5h2v3"/><path d="M3 13h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
     send: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>',
+    clock: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     clip: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>',
     up: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>',
     user: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
     pin: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
     cal: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    grid: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>',
+    plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>'
   };
 
@@ -2490,7 +2732,7 @@
     }
 
     return '<div class="opp-head">' +
-      '<button class="opp-back" ' + act('nav', 'list|opportunities') + '>' + ICON.back + 'Back</button>' +
+      '<button class="opp-back" ' + act('back') + '>' + ICON.back + 'Back</button>' +
       '<div class="opp-title-row"><div style="min-width:0">' +
         '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><h1 style="margin:0">' + esc(r.id) + '</h1>' +
         '<span class="opp-pill-st" style="background:' + t.bg + ';color:' + t.fg + '"><i></i>' + esc(r.status || '') + '</span></div>' +
@@ -2513,9 +2755,9 @@
   function fileBadge(name) {
     var ext = (String(name || '').match(/\.([a-z0-9]+)$/i) || [])[1] || 'file';
     ext = ext.toLowerCase();
-    var c = ext === 'pdf' ? '#b3311f' : (/^(png|jpe?g|gif|webp|bmp|svg)$/.test(ext) ? '#ac630c'
-      : (/^(xlsx?|csv)$/.test(ext) ? '#508223' : '#4a4542'));
-    return '<span class="opp-fbadge" style="background:' + c + '">' + esc(ext.slice(0, 4).toUpperCase()) + '</span>';
+    var c = ext === 'pdf' ? ['#fdecea', '#b3311f'] : (/^(png|jpe?g|gif|webp|bmp|svg)$/.test(ext) ? ['#fdf1e2', '#ac630c']
+      : (/^(xlsx?|csv)$/.test(ext) ? ['#edf6e6', '#508223'] : ['#f1efed', '#4a4542']));
+    return '<span class="opp-fbadge" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(ext.slice(0, 4).toUpperCase()) + '</span>';
   }
   function oppFiles(r) {
     var a = S.attachments;
@@ -2534,12 +2776,14 @@
     } else if (a.error) {
       body = '<div class="err" style="margin:0">' + esc(a.error) + '</div>';
     } else {
-      body = '<div class="opp-files">' + a.list.map(function (f) {
+      // Files can be added only while the opportunity is in Edit; viewing just lists them.
+      var editing = S.oppEdit && S.oppEdit.id === r.id;
+      body = (a.list.length || editing ? '<div class="opp-files">' + a.list.map(function (f) {
         return '<button class="opp-file" ' + act('viewfile', arg + '|' + f.id) + ' title="' + esc(f.name) + '">' + fileBadge(f.name) +
           '<span style="min-width:0;text-align:left"><b>' + esc(f.name) + '</b><small>' + esc(fileSize(f.size) || 'View') + '</small></span></button>';
       }).join('') +
-        '<label class="opp-drop" data-drop="' + esc(arg) + '">' + ICON.up + '<span><b>Drop files here</b><small>or click to browse · PDF, images, Word or Excel up to 8 MB</small></span>' + input + '</label>' +
-      '</div>';
+        (editing ? '<label class="opp-drop" data-drop="' + esc(arg) + '">' + ICON.up + '<span><b>Drop files here</b><small>or click to browse · PDF, images, Word or Excel up to 8 MB</small></span>' + input + '</label>' : '') +
+      '</div>' : '<div class="opp-nofiles">No attachments yet. Press Edit to add files.</div>');
     }
     var parts = attachPreviewParts(S.attachments);
     return '<div class="card opp-filecard" id="opp-files"><div class="opp-filecard-h"><div class="opp-h2" style="border:0;margin:0;padding:0">Attachments' +
@@ -2572,12 +2816,11 @@
         return '<div><div class="opp-l">' + esc(f[0]) + '</div>' +
           (f[2] ? '<a href="#" class="opp-v" ' + act('open', f[2]) + '>' + esc(v) + '</a>' : '<div class="opp-v">' + esc(v) + '</div>') + '</div>';
       }).join('') + '</div></div>' +
-      '<div class="opp-sum"><div class="opp-sum-h">Summary</div>' +
-        '<div class="opp-sum-r"><span>Projected total</span><b>' + esc(money(r.amount).replace(CONFIG.currency + ' ', '')) + '</b></div>' +
-        '<div class="opp-sum-r"><span>Probability</span><b>' + esc(r.probability) + '%</b></div>' +
+      '<div class="opp-sum"><div class="opp-sum-k">Weighted total</div>' +
+        '<div class="opp-sum-big">' + esc(money(weighted)) + '</div>' +
+        '<div class="opp-sum-r2"><span>Projected total</span><b>' + esc(money(r.amount)) + '</b></div>' +
+        '<div class="opp-sum-r2"><span>Probability</span><b>' + esc(r.probability) + '%</b></div>' +
         '<div class="opp-sum-bar"><i style="width:' + Math.max(0, Math.min(100, Number(r.probability) || 0)) + '%"></i></div>' +
-        '<div class="opp-sum-r opp-sum-t"><span>Weighted total</span><span><small>' + esc(CONFIG.currency) + '</small> ' +
-          esc(money(weighted).replace(CONFIG.currency + ' ', '')) + '</span></div>' +
       '</div></div>';
 
     var tabIdx = Math.min(S.tab, Math.max(0, det.subs.length - 1));
@@ -3411,10 +3654,13 @@
     var def = FORMS[type];
     if (!def) { say('No form defined for ' + (SINGULAR[type] || type) + ' yet'); return; }
     S.screen = 'form'; S.type = type; S.id = null; S.query = '';
-    S.formFrom = null; S.formPre = {};
+    S.formFrom = null; S.formPre = {}; S.oppLines = []; S.itemModal = null; S.formFiles = []; S.formLog = [];
+    S.entityPick = { q: '', hits: [], open: false, loading: false, chosen: null }; S.formMissing = null; S.oppSaving = false;
+    formLog('Draft opened');
     S.formVariant = def.variants ? Object.keys(def.variants)[0] : null;
     S.formSaving = false;
     window.scrollTo(0, 0);
+    if (type === 'opportunities') { oppCreateOpts(); applyOppDefaults(); }
     render();
     if (type === 'leads' && LIVE && !S.leadFormOpts) {
       post('leadFormOptions').then(function (opts) {
@@ -3444,7 +3690,24 @@
     var opts = Array.isArray(f.extra) ? f.extra : [];
     var body = '';
 
-    if (t === 's') {
+    if (S.screen === 'form' && S.type === 'opportunities' && f.label === 'Lead/Prospect') return entityPickerHtml(label);
+    if (S.screen === 'form' && S.type === 'opportunities' && t === 's' && OPP_LIST_FOR[f.label]) {
+      var lo = oppCreateOpts();
+      var list = lo ? (lo[OPP_LIST_FOR[f.label]] || []) : null;
+      var miss = S.formMissing && S.formMissing.indexOf(f.label) !== -1 && !val;
+      body = '<select class="fld f-in' + (miss ? ' f-miss' : '') + '" data-bind="formVals.' + esc(key) + '"' + (list ? '' : ' disabled') + '>' +
+        (list ? '<option value=""></option>' + list.map(function (o) {
+          return '<option value="' + esc(o.id) + '"' + (String(o.id) === String(val || '') ? ' selected' : '') + '>' + esc(o.name) + '</option>';
+        }).join('') : '<option>Loading…</option>') + '</select>';
+      return '<div style="min-width:0"><div class="f-l" style="margin-bottom:5px">' + esc(label) + '</div>' + body + '</div>';
+    }
+    if (t === 's' && f.label === 'Type' && S.type === 'opportunities' && FORMS.opportunities.variants) {
+      // Type chooses Motor or Non-Motor, which swaps the rest of the form.
+      body = '<select class="fld f-in" data-bind="formVariant">' +
+        Object.keys(FORMS.opportunities.variants).map(function (o) {
+          return '<option' + (o === S.formVariant ? ' selected' : '') + '>' + esc(o) + '</option>';
+        }).join('') + '</select>';
+    } else if (t === 's') {
       var st = selectState(f);
       var list = st.only ? st.opts : [{ id: '', name: '' }].concat(st.opts);
       if (st.val && !list.some(function (o) { return o.id === st.val; })) list = list.concat([{ id: st.val, name: st.val }]);
@@ -3585,12 +3848,462 @@
     }).join('');
   }
 
+  /* ============================================================
+     Opportunity line items: Add item and Add multiple popups
+     ============================================================ */
+  // SIB's sales items as NetSuite has them (subsidiary 11), for sample mode.
+  var DEMO_ITEMS = [
+    { id: '4844', code: 'Premium Control - AR', name: 'Basic Premium', type: 'Service', description: 'Basic Premium', price: '' },
+    { id: '4843', code: 'Policy Fee - AR', name: 'Policy Fee', type: 'Service', description: 'Policy Fee', price: '' },
+    { id: '4851', code: 'Brokerage Fee', name: 'Brokerage Fee', type: 'Service', description: 'Brokerage Fee', price: 391.30434783 },
+    { id: '4841', code: 'FSC Fee - AR', name: 'FSC Fee', type: 'Service', description: 'FSC Fee', price: '' },
+    { id: '4842', code: 'Hit and Run Fee - AR', name: 'Hit and Run Fee', type: 'Service', description: 'Hit and Run Fee', price: '' },
+    { id: '8128', code: 'Medical Premium Control - AR', name: 'Medical Premium Control - AR', type: 'Service', description: 'Medical Premium', price: '' },
+    { id: '8751', code: 'COMM001', name: 'Commission Medical', type: 'Service', description: 'Commission medical', price: '' },
+    { id: '5510', code: 'Commission', name: 'Commission', type: 'Service', description: '', price: '' },
+    { id: '8750', code: 'DISC001', name: 'Discount 5%', type: 'Discount', description: 'Discount 5%', price: -5 },
+    { id: '8749', code: 'DISC002', name: 'Discount 10%', type: 'Discount', description: 'Discount 10%', price: -10 },
+    { id: '5673', code: 'Special Discount', name: 'Special Discount', type: 'Discount', description: 'Special Discount', price: -6 },
+    { id: '8752', code: 'TDS001', name: 'TDS Receivable on Commission', type: 'Discount', description: 'TDS Receivable on Commission', price: -3 },
+    { id: '7361', code: 'Other Income', name: 'Other Income', type: 'Service', description: 'Other Income', price: '' },
+    { id: '6372', code: 'Licence Cost', name: 'Licence Cost', type: 'Service', description: '', price: '' },
+    { id: '9295', code: 'Rebilling 1', name: 'Rebilling 1', type: 'OthCharge', description: '', price: '' }
+  ];
+  var LINE_UNITS = ['', 'Each', 'Policy', 'Vehicle', 'Year'];
+
+  function itemList() {
+    if (S.itemOpts) return S.itemOpts;
+    if (!LIVE) { S.itemOpts = DEMO_ITEMS; return S.itemOpts; }
+    if (!S.itemOptsLoading) {
+      S.itemOptsLoading = true;
+      post('itemOptions', {}).then(function (d) { S.itemOpts = d || []; render(); })
+        .catch(function () { S.itemOpts = []; S.itemOptsLoading = false; render(); });
+    }
+    return null;
+  }
+  function itemById(id) { return (itemList() || []).filter(function (i) { return String(i.id) === String(id); })[0]; }
+  function itemMatches(q) {
+    var s = String(q || '').toLowerCase().trim();
+    var l = itemList() || [];
+    return s ? l.filter(function (i) { return (i.code + ' ' + i.name + ' ' + i.description).toLowerCase().indexOf(s) !== -1; }) : l;
+  }
+  function itemIsPct(i) { return i && i.type === 'Discount'; }
+  function itemPriceText(i) {
+    if (!i || i.price === '' || i.price === null || i.price === undefined) return '';
+    return itemIsPct(i) ? i.price + '%' : Number(i.price).toFixed(2);
+  }
+  function numOf(x) { var n = parseFloat(String(x === undefined || x === null ? '' : x).replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; }
+  function money2(n) { return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  function lineFromItem(i, qty) {
+    var q = qty === undefined || qty === '' ? '1' : String(qty);
+    var rate = itemIsPct(i) || i.price === '' || i.price === null ? '' : Number(i.price).toFixed(2);
+    return { itemId: i.id, item: i.name, code: i.code, description: i.description || i.name, qty: q, units: '',
+      rate: rate, amount: rate === '' ? '' : (numOf(q) * numOf(rate)).toFixed(2), tax: S.defaultTaxCode || '' };
+  }
+  function lineCalc(l) {
+    var amt = numOf(l.amount), tax = amt * taxRate(l.tax);
+    return { amount: amt, tax: tax, gross: amt + tax };
+  }
+  function linesTotal() { return (S.oppLines || []).reduce(function (t, l) { return t + lineCalc(l).amount; }, 0); }
+
+  function lineItemsCardHtml(v) {
+    var lines = S.oppLines || [];
+    var cell = function (i, k, cls, ph) {
+      return '<input class="li-in' + (cls ? ' ' + cls : '') + '" data-bind="ol.' + i + '.' + k + '" value="' + esc(lines[i][k] || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>';
+    };
+    var sel = function (i, k, opts) {
+      return '<select class="li-in" data-bind="ol.' + i + '.' + k + '">' + opts.map(function (o) {
+        return '<option' + (o === (lines[i][k] || '') ? ' selected' : '') + '>' + esc(o) + '</option>';
+      }).join('') + '</select>';
+    };
+    var taxSel = function (i) {
+      var tl = (oppCreateOpts() || {}).taxCode || [];
+      var miss = S.formMissing && !lines[i].tax;
+      return '<select class="li-in li-tax' + (miss ? ' f-miss' : '') + '" data-bind="ol.' + i + '.tax"><option value=""></option>' + tl.map(function (o) {
+        return '<option value="' + esc(o.id) + '"' + (String(o.id) === String(lines[i].tax || '') ? ' selected' : '') + '>' + esc(o.name) + '</option>';
+      }).join('') + '</select>';
+    };
+    var head = ['Item <i>*</i>', 'Description', 'Quantity', 'Units', 'Rate', 'Amount', 'Tax Code <i>*</i>', 'Tax Amt', 'Gross Amt', ''];
+    var rows = lines.length ? lines.map(function (l, i) {
+      var c = lineCalc(l);
+      return '<tr><td class="li-item"><b>' + esc(l.item) + '</b><small>' + esc(l.code) + '</small></td>' +
+        '<td>' + cell(i, 'description', 'li-wide') + '</td>' +
+        '<td>' + cell(i, 'qty', 'li-num li-qty') + '</td>' +
+        '<td>' + sel(i, 'units', LINE_UNITS) + '</td>' +
+        '<td>' + cell(i, 'rate', 'li-num', '0.00') + '</td>' +
+        '<td>' + cell(i, 'amount', 'li-num', '0.00') + '</td>' +
+        '<td>' + taxSel(i) + '</td>' +
+        '<td class="li-r">' + money2(c.tax) + '</td>' +
+        '<td class="li-r"><b>' + money2(c.gross) + '</b></td>' +
+        '<td><button class="li-rm" ' + act('olrm', String(i)) + ' title="Remove line" aria-label="Remove line">&times;</button></td></tr>';
+    }).join('') : '<tr><td colspan="' + head.length + '" class="li-empty">No items yet. Use Add item or Add multiple.</td></tr>';
+    var total = linesTotal();
+    return '<div class="card onf-card li-card">' +
+      '<div class="li-h"><div class="onf-h" style="margin:0">Line items</div><div class="li-acts">' +
+        '<button class="btn-2 li-btn" ' + act('imopen', 'multi') + '>' + ICON.grid + 'Add multiple</button>' +
+        '<button class="btn-2 li-btn" ' + act('imopen', 'one') + '>' + ICON.plus + 'Add item</button></div></div>' +
+      (v.lineHeader && v.lineHeader.length ? '<div class="li-cur">' + v.lineHeader.map(fieldHtml).join('') + '</div>' : '') +
+      '<div class="li-box"><div class="opp-scroll li-scroll"><table class="li-tbl"><thead><tr>' +
+        head.map(function (h, i) { return '<th' + (i >= 7 && i <= 8 ? ' class="li-r"' : '') + '>' + h + '</th>'; }).join('') +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="li-foot">' +
+        (lines.length ? '<button class="li-link" ' + act('olproj') + '>Use as projected total</button>' : '<span></span>') +
+        '<div class="li-tot"><span>Total estimated value</span><b>' + money2(total) + '</b></div></div></div>' +
+      '</div>';
+  }
+
+  function itemModalHtml() {
+    var m = S.itemModal;
+    if (!m) return '';
+    var list = itemList();
+    if (m.mode === 'one') {
+      var dd = '';
+      if (m.dd) {
+        var hits = list ? itemMatches(m.q).slice(0, 8) : [];
+        dd = '<div class="im-dd">' + (!list ? '<div class="im-none">Loading items…</div>' : hits.length ? hits.map(function (i) {
+          return '<button class="im-opt" ' + act('impick', i.id) + '><b>' + esc(i.name) + '</b><small>' + esc(i.code) +
+            (itemPriceText(i) ? ' · ' + esc(itemPriceText(i)) : '') + '</small></button>';
+        }).join('') : '<div class="im-none">No item matches “' + esc(m.q) + '”.</div>') + '</div>';
+      }
+      return '<div class="im-back"><div class="im" role="dialog" aria-label="Add item">' +
+        '<div class="im-h"><div><div class="im-t">Add item</div><div class="im-s">Pick the item and quantity. Fill in the other details in the Line items table.</div></div>' +
+          '<button class="im-x" ' + act('imclose') + ' aria-label="Close">&times;</button></div>' +
+        '<div class="im-b">' +
+          '<label class="im-l">Item <i>*</i></label><div class="im-search">' +
+            '<input class="fld f-in" data-bind="im.q" placeholder="Search item by name or code…" value="' + esc(m.q) + '" autocomplete="off">' + dd + '</div>' +
+          '<div class="im-hint">Display name: <b>' + esc(m.item ? m.item.name : '—') + '</b></div>' +
+          '<label class="im-l">Description</label><input class="fld f-in" data-bind="im.desc" value="' + esc(m.desc) + '">' +
+          '<div class="im-row"><div><label class="im-l">Quantity</label><input class="fld f-in li-num" data-bind="im.qty" value="' + esc(m.qty) + '"></div>' +
+            '<div><label class="im-l">Units</label><select class="fld f-in" data-bind="im.units">' + LINE_UNITS.map(function (o) {
+              return '<option' + (o === m.units ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>' +
+            '<div class="im-grow"><label class="im-l">Amount</label><input class="fld f-in li-num" data-bind="im.amount" placeholder="0.00" value="' + esc(m.amount) + '"></div></div>' +
+        '</div>' +
+        '<div class="im-f"><button class="btn-2" ' + act('imadd', 'new') + '>Add &amp; new item</button><span style="flex:1"></span>' +
+          '<button class="btn-2" ' + act('imclose') + '>Cancel</button><button class="btn" ' + act('imadd') + '>Add item</button></div>' +
+      '</div></div>';
+    }
+    var chosen = {};
+    m.sel.forEach(function (s) { chosen[s.item.id] = true; });
+    var rows = !list ? '<tr><td colspan="4" class="im-empty">Loading items…</td></tr>' : (function () {
+      var hits = itemMatches(m.q);
+      return hits.length ? hits.map(function (i) {
+        return '<tr class="' + (chosen[i.id] ? 'on' : '') + '" ' + act('imtoggle', i.id) + '>' +
+          '<td><span class="im-tick">' + (chosen[i.id] ? ICON.check : '') + '</span><b>' + esc(i.name) + '</b><small>' + esc(i.code) + '</small></td>' +
+          '<td>' + esc(i.description || '') + '</td><td class="li-r">' + esc(itemPriceText(i)) + '</td><td>' + (itemIsPct(i) ? 'Rate' : '') + '</td></tr>';
+      }).join('') : '<tr><td colspan="4" class="im-empty">No item matches “' + esc(m.q) + '”.</td></tr>';
+    })();
+    var sel = m.sel.length ? m.sel.map(function (s, k) {
+      return '<div class="im-sel"><div style="min-width:0;flex:1"><b>' + esc(s.item.name) + '</b><small>' + esc(s.item.code) + '</small></div>' +
+        '<label>Qty<input class="fld f-in li-num" data-bind="ims.' + k + '" value="' + esc(s.qty) + '"></label>' +
+        '<button class="li-rm" ' + act('imunsel', String(k)) + ' aria-label="Remove">&times;</button></div>';
+    }).join('') : '<div class="im-nosel">Nothing selected yet.<br>Click items on the left to add them here.</div>';
+    return '<div class="im-back"><div class="im im-wide" role="dialog" aria-label="Add multiple items">' +
+      '<div class="im-h"><div><div class="im-t">Add multiple items</div><div class="im-s">Click items to add them to your selection, type each quantity, then <b>Add all</b>.</div></div>' +
+        '<button class="im-x" ' + act('imclose') + ' aria-label="Close">&times;</button></div>' +
+      '<div class="im-b im-cols"><div class="im-col"><div class="im-ct">Click an item to add it</div>' +
+          '<input class="fld f-in" data-bind="im.q" placeholder="Search item by name, code or description…" value="' + esc(m.q) + '" autocomplete="off">' +
+          '<div class="im-list"><table class="im-tbl"><thead><tr><th>Item</th><th>Description</th><th class="li-r">Price</th><th>Units</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+        '<div class="im-col"><div class="im-ct">Current selections<span>' + m.sel.length + ' item' + (m.sel.length === 1 ? '' : 's') + '</span></div>' +
+          '<div class="im-sels">' + sel + '</div></div></div>' +
+      '<div class="im-f"><span style="flex:1"></span><button class="btn-2" ' + act('imclose') + '>Cancel</button>' +
+        '<button class="btn" ' + act('imaddall') + (m.sel.length ? '' : ' disabled') + '>Add all</button></div>' +
+    '</div></div>';
+  }
+
+  /* Draft attachments and audit log on the new opportunity form. The
+     opportunity has no NetSuite id until it is saved, so files wait here
+     and are attached when the save goes through. */
+  function formLog(what) {
+    var d = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    S.formLog.unshift({ what: what, who: user().name,
+      at: p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ', ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()) });
+  }
+  function sizeText(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+  function addFormFiles(files) {
+    var added = 0;
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      if (f.size > 8 * 1048576) { say(f.name + ' is over 8 MB'); continue; }
+      S.formFiles.push({ name: f.name, size: f.size, file: f });
+      formLog('File attached: ' + f.name); added++;
+    }
+    if (added) render();
+  }
+
+  function formSideCardsHtml() {
+    var files = S.formFiles.length ? '<div class="fs-files">' + S.formFiles.map(function (f, i) {
+      return '<div class="fs-file">' + fileBadge(f.name) + '<div style="min-width:0;flex:1"><b>' + esc(f.name) + '</b><small>' + sizeText(f.size) + ' · attached on save</small></div>' +
+        '<button class="li-rm" ' + act('ffrm', String(i)) + ' aria-label="Remove ' + esc(f.name) + '">&times;</button></div>';
+    }).join('') + '</div>' : '';
+    var log = S.formLog.map(function (e) {
+      return '<div class="fs-ev"><b>' + esc(e.what) + '</b><small>' + esc(e.who) + ' - ' + esc(e.at) + '</small></div>';
+    }).join('');
+    return '<div class="card fs-card"><div class="fs-h">' + ICON.clip + 'Attachments</div>' +
+        '<div class="fs-s">Quotes, proposals and supporting documents.</div>' + files +
+        '<label class="fs-drop" data-formdrop="1">+ Attach files<input type="file" multiple class="form-file-input" hidden></label></div>' +
+      '<div class="card fs-card"><div class="fs-h">' + ICON.clock + 'Audit log<span class="fs-n">' + S.formLog.length + '</span></div>' +
+        '<div class="fs-log">' + log + '</div></div>';
+  }
+
+  function openItemModal(mode) {
+    S.itemModal = mode === 'multi' ? { mode: 'multi', q: '', sel: [] }
+      : { mode: 'one', q: '', item: null, desc: '', qty: '1', units: '', amount: '', dd: false };
+    itemList();
+    render();
+    setTimeout(function () { var el = document.querySelector('[data-bind="im.q"]'); if (el) el.focus(); }, 0);
+  }
+
+  function addItemFromModal(again) {
+    var m = S.itemModal;
+    if (!m || !m.item) { say('Pick an item first'); return; }
+    var l = lineFromItem(m.item, m.qty);
+    l.description = m.desc || l.description; l.units = m.units || '';
+    if (m.amount !== '') { l.amount = numOf(m.amount).toFixed(2); if (numOf(l.qty)) l.rate = (numOf(m.amount) / numOf(l.qty)).toFixed(2); }
+    S.oppLines.push(l);
+    formLog('Item added: ' + l.item);
+    say(l.item + ' added');
+    if (again) openItemModal('one'); else { S.itemModal = null; render(); }
+  }
+
+  /* ============================================================
+     New opportunity: NetSuite option lists, lead search, save
+     ============================================================ */
+  // Form label -> option list from oppCreateOptions. Values saved are NetSuite ids.
+  var OPP_LIST_FOR = {
+    'Status': 'status', 'Policy Class': 'policyClass', 'Department': 'dept', 'Sales Rep': 'rep',
+    'Win/Loss Reason': 'winLoss', 'Subsidiary': 'subsidiary', 'Class': 'policyClass', 'Location': 'location',
+    'Currency': 'currency', 'Forecast Type': 'forecastType'
+  };
+  // Sample-mode lists (the same shape NetSuite returns).
+  var DEMO_CREATE_OPTS = {
+    subsidiary: [{ id: '11', name: 'Safelane Insurance Brokers Ltd' }],
+    status: [{ id: '8', name: '02-In Discussion', probability: '20' }, { id: '10', name: '03-Proposal', probability: '50' },
+      { id: '11', name: '04-In Negotiation', probability: '75' }, { id: '12', name: '05-Purchasing', probability: '90' },
+      { id: '13', name: '06-Closed Won', probability: '100' }, { id: '14', name: '07-Closed Lost', probability: '0' },
+      { id: '15', name: '08-Renewal', probability: '100' }],
+    policyClass: [{ id: '21', name: 'Motor' }, { id: '22', name: 'Private Motor' }, { id: '23', name: 'Fire' }, { id: '24', name: 'Medical' }, { id: '25', name: 'Marine' }],
+    dept: [{ id: '11', name: 'Sales' }, { id: '12', name: 'ABC Group Sales' }, { id: '14', name: 'Automobile Showroom Sales - Port Louis' }],
+    rep: [{ id: '16326', name: 'Shrishta Lakun' }, { id: '25111', name: 'Anais Perrier-Labonte' }, { id: '16512', name: 'Jessica Ng' }],
+    location: [{ id: '212', name: 'Port Louis' }],
+    currency: [{ id: '1', name: 'MUR' }, { id: '2', name: 'USD' }, { id: '4', name: 'EUR' }, { id: '5', name: 'GBP' }],
+    winLoss: [{ id: '1', name: 'Gone to other Insurer' }, { id: '2', name: 'Active client with Insurer' }, { id: '7', name: 'Insurer decline to quote' }],
+    forecastType: [{ id: '0', name: 'Omitted' }, { id: '1', name: 'Worst Case' }, { id: '2', name: 'Most Likely' }, { id: '3', name: 'Upside' }],
+    taxCode: [{ id: '14', name: '1.4 - Other Taxable Supplies', rate: 0.15 }, { id: '12', name: '1.2 - Zero-Rated Supplies other than exports', rate: 0 },
+      { id: '11', name: '1.1 - Zero Rated Sup (Exports)', rate: 0 }, { id: '13', name: '1.3 - Tax supplies made to Exempt bodies', rate: 0 },
+      { id: '16', name: '3 - Exempt Supplies', rate: 0 }, { id: '33', name: '90 Outside scope of VAT (Output)', rate: 0 }]
+  };
+  var DEMO_ENTITIES = [
+    { id: '19976', code: '1315', name: 'BEEHARRY Bissoonath', stage: 'Customer-06-Closed Won' },
+    { id: '21704', code: '1968', name: 'BEEHARRY Tony Yannick', stage: 'Customer-06-Closed Won' },
+    { id: '20945', code: '1703', name: 'LALLEEBEEHARRY Oumesh', stage: 'Prospect-02-In Discussion' },
+    { id: '16791', code: '144', name: 'BEEHAIES Urmila Devi', stage: 'Lead-00-Unqualified' },
+    { id: '16431', code: '9', name: 'WONG WOON CHONG Christopher Woon Kai Liang', stage: 'Prospect-02-In Discussion' },
+    { id: '26008', code: '3568', name: 'PAC SOO Shia Khee Vong Christophe', stage: 'Prospect-02-In Discussion' }
+  ];
+
+  function oppCreateOpts() {
+    if (S.oppCreateOpts) return S.oppCreateOpts;
+    if (!LIVE) { S.oppCreateOpts = DEMO_CREATE_OPTS; return S.oppCreateOpts; }
+    if (!S.oppCreateOptsLoading) {
+      S.oppCreateOptsLoading = true;
+      post('oppCreateOptions', {}).then(function (d) { S.oppCreateOpts = d || {}; applyOppDefaults(); render(); })
+        .catch(function () { S.oppCreateOptsLoading = false; say('Could not load the form lists from NetSuite'); });
+    }
+    return null;
+  }
+  function optName(list, id) {
+    var o = ((oppCreateOpts() || {})[list] || []).filter(function (x) { return String(x.id) === String(id); })[0];
+    return o ? o.name : '';
+  }
+  // Fill the defaults SIB always uses, once the lists are in: SIB, Port Louis, MUR.
+  function applyOppDefaults() {
+    var o = S.oppCreateOpts;
+    if (!o || S.screen !== 'form' || S.type !== 'opportunities') return;
+    var setIf = function (label, id) { var k = fKey(label); if (!S.formVals[k] && id) S.formVals[k] = String(id); };
+    setIf('Subsidiary', (o.subsidiary || [])[0] && o.subsidiary[0].id);
+    var pl = (o.location || []).filter(function (x) { return /port louis/i.test(x.name); })[0] || (o.location || [])[0];
+    setIf('Location', pl && pl.id);
+    var mur = (o.currency || []).filter(function (x) { return x.name === 'MUR'; })[0];
+    setIf('Currency', mur && mur.id);
+    var tx = (o.taxCode || []).filter(function (x) { return x.id === '14'; })[0];
+    S.defaultTaxCode = tx ? tx.id : '';
+  }
+  function taxRate(id) {
+    var t = ((oppCreateOpts() || {}).taxCode || []).filter(function (x) { return String(x.id) === String(id); })[0];
+    return t && t.rate ? Number(t.rate) : 0;
+  }
+
+  // The opportunity's customer: a search box, since SIB has thousands.
+  function entityPickerHtml(label) {
+    var p = S.entityPick;
+    var dd = '';
+    if (p.open && String(p.q || '').trim().length >= 2) {
+      dd = '<div class="im-dd">' + (p.loading ? '<div class="im-none">Searching…</div>' : p.hits.length ? p.hits.map(function (e) {
+        return '<button class="im-opt" ' + act('entpick', e.id) + '><b>' + esc(e.name) + '</b><small>' + esc(e.code) + (e.stage ? ' · ' + esc(e.stage) : '') + '</small></button>';
+      }).join('') : '<div class="im-none">No lead, prospect or customer matches “' + esc(p.q) + '”.</div>') + '</div>';
+    }
+    return '<div style="min-width:0"><div class="f-l" style="margin-bottom:5px">' + esc(label) + '</div>' +
+      '<div class="im-search"><input class="fld f-in' + (p.chosen ? ' ent-on' : '') + (S.formMissing && !p.chosen && S.formMissing.indexOf('Lead/Prospect') !== -1 ? ' f-miss' : '') + '" data-bind="ent.q" placeholder="Search name or number…" value="' + esc(p.q) + '" autocomplete="off">' + dd + '</div></div>';
+  }
+  function searchEntitiesNow() {
+    var p = S.entityPick, q = String(p.q || '').trim();
+    if (q.length < 2) { p.hits = []; p.loading = false; render(); return; }
+    if (!LIVE) {
+      var s = q.toLowerCase();
+      p.hits = DEMO_ENTITIES.filter(function (e) { return (e.code + ' ' + e.name).toLowerCase().indexOf(s) !== -1; });
+      p.loading = false; render(); return;
+    }
+    p.loading = true; render();
+    var asked = q;
+    post('searchEntities', { q: q }).then(function (d) {
+      if (String(S.entityPick.q || '').trim() !== asked) return;
+      S.entityPick.hits = d || []; S.entityPick.loading = false; render();
+    }).catch(function () { S.entityPick.loading = false; S.entityPick.hits = []; render(); });
+  }
+
+  function readFileAsDataUri(f) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(r.result); };
+      r.onerror = function () { reject(r.error); };
+      r.readAsDataURL(f);
+    });
+  }
+
+  function saveNewOpp() {
+    if (S.oppSaving) return;
+    var pick = function (label) { var v = S.formVals[fKey(label)]; return v === undefined || v === null ? '' : v; };
+    var type = S.formVariant === 'Non-Motor' ? 'Non-Motor' : 'Motor';
+    var values = {
+      type: type, fleet: !!pick('Fleet'), entity: S.entityPick.chosen ? S.entityPick.chosen.id : '',
+      policyClass: pick('Policy Class'), dept: pick('Department'), rep: pick('Sales Rep'), status: pick('Status'),
+      probability: String(pick('Probability') || '').replace('%', ''), expClose: pick('Expected Close'), winLoss: pick('Win/Loss Reason'),
+      details: pick('Details'), projectedTotal: pick('Projected Total'), rangeLow: pick('Range'), rangeHigh: pick('To'),
+      forecastType: pick('Forecast Type'), subsidiary: pick('Subsidiary'), cls: pick('Class'), location: pick('Location'),
+      currency: pick('Currency'), exchangeRate: pick('Exchange Rate') || '1'
+    };
+    var missing = [];
+    if (!values.entity) missing.push('Lead/Prospect');
+    if (!values.policyClass) missing.push('Policy Class');
+    if (type === 'Motor' && !values.dept) missing.push('Department');
+    if (!values.status) missing.push('Status');
+    if (!values.expClose) missing.push('Expected Close');
+    if (!values.location) missing.push('Location');
+    if (!values.currency) missing.push('Currency');
+    var noTax = S.oppLines.filter(function (l) { return !l.tax; }).length;
+    if (noTax) missing.push('Tax Code on ' + noTax + ' line' + (noTax === 1 ? '' : 's'));
+    if (missing.length) { S.formMissing = missing; say('Please fill in: ' + missing.join(', ')); render(); return; }
+    S.formMissing = null;
+    var lines = S.oppLines.map(function (l) {
+      return { itemId: l.itemId, qty: l.qty, rate: l.rate, amount: l.amount, description: l.description, taxCode: l.tax };
+    });
+    var files = S.formFiles.slice();
+    var finish = function (tranid, row) {
+      S.oppSaving = false;
+      if (row) {
+        S.data.opportunities = (S.data.opportunities || []).filter(function (r) { return r.id !== row.id; });
+        S.data.opportunities.unshift(row);
+      }
+      logAudit('Opportunity ' + tranid + ' created', tranid + ' · ' + user().name, '#508223');
+      go('record', 'opportunities', tranid);
+      render();
+    };
+
+    if (!LIVE) {
+      var n = 4769;
+      (S.data.opportunities || []).forEach(function (r) { var m = String(r.id).match(/(\d+)$/); if (m) n = Math.max(n, Number(m[1])); });
+      var tranid = 'OPP/SIB/' + (n + 1);
+      var proj = numOf(values.projectedTotal) || linesTotal();
+      var row = { id: tranid, name: S.entityPick.chosen.name, policyClass: optName('policyClass', values.policyClass), type: type,
+        status: optName('status', values.status), amount: proj, probability: numOf(values.probability || 20),
+        expClose: values.expClose.split('-').reverse().join('/'), lead: '', dept: optName('dept', values.dept) || '-',
+        location: optName('location', values.location), rep: optName('rep', values.rep) || '-' };
+      var dk = attachmentsKey('opportunities', tranid);
+      S.demoFiles[dk] = files.map(function (f) { return { id: 'demo-' + Math.random(), name: f.name, size: f.size, mime: f.file.type || 'application/octet-stream', dataUri: '' }; });
+      say('Opportunity ' + tranid + ' saved');
+      finish(tranid, row);
+      return;
+    }
+
+    S.oppSaving = true; render();
+    postFull('oppCreate', { values: values, lines: lines }).then(function (res) {
+      if (!res || res.status !== 'ok' || !res.data) {
+        S.oppSaving = false;
+        say((res && res.message) || 'Could not save the opportunity');
+        render();
+        return;
+      }
+      var tranid = res.data.tranid;
+      // Attach the waiting files now that the opportunity has a number.
+      var chain = Promise.resolve(), failed = [];
+      files.forEach(function (f) {
+        chain = chain.then(function () { return readFileAsDataUri(f.file); })
+          .then(function (uri) { return postFull('uploadFile', { resource: 'opportunities', id: tranid, name: f.name, dataUri: uri }); })
+          .then(function (r) { if (!r || r.status !== 'ok') failed.push(f.name); })
+          .catch(function () { failed.push(f.name); });
+      });
+      chain.then(function () {
+        say('Opportunity ' + tranid + ' saved' + (failed.length ? ' · could not attach ' + failed.join(', ') : ''));
+        finish(tranid, res.data.row);
+      });
+    }).catch(function () { S.oppSaving = false; say('Could not reach NetSuite to save'); render(); });
+  }
+
+  /* New opportunity: grouped fields on the left, a sticky summary with
+     Save on the right, a compact Details box and a plain Items card. */
+  function oppNewFormHtml(fd) {
+    var v = fd.v, all = {};
+    (v.sections || []).forEach(function (sec) {
+      (sec.fields || []).forEach(function (f) { if (!all[f.label]) all[f.label] = f; });
+    });
+    var pick = function (labels) {
+      return labels.filter(function (l) { return all[l]; }).map(function (l) { return fieldHtml(all[l]); }).join('');
+    };
+    var group = function (title, labels, cls) {
+      var inner = pick(labels);
+      return inner ? '<div class="onf-g"><div class="onf-grid' + (cls ? ' ' + cls : '') + '">' + inner + '</div></div>' : '';
+    };
+    var classSec = (v.sections || []).filter(function (sec) { return sec.title === 'Classification'; })[0];
+    var val = function (l) { return S.formVals[fKey(l)]; };
+    var num = function (x) { var n = parseFloat(String(x || '').replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; };
+    var proj = num(val('Projected Total'));
+    var prob = val('Probability') ? num(val('Probability')) : 20;
+    var html = '<div class="onf"><div class="onf-main">' +
+      '<div class="card onf-card"><div class="onf-h">Opportunity details</div>' +
+        group('Basics', ['Type', 'Lead/Prospect', 'Policy Class', 'Fleet']) +
+        group('Stage', ['Status', 'Probability', 'Expected Close', 'Win/Loss Reason']) +
+        group('Team and notes', ['Sales Rep', 'Department', 'Details'], 'onf-notes') +
+      '</div>' +
+      '<div class="card onf-card"><div class="onf-h">Forecasting</div>' +
+        '<div class="onf-grid">' + pick(['Projected Total', 'Range', 'To', 'Forecast Type']) + '</div></div>' +
+      (classSec ? '<div class="card onf-card"><div class="onf-h">Classification</div>' +
+        '<div class="onf-grid">' + (classSec.fields || []).map(fieldHtml).join('') + '</div></div>' : '');
+    if (v.sublist) html += lineItemsCardHtml(v);
+    html += '</div><div class="onf-side"><div class="card onf-sum">' +
+        '<div class="onf-sum-k">Weighted total</div>' +
+        '<div class="onf-sum-big">' + esc(money(proj * prob / 100)) + '</div>' +
+        '<div class="opp-sum-r2"><span>Type</span><b>' + esc(S.formVariant || '—') + '</b></div>' +
+        '<div class="opp-sum-r2"><span>Projected total</span><b>' + esc(money(proj)) + '</b></div>' +
+        '<div class="opp-sum-r2"><span>Probability</span><b>' + esc(String(prob)) + '%</b></div>' +
+        '<div class="opp-sum-bar"><i style="width:' + Math.max(0, Math.min(100, prob)) + '%"></i></div>' +
+        '<div class="onf-sum-note">Opportunity # is generated when you save.</div>' +
+        (S.formMissing ? '<div class="onf-miss">Please fill in: ' + esc(S.formMissing.join(', ')) + '</div>' : '') +
+        '<button class="btn onf-save" ' + act('save') + (S.oppSaving ? ' disabled' : '') + '>' + (S.oppSaving ? 'Saving to NetSuite…' : 'Save opportunity') + '</button>' +
+        (S.formFrom
+          ? '<button class="btn-2 onf-save" ' + act('open', 'opportunities|' + S.formFrom) + '>Cancel</button>'
+          : '<button class="btn-2 onf-save" ' + act('back') + '>Cancel</button>') +
+      '</div>' + formSideCardsHtml() + '</div></div>' + itemModalHtml();
+    return html;
+  }
+
   function formHtmlGeneric() {
     var fd = formDef();
     if (!fd) return '<div class="card"><div class="empty"><b>No form defined</b></div></div>';
+    if (S.type === 'opportunities' && fd.variants) return oppNewFormHtml(fd);
     var def = fd.def, v = fd.v;
     var html = '';
-    if (fd.variants) {
+    if (fd.variants && S.type !== 'opportunities') {
       html += '<div class="lob-row"><span class="lob-label">LINE OF BUSINESS</span>' +
         fd.variants.map(function (name) {
           return '<button class="chip' + (S.formVariant === name ? ' on' : '') + '" ' + act('variant', name) + '>' + esc(name) + '</button>';
@@ -3677,6 +4390,7 @@
   }
 
   function saveForm() {
+    if (S.type === 'opportunities') { saveNewOpp(); return; }
     var type = S.type;
     var pick = function (label) { return S.formVals[type + '|' + (S.formVariant || '-') + '|' + label] || ''; };
     if (type === 'leads') {
@@ -4468,7 +5182,7 @@
       secondary = '<button class="btn" ' + act('new', S.type) + '>New ' + esc(SINGULAR[S.type]) + '</button>';
     }
     if (S.screen === 'vehview' && S.vehView && S.vehView.oppId) {
-      secondary = '<button class="btn-2" ' + act('open', 'opportunities|' + S.vehView.oppId) + '>Back to ' + esc(S.vehView.oppId) + '</button>';
+      secondary = '<button class="btn-2" ' + act('open', 'opportunities|' + S.vehView.oppId) + '>Open ' + esc(S.vehView.oppId) + '</button>';
     }
     if (S.screen === 'record' && S.type === 'leads' && S.edit) {
       var busy = S.edit.saving;
@@ -4489,7 +5203,6 @@
       if (S.type === 'policies') secondary +=
         '<button class="btn-2" ' + act('nav','list|endorsements') + '>New Endorsement</button>' +
         '<button class="btn-2" ' + act('nav','list|claims') + '>Log Claim</button>';
-      secondary += '<button class="btn-2" ' + act('nav','list|' + S.type) + '>Back</button>';
     }
 
     return '<div class="app">' + sideHtml() + '<main>' +
@@ -4506,6 +5219,7 @@
       '</div>' +
       (S.screen === 'record' && S.type === 'opportunities' && r ? oppHeadHtml(r, ns) :
       '<div class="pagehead"><div style="min-width:0">' +
+        (S.screen !== 'home' ? '<button class="pg-back" ' + act('back') + '>' + ICON.back + 'Back</button>' : '') +
         '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1>' + esc(head.heading) + '</h1>' +
         (head.badge
           ? '<span class="badge" style="background:' + tone(head.badge).bg + ';color:' + tone(head.badge).fg + '">' + esc(head.badge) + '</span>'
@@ -4582,6 +5296,47 @@
     var arg = el.getAttribute('data-arg');
     if (el.tagName === 'A') ev.preventDefault();
 
+    if (a === 'back') { goBack(); return; }
+    if (a === 'entpick') {
+      var ep = S.entityPick, eh = ep.hits.filter(function (x) { return String(x.id) === String(arg); })[0];
+      if (eh) { ep.chosen = eh; ep.q = eh.name; ep.open = false; formLog('Lead/Prospect set to ' + eh.name); render(); }
+      return;
+    }
+    if (a === 'imopen') { openItemModal(arg); return; }
+    if (a === 'imclose') { S.itemModal = null; render(); return; }
+    if (a === 'impick') {
+      var pi = itemById(arg), m1 = S.itemModal;
+      if (pi && m1) {
+        m1.item = pi; m1.q = pi.name; m1.dd = false; m1.desc = pi.description || pi.name;
+        if (!itemIsPct(pi) && pi.price !== '' && pi.price !== null) m1.amount = (numOf(m1.qty || 1) * numOf(pi.price)).toFixed(2);
+        render();
+      }
+      return;
+    }
+    if (a === 'imadd') { addItemFromModal(arg === 'new'); return; }
+    if (a === 'imtoggle') {
+      var ti = itemById(arg), mm = S.itemModal;
+      if (ti && mm) {
+        var at = -1; mm.sel.forEach(function (x, k) { if (x.item.id === ti.id) at = k; });
+        if (at === -1) mm.sel.push({ item: ti, qty: '1' }); else mm.sel.splice(at, 1);
+        render();
+      }
+      return;
+    }
+    if (a === 'imunsel') { if (S.itemModal) { S.itemModal.sel.splice(Number(arg), 1); render(); } return; }
+    if (a === 'imaddall') {
+      var ma = S.itemModal;
+      if (ma && ma.sel.length) {
+        ma.sel.forEach(function (x) { S.oppLines.push(lineFromItem(x.item, x.qty)); });
+        formLog(ma.sel.length + ' item' + (ma.sel.length === 1 ? '' : 's') + ' added');
+        say(ma.sel.length + ' item' + (ma.sel.length === 1 ? '' : 's') + ' added');
+        S.itemModal = null; render();
+      }
+      return;
+    }
+    if (a === 'olrm') { var gone = S.oppLines.splice(Number(arg), 1)[0]; if (gone) formLog('Item removed: ' + gone.item); render(); return; }
+    if (a === 'olproj') { S.formVals[fKey('Projected Total')] = linesTotal().toFixed(2); formLog('Projected total set from line items'); render(); return; }
+    if (a === 'ffrm') { var gf = S.formFiles.splice(Number(arg), 1)[0]; if (gf) formLog('File removed: ' + gf.name); render(); return; }
     if (a === 'nav') {
       var parts = String(arg).split('|');
       if (parts[0] === 'list') go('list', parts[1]);
@@ -4694,6 +5449,45 @@
     if (!el) return;
     var path = el.getAttribute('data-bind');
     var v = el.type === 'checkbox' ? el.checked : el.value;
+    if (path === 'ent.q') {
+      if (ev.type !== 'input') return;
+      var ep2 = S.entityPick;
+      ep2.q = v; ep2.open = true;
+      if (ep2.chosen && v !== ep2.chosen.name) ep2.chosen = null;
+      clearTimeout(S.entTimer);
+      S.entTimer = setTimeout(searchEntitiesNow, LIVE ? 300 : 60);
+      render();
+      return;
+    }
+    if (path.indexOf('im.') === 0) {
+      var im = S.itemModal;
+      if (!im) return;
+      var ik = path.slice(3);
+      im[ik] = v;
+      if (ik === 'q') {
+        if (ev.type !== 'input') return;
+        if (im.mode === 'one') { im.dd = true; if (im.item && v !== im.item.name) im.item = null; }
+        render();
+      } else if (ik === 'qty' && ev.type === 'change' && im.item && !itemIsPct(im.item) && im.item.price !== '' && im.item.price !== null) {
+        im.amount = (numOf(v) * numOf(im.item.price)).toFixed(2); render();
+      }
+      return;
+    }
+    if (path.indexOf('ims.') === 0) { if (S.itemModal && S.itemModal.sel[Number(path.slice(4))]) S.itemModal.sel[Number(path.slice(4))].qty = v; return; }
+    if (path.indexOf('ol.') === 0) {
+      var op = path.split('.'), ln = (S.oppLines || [])[Number(op[1])];
+      if (!ln) return;
+      ln[op[2]] = v;
+      if (ev.type === 'change') {
+        if ((op[2] === 'qty' || op[2] === 'rate') && ln.rate !== '') ln.amount = (numOf(ln.qty) * numOf(ln.rate)).toFixed(2);
+        render();
+      }
+      return;
+    }
+    if (path === 'formVariant') {
+      if (ev.type === 'change' && v !== S.formVariant) { S.formVariant = v; applyOppDefaults(); formLog('Type changed to ' + v); render(); }
+      return;
+    }
     if (path === 'flt.q') {
       // Search as you type (in NetSuite when live); wait for a pause first.
       if (ev.type !== 'input' || !S.type) return;
@@ -4744,8 +5538,18 @@
       if (ev.type === 'change' && ['vclass', 'make', 'model', 'variant'].indexOf(vk) !== -1) onVehChange(vk);
       return;
     }
-    if (path.indexOf('formVals.') === 0) S.formVals[path.slice(9)] = v;
-    else S[path] = v;
+    if (path.indexOf('formVals.') === 0) {
+      S.formVals[path.slice(9)] = v;
+      if (ev.type === 'change' && S.screen === 'form' && S.type === 'opportunities') {
+        if (/\|Status$/.test(path)) {
+          var so = ((oppCreateOpts() || {}).status || []).filter(function (x) { return String(x.id) === String(v); })[0];
+          if (so && so.probability !== undefined && so.probability !== '') S.formVals[fKey('Probability')] = so.probability + '%';
+          render();
+        } else if (/\|(Projected Total|Probability)$/.test(path) || S.formMissing) render();
+      }
+      return;
+    }
+    S[path] = v;
     if (path === 'loginEmail' || path === 'loginPw' || path === 'loginOtp') S.loginError = null;
     // Repaint only for controls whose value changes what is shown.
     if (path === 'query' || path === 'stageFilter' || path === 'loginRole') {
@@ -4766,6 +5570,28 @@
     var parts = el.getAttribute('data-arg').split('|');
     for (var fi = 0; fi < el.files.length; fi++) uploadAttachment(parts[0], parts[1], el.files[fi]);
     el.value = '';
+  });
+
+  // Draft attachments on the new opportunity form.
+  document.addEventListener('change', function (ev) {
+    var el = ev.target.closest && ev.target.closest('.form-file-input');
+    if (!el || !el.files || !el.files.length) return;
+    addFormFiles(el.files);
+    el.value = '';
+  });
+  document.addEventListener('dragover', function (ev) {
+    var z = ev.target.closest && ev.target.closest('[data-formdrop]');
+    if (z) { ev.preventDefault(); z.classList.add('over'); }
+  });
+  document.addEventListener('dragleave', function (ev) {
+    var z = ev.target.closest && ev.target.closest('[data-formdrop]');
+    if (z) z.classList.remove('over');
+  });
+  document.addEventListener('drop', function (ev) {
+    var z = ev.target.closest && ev.target.closest('[data-formdrop]');
+    if (!z) return;
+    ev.preventDefault();
+    if (ev.dataTransfer && ev.dataTransfer.files) addFormFiles(ev.dataTransfer.files);
   });
 
   // Drag files onto the opportunity's "Drop files here" tile.
@@ -4791,6 +5617,7 @@
 
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Enter' && !S.authed) signIn();
+    if (ev.key === 'Escape' && S.itemModal) { S.itemModal = null; render(); return; }
     if (ev.key === 'Escape' && S.attachments.maximized) { S.attachments.maximized = false; render(); }
   });
 
@@ -4799,18 +5626,13 @@
   // closest() - the panel sits inside the backdrop, so a delegated
   // [data-act] match would also fire this for clicks on its own content.
   document.addEventListener('click', function (ev) {
+    if (ev.target.classList && ev.target.classList.contains('im-back')) { S.itemModal = null; render(); return; }
     if (ev.target.classList && ev.target.classList.contains('attach-backdrop')) {
       S.attachments.maximized = false; render();
     }
   });
 
 
-  /* ============================================================
-     Remember where the user is, so a page reload (F5) reopens the same
-     screen instead of the dashboard. Kept in the address after '#', e.g.
-     #record/opportunities/OPP%2FSIB%2F4771 - the Suitelet's own ?script=&deploy=
-     part of the URL is left untouched.
-     ============================================================ */
   /* ============================================================
      Routes (A10): #/policies (a list), #/policies/POL/SIB/512 (a
      record - the number keeps its slashes), #/approvals, #/vehicle/<id>/<opp>.
@@ -4831,12 +5653,47 @@
     }
   }
 
+  // Each new page gets its own browser-history entry, so the portal's Back
+  // link and the browser's back button both step through pages visited.
+  // NAV_DEPTH counts entries added in this tab; 0 means Back has nowhere to
+  // go in history and falls back to the page's parent.
+  var NAV_DEPTH = 0, NAV_POPPING = false;
   function saveLocation() {
     var h = locationHash(), push = S.navPush;
     S.navPush = false;
     if (location.hash === h) return;
-    try { history[push ? 'pushState' : 'replaceState'](null, '', h); } catch (e) { /* sandboxed frame: skip */ }
+    try {
+      // go() asks for a new history entry (S.navPush); Back/Forward and redirects replace it.
+      if (NAV_POPPING || !location.hash || !push) history.replaceState({ d: NAV_DEPTH }, '', h);
+      else { NAV_DEPTH++; history.pushState({ d: NAV_DEPTH }, '', h); }
+    } catch (e) { /* sandboxed frame: skip */ }
   }
+
+  function goParent() {
+    if (S.screen === 'form' && S.formFrom) go('record', 'opportunities', S.formFrom);
+    else if (S.screen === 'form') { go('list', S.type); refresh(S.type); }
+    else if (S.screen === 'vehicle' && S.veh) go('record', 'opportunities', S.veh.oppId);
+    else if (S.screen === 'vehview' && S.vehView && S.vehView.oppId) go('record', 'opportunities', S.vehView.oppId);
+    else if (S.screen === 'record') { var t = S.type; go('list', t); refresh(t); }
+    else go('home');
+  }
+
+  function goBack() {
+    // A form shares its address with the page it was opened from, so
+    // stepping back in history would skip that page: return to it directly.
+    if (S.screen === 'form' || S.screen === 'vehicle' || NAV_DEPTH < 1) { goParent(); render(); return; }
+    history.back();
+  }
+
+  window.addEventListener('popstate', function (ev) {
+    if (!S.authed) return;
+    NAV_DEPTH = (ev.state && ev.state.d) || 0;
+    NAV_POPPING = true;
+    try {
+      restoreLocation();  // also reloads a list it lands on
+      render();
+    } finally { NAV_POPPING = false; }
+  });
 
   function restoreLocation() {
     var raw = (location.hash || '').replace(/^#\/?/, '');
@@ -4857,9 +5714,6 @@
     S.navPush = false;
     saveLocation();
   }
-
-  // Back / Forward in the browser.
-  window.addEventListener('popstate', function () { if (S.authed) restoreLocation(); });
 
   /* ============================================================
      Boot

@@ -249,6 +249,7 @@
   /* record-entry forms */
   .f-in { height:40px; font-size:14px; }
   .f-area { height:auto; min-height:80px; padding:10px 12px; resize:vertical; }
+  .f-pre, .fld.f-pre, select.fld.f-pre { background-color:#f1efed; border-color:#e4e1dd; color:#4a4542; }
   .f-ro { height:40px; display:flex; align-items:center; font-size:14px; color:var(--oj-core-text-color-secondary);
     background:var(--field-bg); border:1px solid transparent; border-radius:var(--oj-radius); padding:0 12px; }
   .f-check { display:flex; align-items:center; gap:10px; height:40px; font-size:14px; color:var(--ink); cursor:pointer; }
@@ -339,6 +340,399 @@
   .tab.on { border-bottom-color:#312d2a; }
   .foot { background:transparent; }
   .f-check input, .f-radio input { accent-color:#312d2a; }
+
+  /* Opportunity record */
+  .opp-head { padding:18px 28px 0; }
+  .opp-back { display:inline-flex; align-items:center; gap:4px; font-size:14px; font-weight:500; color:#4a4542; margin-bottom:12px; }
+  .opp-back:hover { color:var(--ink); }
+  .opp-title-row { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; flex-wrap:wrap; }
+  .opp-status { display:inline-flex; align-items:center; gap:7px; font-size:14px; font-weight:700; }
+  .opp-status i { width:7px; height:7px; border-radius:50%; display:block; }
+  .opp-actions { display:flex; gap:10px; flex-wrap:wrap; }
+  .opp-btn { display:inline-flex; align-items:center; gap:8px; height:44px; padding:0 18px; background:#fff; color:var(--ink);
+    border:1px solid #d4cfca; border-radius:6px; font-size:15px; font-weight:500; white-space:nowrap; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  .opp-btn:hover { background:#fbf9f8; border-color:#bcb6b1; }
+  .opp-btn-dark { background:#312d2a; color:#fff; border-color:#312d2a; font-weight:700; }
+  .opp-btn-dark:hover { background:#161513; border-color:#161513; }
+  .opp-track { display:flex; align-items:center; gap:14px; margin-top:22px; background:#fff; border:1px solid var(--edge);
+    border-radius:8px; padding:16px 22px; overflow-x:auto; }
+  .opp-step { display:flex; align-items:center; gap:10px; flex:0 0 auto; }
+  .opp-step b { display:block; font-size:14px; font-weight:600; color:#4a4542; }
+  .opp-step small { display:block; font-size:12px; color:#8b8580; margin-top:1px; }
+  .opp-dot { width:26px; height:26px; border-radius:50%; border:1.5px solid #d4cfca; color:#8b8580; font-size:12px; font-weight:700;
+    display:flex; align-items:center; justify-content:center; background:#fff; flex:0 0 26px; }
+  .opp-step.done .opp-dot { background:#508223; border-color:#508223; color:#fff; }
+  .opp-step.done b { color:var(--ink); }
+  .opp-step.now .opp-dot { border-color:#312d2a; color:#312d2a; box-shadow:0 0 0 3px rgba(49,45,42,.1); }
+  .opp-step.now b { color:var(--ink); font-weight:700; }
+  .opp-line { flex:1 1 40px; min-width:24px; height:2px; background:#e4e1dd; border-radius:2px; }
+  .opp-line.on { background:#508223; }
+  .opp-main { display:flex; gap:24px; padding:26px; flex-wrap:wrap; margin-bottom:16px; }
+  .opp-main-l { flex:1 1 520px; min-width:0; }
+  .opp-h2 { font-size:18px; font-weight:800; padding-bottom:16px; margin-bottom:20px; border-bottom:1px solid #f1efed; }
+  .opp-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:22px 24px; }
+  .opp-l { font-size:11.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#8b8580; margin-bottom:5px; }
+  .opp-v { font-size:15px; font-weight:600; color:var(--ink); word-break:break-word; }
+  a.opp-v { color:var(--ink); text-decoration:underline; text-decoration-color:#bcb6b1; text-underline-offset:3px; }
+  a.opp-v:hover { text-decoration:underline; }
+  .opp-sum { flex:0 0 300px; align-self:flex-start; border:1px solid var(--edge); border-radius:8px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+  .opp-sum-h { background:#312d2a; color:#fff; font-size:16px; font-weight:700; padding:14px 18px; }
+  .opp-sum-r { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:13px 18px; font-size:14px;
+    color:#655f5b; border-bottom:1px solid #f1efed; }
+  .opp-sum-r b { color:var(--ink); font-weight:600; }
+  .opp-sum-bar { height:6px; margin:4px 18px 10px; background:#f1efed; border-radius:4px; overflow:hidden; }
+  .opp-sum-bar i { display:block; height:100%; background:#312d2a; border-radius:4px; }
+  .opp-sum-t { border-bottom:0; border-top:1px solid #e4e1dd; padding:16px 18px; font-weight:700; color:var(--ink); }
+  .opp-sum-t span:last-child { font-size:22px; font-weight:800; }
+  .opp-sum-t small { font-size:12px; font-weight:600; color:#8b8580; }
+  .opp-rel-h { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:16px 22px;
+    border-bottom:1px solid #f1efed; }
+  .opp-pills { display:flex; gap:6px; flex-wrap:wrap; background:#f5f4f2; padding:4px; border-radius:8px; }
+  .opp-pill { height:36px; padding:0 14px; border-radius:6px; font-size:14px; font-weight:500; color:#655f5b; white-space:nowrap; }
+  .opp-pill:hover { color:var(--ink); }
+  .opp-pill.on { background:#fff; color:var(--ink); font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.1); }
+  .opp-meta { font-size:14px; color:#8b8580; }
+  .opp-meta b { color:var(--ink); font-weight:800; font-size:16px; margin-left:6px; }
+  table.opp-tbl { width:100%; min-width:560px; }
+  table.opp-tbl th { height:44px; padding:0 22px; font-size:13px; font-weight:500; color:#8b8580; background:#fbfaf9; border-bottom:1px solid var(--edge); }
+  table.opp-tbl td { height:56px; padding:0 22px; font-size:15px; border-bottom:1px solid #f1efed; }
+  table.opp-tbl td.opp-key { font-weight:700; color:var(--ink); }
+  .opp-empty { padding:40px 20px; text-align:center; color:#8b8580; font-size:14px; display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .opp-empty svg { width:30px; height:30px; color:#bcb6b1; }
+  /* Opportunity layout 3: two detail cards + side panel + attachments card */
+  .opp-split { display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap; }
+  .opp-left { flex:1 1 560px; min-width:0; display:flex; flex-direction:column; gap:16px; }
+  .opp-right { flex:0 0 340px; display:flex; flex-direction:column; gap:16px; min-width:0; }
+  .opp-cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
+  .opp-dl { padding:20px 22px 8px; }
+  .opp-dl .opp-h2 { padding-bottom:10px; margin-bottom:0; }
+  .opp-dl-r { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:12px 0; border-top:1px solid #f1efed; font-size:14.5px; }
+  .opp-dl-l { color:#655f5b; display:flex; align-items:center; gap:8px; white-space:nowrap; }
+  .opp-dl-l svg { width:15px; height:15px; }
+  .opp-dl-v { text-align:right; font-weight:700; color:var(--ink); word-break:break-word; }
+  .opp-dl-in { flex:0 1 62%; min-width:0; }
+  .opp-dl-in .fld { height:38px; }
+  .opp-ring { display:flex; align-items:center; gap:16px; padding:18px; }
+  .opp-big { font-size:24px; font-weight:800; letter-spacing:-.02em; }
+  .opp-of { font-size:13px; color:#655f5b; }
+  .opp-todo { padding:18px 20px; }
+  .opp-todo-r { display:flex; align-items:center; gap:10px; padding:8px 0; font-size:14px; width:100%; text-align:left; color:var(--ink); }
+  button.opp-todo-r:hover { text-decoration:underline; text-decoration-color:#bcb6b1; text-underline-offset:3px; }
+  .opp-todo-r.done { color:#8b8580; text-decoration:line-through; }
+  .opp-box { width:20px; height:20px; border-radius:6px; border:1.5px solid #d4cfca; display:flex; align-items:center; justify-content:center; flex:0 0 20px; box-sizing:border-box; color:#fff; }
+  .opp-box.done { background:#508223; border-color:#508223; }
+  .opp-filecard { margin-top:18px; padding:18px 22px 20px; }
+  .opp-filecard-h { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; }
+  .opp-count { font-size:13px; font-weight:700; background:#f1efed; border-radius:10px; padding:2px 8px; margin-left:8px; vertical-align:middle; }
+  .opp-files { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; }
+  .opp-file { display:flex; align-items:center; gap:12px; border:1px solid #e4e1dd; border-radius:10px; padding:10px 12px; background:#fff; min-width:0; }
+  .opp-file:hover { border-color:#bcb6b1; background:#fbfaf9; }
+  .opp-file b { display:block; font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--ink); }
+  .opp-file small { display:block; font-size:12px; color:#8b8580; }
+  .opp-fbadge { width:30px; height:36px; border-radius:6px; flex:0 0 30px; color:#fff; font-size:9px; font-weight:800; display:flex; align-items:flex-end; justify-content:center; padding-bottom:5px; box-sizing:border-box; }
+  .opp-drop { grid-column:1/-1; border:1.5px dashed #d4cfca; border-radius:10px; background:#fbfaf9; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:120px; padding:18px; font-size:14px; color:#655f5b; cursor:pointer; text-align:center; }
+  .opp-drop:hover { border-color:#bcb6b1; background:#f5f4f2; }
+  .opp-drop svg { width:24px; height:24px; }
+  .opp-drop b { display:block; font-size:15px; font-weight:600; color:var(--ink); }
+  .opp-drop small { display:block; font-size:12.5px; color:#8b8580; margin-top:2px; }
+  /* Opportunities filter bar: one row of dropdown pills */
+  .of-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:14px 20px; border-bottom:1px solid #f1efed; }
+  .of-segs { display:flex; gap:4px; background:#f5f4f2; padding:4px; border-radius:8px; }
+  .of-seg { height:32px; padding:0 12px; border-radius:6px; font-size:14px; color:#655f5b; white-space:nowrap; }
+  .of-seg.on { background:#fff; color:var(--ink); font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.1); }
+  .of-search { display:flex; align-items:center; gap:10px; height:40px; width:260px; flex:0 1 260px; min-width:180px; border:1px solid #e4e1dd;
+    border-radius:8px; padding:0 14px; background:#fff; color:#8b8580; box-sizing:border-box; }
+  .of-search:focus-within { border-color:#312d2a; box-shadow:0 0 0 1px #312d2a; }
+  .of-search input { flex:1; min-width:0; border:0; outline:0; background:transparent; font:inherit; font-size:14.5px; color:var(--ink); height:100%; }
+  .of-search input::placeholder { color:#8b8580; }
+  .of-sep { width:1px; height:26px; background:#e4e1dd; margin:0 4px; }
+  .of-wrap { position:relative; display:inline-flex; align-items:center; }
+  .of-pill { display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 12px 0 14px; border-radius:18px; border:1px solid #d4cfca;
+    background:#fff; font-size:14px; color:var(--ink); white-space:nowrap; }
+  .of-pill:hover { border-color:#bcb6b1; background:#fbf9f8; }
+  .of-pill.on { background:#312d2a; border-color:#312d2a; color:#fff; font-weight:600; padding-right:34px; }
+  .of-x { position:absolute; right:6px; top:50%; transform:translateY(-50%); width:24px; height:24px; border-radius:50%; color:#fff;
+    font-size:17px; line-height:24px; text-align:center; opacity:.85; }
+  .of-x:hover { opacity:1; background:rgba(255,255,255,.15); }
+  .of-pop { position:absolute; top:44px; left:0; z-index:60; min-width:220px; max-height:300px; overflow:auto; background:#fff;
+    border:1px solid #e4e1dd; border-radius:10px; box-shadow:0 12px 28px rgba(0,0,0,.14); padding:6px; }
+  .of-opt { display:block; width:100%; text-align:left; padding:9px 12px; border-radius:6px; font-size:14px; color:var(--ink); white-space:nowrap; }
+  .of-opt:hover { background:#f5f4f2; }
+  .of-opt.on { font-weight:700; background:#f1efed; }
+  .of-none { padding:10px 12px; font-size:13.5px; color:#8b8580; }
+  .of-pop-date { display:flex; gap:10px; padding:12px; min-width:0; }
+  .of-pop-date label { display:flex; flex-direction:column; gap:5px; font-size:12px; font-weight:600; color:#655f5b; }
+  .of-pop-date .fld { height:38px; width:160px; }
+  .of-clear { margin-left:auto; height:36px; padding:0 6px; font-size:14px; font-weight:600; color:var(--ink);
+    text-decoration:underline; text-decoration-color:#bcb6b1; text-underline-offset:3px; }
+  .opp-drop.over { border-color:#312d2a; background:#f1efed; }
+  .opp-pill-st { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:700; padding:4px 11px; border-radius:20px; }
+  .opp-pill-st i { width:7px; height:7px; border-radius:50%; display:block; background:currentColor; }
+  .opp-scroll { overflow-x:auto; }
+  .opp-scroll::-webkit-scrollbar { height:12px; }
+  .opp-scroll::-webkit-scrollbar-track { background:#f5f4f2; }
+  .opp-scroll::-webkit-scrollbar-thumb { background:#bcb6b1; border-radius:8px; border:3px solid #f5f4f2; }
+  table.opp-tbl.wide { min-width:max-content; }
+  table.opp-tbl.wide th, table.opp-tbl.wide td { white-space:nowrap; }
+  table.opp-tbl.wide th:first-child, table.opp-tbl.wide td:first-child { position:sticky; left:0; z-index:1; box-shadow:1px 0 0 #e4e1dd; }
+  table.opp-tbl.wide td:first-child { background:#fff; }
+  table.opp-tbl.wide th:first-child { background:#fbfaf9; }
+  .opp-rowlink { color:var(--ink); text-decoration:underline; text-decoration-color:#bcb6b1; text-underline-offset:3px; }
+  .opp-rowlink:hover { text-decoration-color:var(--ink); }
+  .opp-h2-note { font-size:12px; font-weight:700; color:#ac630c; background:#fef9f2; border-radius:6px; padding:2px 8px; margin-left:10px; vertical-align:middle; }
+  .opp-editing { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(49,45,42,.06); }
+  .opp-editing .opp-grid { gap:18px 20px; }
+  .opp-editing .fld { height:40px; }
+
+  /* ============================================================
+     Soft & minimal look (chosen Dec 2026): floating rounded sidebar,
+     no top bar strip, rounded cards with soft shadows instead of
+     borders, pill buttons and badges, pastel status colours, no blue.
+     Layout and the opportunity timeline are unchanged.
+     The font stack prefers Plus Jakarta Sans when the PC has it; the
+     file still loads no external fonts (NetSuite/offline rule above).
+     ============================================================ */
+  :root {
+    --page-bg:#f4f2ef; --edge:#ece8e4; --card-r:20px;
+    --primary:#1c1a18; --primary-hover:#000; --primary-ring:rgba(28,26,24,.16);
+    --link:#1c1a18; --link-hover:#000; --oj-focus:#1c1a18;
+    --side-bg:#1c1a18; --side-solid:#1c1a18; --side-ink:#d9d3cc; --side-muted:#8a837c;
+    --side-hover:rgba(255,255,255,.07); --side-on-bg:#fff; --side-on-ink:#1c1a18;
+    --soft-shadow:0 1px 2px rgba(28,26,24,.04), 0 8px 24px rgba(28,26,24,.05);
+    --oj-font:'Plus Jakarta Sans','Segoe UI Variable Text','Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;
+  }
+  html, body { background:var(--page-bg); }
+  :focus-visible { outline:2px solid #1c1a18; outline-offset:2px; }
+  a { color:var(--ink); text-decoration-color:#bcb6b1; }
+  /* sidebar: a floating rounded panel */
+  aside { margin:14px 0 14px 14px; top:14px; height:calc(100vh - 28px); border-radius:24px; flex-basis:248px; }
+  .side-head { text-transform:none; letter-spacing:0; font-size:12px; font-weight:600; padding:18px 24px 6px; }
+  .side-item { border-radius:999px; min-height:40px; }
+  .side-item.on { background:#fff; color:#1c1a18; font-weight:700; }
+  .side-item.on:hover { background:#fff; color:#1c1a18; }
+  .side-foot { border-top:1px solid rgba(255,255,255,.08); }
+  .side-user .av { border-radius:50%; background:#3a3633; }
+  /* top: no strip, pills sit on the page */
+  .topbar { background:transparent; border-bottom:0; position:static; padding:14px 28px 0; }
+  .crumbs button { color:#8a837c; }
+  .search { border:0; border-radius:999px; height:42px; background-color:#fff; box-shadow:0 1px 2px rgba(28,26,24,.06); }
+  .search:hover { border:0; }
+  .search:focus { border:0; box-shadow:0 0 0 2px #1c1a18; }
+  .avatar { border-radius:50%; background:#e9e4de; color:#1c1a18; }
+  .topbar .count { border-radius:999px; }
+  /* headings */
+  .pagehead { padding:16px 28px 0; align-items:flex-end; }
+  h1 { font-weight:800; letter-spacing:-.02em; }
+  .sub { color:#6f6862; }
+  .pg-back { display:inline-flex; align-items:center; gap:6px; font-size:14px; color:#6f6862; margin-bottom:10px; padding:4px 0; }
+  .pg-back:hover { color:var(--ink); }
+  .pg-back svg { width:16px; height:16px; }
+  /* cards */
+  .card { border:0; border-radius:20px; box-shadow:var(--soft-shadow); }
+  .card-h { border-bottom:0; font-size:17px; font-weight:700; padding:20px 22px 8px; }
+  .tile { border-top:0; }
+  .tile::before { content:''; display:block; width:28px; height:4px; border-radius:4px; background:var(--tile-c,#1c1a18); margin-bottom:14px; }
+  .tile:hover { box-shadow:0 2px 4px rgba(28,26,24,.05), 0 14px 32px rgba(28,26,24,.08); border-top:0; }
+  .tile-l { font-weight:600; color:#6f6862; }
+  .row-link { border-bottom:1px solid #f4f1ee; }
+  .next, .stepper, .opp-track { border:0; border-radius:20px; box-shadow:var(--soft-shadow); }
+  .next { border-left:0; }
+  .next, .stepper { margin:20px 28px 0; }
+  .next-k { color:#8a837c; }
+  /* buttons and badges */
+  .btn, .btn-no { border-radius:999px; height:42px; font-weight:600; }
+  .btn { background:#1c1a18; }
+  .btn-2 { border-radius:999px; height:42px; border-color:#e7e3df; font-weight:600; }
+  .opp-btn { border-radius:999px; height:42px; border-color:#e7e3df; font-weight:600; box-shadow:none; }
+  .opp-btn-dark { background:#1c1a18; border-color:#1c1a18; }
+  .line-btn { border-radius:999px; }
+  .st, .count, .badge, .opp-pill-st { border-radius:999px; font-weight:600; padding:2px 11px; }
+  .chip, .of-pill { border-color:#e7e3df; }
+  .chip.on, .of-pill.on { background:#1c1a18; border-color:#1c1a18; }
+  /* fields */
+  .fld { border-radius:12px; border-color:#e7e3df; }
+  .fld:hover { border-color:#d4cfca; }
+  .fld:focus { border-color:#1c1a18; box-shadow:0 0 0 1px #1c1a18; }
+  .f-ro { border-radius:12px; }
+  .of-search { border-radius:999px; border-color:#e7e3df; }
+  .of-search:focus-within { border-color:#1c1a18; box-shadow:0 0 0 1px #1c1a18; }
+  .of-pop { border:0; border-radius:16px; box-shadow:0 12px 32px rgba(28,26,24,.16); }
+  .of-opt { border-radius:10px; }
+  /* tables */
+  table.data th, table.opp-tbl th { background:#faf9f7; color:#8a837c; font-size:13px; font-weight:600; border-bottom:1px solid #f0ece8; }
+  table.data td, table.opp-tbl td { border-bottom:1px solid #f4f1ee; }
+  table.data tbody tr:hover { background:#faf9f7; }
+  .opp-scroll { margin:0 12px 12px; border:1px solid #f0ece8; border-radius:14px; }
+  /* tabs: rounded segmented control */
+  .tabs { gap:4px; border-bottom:0; background:#f3f0ed; margin:16px 20px 4px; padding:4px; border-radius:999px; width:max-content; max-width:calc(100% - 40px); }
+  .tab { height:36px; border:0; border-radius:999px; padding:0 16px; color:#6f6862; }
+  .tab.on { background:#fff; color:#1c1a18; font-weight:700; box-shadow:0 1px 3px rgba(28,26,24,.08); }
+  .opp-pills { background:#f3f0ed; border-radius:999px; }
+  .opp-pill { border-radius:999px; }
+  .opp-rel-h { border-bottom:0; padding:18px 22px; }
+  /* opportunity page details */
+  .opp-head { padding:14px 28px 0; }
+  .opp-h2 { font-size:17px; font-weight:700; border-bottom:0; padding-bottom:0; margin-bottom:18px; }
+  .opp-l { text-transform:none; letter-spacing:0; font-size:13px; font-weight:400; color:#8a837c; margin-bottom:4px; }
+  .opp-v { font-weight:500; }
+  .opp-sum { border:0; box-shadow:none; background:#f6f4f1; border-radius:16px; padding:20px; flex-basis:280px; }
+  .opp-sum-k { font-size:13px; color:#8a837c; }
+  .opp-sum-big { font-size:30px; font-weight:800; letter-spacing:-.02em; margin:2px 0 14px; }
+  .opp-sum-r2 { display:flex; justify-content:space-between; gap:12px; font-size:14px; color:#6f6862; margin-top:10px; }
+  .opp-sum-r2 b { color:var(--ink); font-weight:600; }
+  .opp-sum-bar { margin:10px 0 0; height:8px; border-radius:999px; background:#e7e2dc; }
+  .opp-sum-bar i { border-radius:999px; background:#1c1a18; }
+  .opp-file { border:0; background:#faf9f7; border-radius:14px; }
+  .opp-file:hover { background:#f3f0ed; }
+  .opp-fbadge { width:34px; height:34px; flex-basis:34px; border-radius:10px; align-items:center; padding:0; font-size:10px; }
+  .opp-drop { border-radius:14px; border-color:#ddd7d1; }
+  .opp-count { border-radius:999px; background:#f3f0ed; }
+  .opp-editing { box-shadow:0 0 0 2px #1c1a18, var(--soft-shadow); }
+  .opp-h2-note { border-radius:999px; }
+  /* misc */
+  .note, .err { border-radius:14px; }
+  .toast { border-radius:16px; background:#1c1a18; }
+  .mode { border:0; box-shadow:var(--soft-shadow); }
+  .foot { border-top:0; }
+  /* New opportunity form */
+  .onf { display:flex; gap:20px; align-items:flex-start; flex-wrap:wrap; }
+  .onf-main { flex:1 1 640px; min-width:0; display:flex; flex-direction:column; gap:16px; }
+  .onf-side { flex:0 0 300px; position:sticky; top:20px; }
+  .onf-card { padding:22px 24px; }
+  .onf-h { font-size:17px; font-weight:700; margin-bottom:18px; }
+  .onf-g { padding:0 0 16px; }
+  .onf-gt { font-size:13px; font-weight:600; color:#8a837c; margin-bottom:12px; }
+  .onf-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px 18px; }
+  .onf-card > .onf-grid { margin-top:0; }
+  @media (max-width:1200px) { .onf-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .onf-notes > div:last-child { grid-column:span 2 !important; }
+  .onf-notes .f-area { min-height:0; height:40px; padding:9px 12px; resize:vertical; }
+  .onf-card .onf-g:last-child { padding-bottom:0; }
+  .onf-items { padding-bottom:12px; }
+  .onf-items-h { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+  .onf-items-cur { display:flex; gap:12px; }
+  .onf-items-cur > div { width:150px; }
+  .onf-btns { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .onf-items .opp-scroll { margin:0; }
+  .onf-empty { text-align:left; color:#8a837c; height:64px !important; font-size:14px !important; }
+  .onf-sum { padding:22px; }
+  .onf-sum-k { font-size:13px; color:#8a837c; }
+  .onf-sum-big { font-size:28px; font-weight:800; letter-spacing:-.02em; margin:2px 0 12px; }
+  .onf-sum-note { font-size:12.5px; color:#8a837c; margin:16px 0 14px; padding-top:14px; border-top:1px solid #f4f1ee; }
+  .onf-save { width:100%; justify-content:center; margin-top:8px; }
+  /* New opportunity side cards: attachments and audit log */
+  .onf-side { display:flex; flex-direction:column; gap:16px; position:static; }
+  .fs-card { padding:20px 22px; }
+  .fs-h { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#8a837c; }
+  .fs-h svg { width:15px; height:15px; }
+  .fs-s { font-size:14px; color:#8a837c; margin:6px 0 14px; }
+  .fs-files { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
+  .opp-nofiles { font-size:14px; color:#8a837c; padding:6px 0 2px; }
+  .fs-file { display:flex; align-items:center; gap:10px; background:#faf9f7; border-radius:12px; padding:8px 10px; }
+  .fs-file b { display:block; font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fs-file small { display:block; font-size:12px; color:#8a837c; }
+  .fs-drop { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:18px 12px; border:1.5px dashed #d4cfca; border-radius:14px; background:#faf9f7; cursor:pointer; text-align:center; color:#6f6862; }
+  .fs-drop svg { width:22px; height:22px; margin-bottom:4px; }
+  .fs-drop b { font-size:14.5px; font-weight:600; color:#1c1a18; }
+  .fs-drop u, .opp-drop u { text-decoration-color:#bcb6b1; text-underline-offset:3px; }
+  .fs-drop small { font-size:12.5px; color:#8a837c; }
+  .fs-drop:hover, .fs-drop.over { border-color:#1c1a18; background:#f3f0ed; }
+  .fs-ev { padding:12px 0; border-bottom:1px solid #f0ece8; }
+  .fs-n { margin-left:auto; font-size:12px; font-weight:700; letter-spacing:0; color:#6f6862; background:#f3f0ed; border-radius:999px; padding:1px 8px; }
+  .fs-log { max-height:300px; overflow-y:auto; margin:6px -8px 0 0; padding-right:8px; }
+  .fs-log::-webkit-scrollbar { width:6px; }
+  .fs-log::-webkit-scrollbar-thumb { background:#d4cfca; border-radius:6px; border:0; }
+  .fs-ev:last-child { border-bottom:0; padding-bottom:0; }
+  .fs-ev b { display:block; font-size:15px; font-weight:700; }
+  .fs-ev small { display:block; font-size:13px; color:#8a837c; margin-top:3px; }
+  .f-miss, .fld.f-miss, .li-in.f-miss { border-color:#d63b25 !important; box-shadow:0 0 0 1px #d63b25; }
+  .onf-miss { font-size:13px; color:#b3311f; background:#fff4f2; border-radius:12px; padding:10px 12px; margin-bottom:6px; }
+  select.li-tax { width:170px; }
+  .fld.ent-on { background-color:#faf9f7; font-weight:600; }
+  /* Opportunity line items and item popups */
+  .li-h { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+  .li-acts { display:flex; gap:10px; }
+  .li-btn { gap:8px; height:40px; }
+  .li-btn svg { width:16px; height:16px; }
+  .li-cur { display:grid; grid-template-columns:1fr 1fr; gap:16px 18px; margin-bottom:18px; }
+  .li-box { border:1px solid #f0ece8; border-radius:14px; overflow:hidden; }
+  .li-scroll { margin:0 !important; border:0 !important; border-radius:0 !important; }
+  table.li-tbl { width:100%; min-width:980px; }
+  table.li-tbl th { height:44px; padding:0 8px; font-size:13px; font-weight:600; color:#8a837c; background:#faf9f7; border-bottom:1px solid #f0ece8; white-space:nowrap; text-align:left; }
+  table.li-tbl th i, .im-l i { color:#c0392b; font-style:normal; }
+  table.li-tbl td { padding:8px 8px; border-bottom:1px solid #f4f1ee; font-size:14px; vertical-align:middle; white-space:nowrap; }
+  table.li-tbl th:first-child, table.li-tbl td:first-child { padding-left:14px; }
+  .li-item b { display:block; font-weight:600; }
+  .li-item small, .im-opt small, .im-sel small, .im-tbl td small { display:block; font-size:12px; color:#8a837c; }
+  .li-in { height:36px; width:84px; border:1px solid #e7e3df; border-radius:10px; padding:0 10px; background:#fff; font:inherit; font-size:14px; }
+  select.li-in { width:104px; padding-right:4px; }
+  .li-in:focus { outline:0; border-color:#1c1a18; box-shadow:0 0 0 1px #1c1a18; }
+  .li-wide { width:160px; }
+  .li-num { text-align:right; }
+  .li-in.li-num { width:108px; }
+  .li-in.li-qty { width:64px; }
+  .li-r { text-align:right !important; }
+  .li-rm { width:30px; height:30px; border-radius:50%; font-size:18px; line-height:30px; color:#8a837c; }
+  .li-rm:hover { background:#f3f0ed; color:#1c1a18; }
+  .li-empty { height:76px; color:#8a837c; text-align:left; }
+  .li-foot { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 20px; background:#faf9f7; border-top:1px solid #f0ece8; }
+  .li-tot { display:flex; align-items:baseline; gap:24px; }
+  .li-tot span { font-size:15px; font-weight:600; color:#6f6862; }
+  .li-tot b { font-size:18px; font-weight:800; }
+  .li-link { font-size:14px; font-weight:600; text-decoration:underline; text-decoration-color:#bcb6b1; text-underline-offset:3px; }
+  .im-back { position:fixed; inset:0; background:rgba(28,26,24,.38); z-index:100; display:flex; align-items:flex-start; justify-content:center; padding:6vh 16px; overflow:auto; }
+  .im { width:780px; max-width:100%; background:#fff; border-radius:20px; box-shadow:0 24px 60px rgba(28,26,24,.25); }
+  .im-wide { width:1120px; }
+  .im-h { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding:22px 24px 18px; border-bottom:1px solid #f0ece8; }
+  .im-t { font-size:19px; font-weight:800; }
+  .im-s { font-size:14px; color:#8a837c; margin-top:3px; }
+  .im-x { width:38px; height:38px; border-radius:12px; background:#f3f0ed; font-size:20px; flex:0 0 38px; }
+  .im-x:hover { background:#e9e4de; }
+  .im-b { padding:20px 24px 22px; }
+  .im-l { display:block; font-size:14px; font-weight:600; margin:14px 0 7px; }
+  .im-b > .im-l:first-child { margin-top:0; }
+  .im-search { position:relative; }
+  .im-dd { position:absolute; left:0; right:0; top:46px; z-index:5; background:#fff; border-radius:14px; box-shadow:0 14px 34px rgba(28,26,24,.18); padding:6px; max-height:300px; overflow:auto; }
+  .im-opt { display:block; width:100%; text-align:left; padding:9px 12px; border-radius:10px; }
+  .im-opt:hover { background:#f6f4f1; }
+  .im-opt b { font-weight:600; font-size:14px; }
+  .im-none { padding:12px; font-size:14px; color:#8a837c; }
+  .im-hint { font-size:12.5px; color:#8a837c; margin-top:6px; }
+  .im-hint b { color:#1c1a18; font-weight:600; }
+  .im-row { display:flex; gap:16px; }
+  .im-row > div { width:170px; }
+  .im-row > .im-grow { flex:1; width:auto; }
+  .im-f { display:flex; align-items:center; gap:10px; padding:16px 24px; background:#faf9f7; border-top:1px solid #f0ece8; border-radius:0 0 20px 20px; }
+  .im-cols { display:grid; grid-template-columns:1.1fr .9fr; gap:20px; }
+  .im-col { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .im-ct { font-size:14px; font-weight:700; display:flex; justify-content:space-between; }
+  .im-ct span { font-weight:600; color:#8a837c; font-size:13px; }
+  .im-list { border:1px solid #f0ece8; border-radius:14px; height:420px; overflow:auto; }
+  table.im-tbl { width:100%; }
+  table.im-tbl th { position:sticky; top:0; background:#faf9f7; height:40px; padding:0 12px; font-size:13px; font-weight:600; color:#8a837c; text-align:left; border-bottom:1px solid #f0ece8; }
+  table.im-tbl td { padding:9px 12px; font-size:14px; border-bottom:1px solid #f4f1ee; color:#4a4542; }
+  table.im-tbl td:first-child { color:#1c1a18; }
+  table.im-tbl td b { font-weight:600; }
+  table.im-tbl tbody tr { cursor:pointer; }
+  table.im-tbl tbody tr:hover { background:#faf9f7; }
+  table.im-tbl tbody tr.on { background:#f3f0ed; }
+  .im-tick { float:left; width:20px; height:20px; margin:1px 10px 0 0; border-radius:6px; border:1.5px solid #d4cfca; display:flex; align-items:center; justify-content:center; color:#fff; }
+  tr.on .im-tick { background:#1c1a18; border-color:#1c1a18; }
+  .im-empty { text-align:center; color:#8a837c !important; padding:28px 12px !important; cursor:default; }
+  .im-sels { background:#faf9f7; border-radius:14px; height:466px; overflow:auto; padding:8px; }
+  .im-nosel { text-align:center; color:#6f6862; font-size:14px; line-height:1.6; padding-top:60px; }
+  .im-sel { display:flex; align-items:center; gap:12px; background:#fff; border-radius:12px; padding:10px 12px; margin-bottom:6px; }
+  .im-sel b { display:block; font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .im-sel label { display:flex; align-items:center; gap:8px; font-size:13px; color:#8a837c; }
+  .im-sel .fld { width:72px; height:36px; }
+  @media (max-width:900px) { .im-cols { grid-template-columns:1fr; } }
+  @media (max-width:860px) { aside { margin:0; border-radius:0; height:auto; } }
+
+  /* Focus: a soft ring instead of a dark double outline */
+  input:focus-visible, select:focus-visible, textarea:focus-visible { outline:none; }
+  .fld:focus, .li-in:focus, .fld.f-in:focus { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(28,26,24,.06); }
+  .search:focus { box-shadow:0 0 0 3px rgba(28,26,24,.06), 0 1px 2px rgba(28,26,24,.06); }
+  .of-search:focus-within { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(28,26,24,.06); }
 </style>
 </head>
 <body>
@@ -632,9 +1026,8 @@
           form: 'SIB Opportunity - Motor',
           sections: [
             { title: 'Primary Information', fields: [
-              T('Custom Form', 's*', ['SIB Opportunity - Motor']),
+              T('Type', 's*', ['Motor']),
               T('Opportunity #', 'r', 'To Be Generated'),
-              T('Type', 's', ['Motor']),
               T('Fleet', 'c'),
               T('Lead/Prospect', 's*'),
               T('Policy Class', 's*'),
@@ -665,11 +1058,10 @@
           form: 'SIB Opportunity - Non Motor',
           sections: [
             { title: 'Primary Information', fields: [
-              T('Custom Form', 's*', ['SIB Opportunity - Non Motor']),
-              T('Type', 's', ['Non-Motor']),
+              T('Type', 's*', ['Non-Motor']),
+              T('Opportunity #', 'r', 'To Be Generated'),
               T('Lead/Prospect', 's*'),
               T('Policy Class', 's*'),
-              T('Opportunity #', 'r', 'To Be Generated'),
               T('Sales Rep', 's'),
               T('Status', 's*', ['01-Prospecting', '02-In Discussion', '03-Proposal', '04-Negotiation', '05-Closed Won', '06-Closed Lost']),
               T('Probability', 'n*', '20.0%'),
@@ -1248,6 +1640,7 @@
   }
 
   var S = {
+    oppLines: [], itemModal: null, formFiles: [], formLog: [], entityPick: { q: '', hits: [], open: false, loading: false, chosen: null },
     authed: false,
     screen: 'home', type: null, id: null, tab: 0,
     query: '', lineFilter: '- All -', repFilter: '- All -', stageFilter: '- All -',
@@ -1262,6 +1655,15 @@
     listPage: {}, // per type: { page, hasMore }
     attachments: { key: null, loading: false, list: [], error: null, preview: null, maximized: false },
     formVariant: null, formVals: {},
+    veh: null,      // the Vehicle Insured form being filled (see openVehicleForm)
+    vehView: null,  // the Vehicle Insured being viewed
+    oppEdit: null,  // opportunity being edited in place
+    formFrom: null, formPre: {}, // a form opened from an opportunity, and its pre-filled fields
+    fetching: null,
+    demoFiles: {},  // standalone demo only: files 'uploaded' per record
+    oppFilter: { q: '', line: '', status: '', rep: '', dept: '', policyClass: '', from: '', to: '' },
+    oppFilterOpts: null, oppFilterOptsLoading: false, oppFilterOpen: null,
+    vehicles: {},   // per opportunity id: its Vehicles insured, null while loading
     audit: [
       { text:'Placing Order PO/SIB/3903 approved', meta:'PO/SIB/3903 · Approver A. Ramjeet', time:'Today 09:42', dot:'#508223' },
       { text:'Policy POL/SIB/513 issued by Swan General', meta:'POL/SIB/513 · System', time:'Today 08:15', dot:'#227e9e' },
@@ -1297,7 +1699,7 @@
     lost:    { bg:'#fff8f7', fg:'#b3311f' },
     pending: { bg:'#fef9f2', fg:'#ac630c' },
     proc:    { bg:'#f1efed', fg:'#514c47' },
-    open:    { bg:'#f4f8fc', fg:'#256eb7' }
+    open:    { bg:'#fdf1e2', fg:'#9a5a0d' }
   };
   function tone(v) {
     var s = String(v || '').toLowerCase();
@@ -1334,10 +1736,16 @@
   }
   function go(screen, type, id) {
     S.screen = screen; S.type = type || null; S.id = id || null;
+    S.oppEdit = null;
+    if (screen === 'record') fetchRecordIfMissing(type, id);
     S.tab = 0; S.query = '';
     window.scrollTo(0, 0);
+    if (screen === 'record' && type === 'opportunities' && S.vehicles[id] === undefined) loadVehicles(id);
     if (screen === 'record' && LIVE && LIVE_PAGED_TYPES.indexOf(type) !== -1) {
       loadAttachments(type, id);
+    } else if (!LIVE && screen === 'record' && type === 'opportunities') {
+      var dk = attachmentsKey(type, id);
+      S.attachments = { key: dk, loading: false, list: S.demoFiles[dk] || (S.demoFiles[dk] = []), error: null, preview: null, maximized: false };
     } else {
       S.attachments = { key: null, loading: false, list: [], error: null, preview: null, maximized: false };
     }
@@ -1362,6 +1770,11 @@
   }
 
   function viewAttachment(type, id, fileId) {
+    if (!LIVE) {
+      var df = (S.attachments.list || []).filter(function (f) { return String(f.id) === String(fileId); })[0];
+      if (df) { S.attachments.preview = { id: df.id, name: df.name, mime: df.mime, dataUri: df.dataUri }; render(); }
+      return;
+    }
     postFull('getFile', { resource: type, id: id, fileId: fileId }).then(function (res) {
       if (!res || !res.data) return;
       S.attachments.preview = res.data; // {id, name, mime, dataUri}
@@ -1373,6 +1786,14 @@
     var key = attachmentsKey(type, id);
     var reader = new FileReader();
     reader.onload = function () {
+      if (!LIVE) {
+        if (S.attachments.key !== key) return;
+        S.attachments.list.push({ id: 'demo-' + Date.now() + Math.random(), name: fileObj.name, size: fileObj.size,
+          mime: fileObj.type || 'application/octet-stream', dataUri: reader.result });
+        render();
+        say(fileObj.name + ' attached.');
+        return;
+      }
       postFull('uploadFile', { resource: type, id: id, name: fileObj.name, dataUri: reader.result }).then(function (res) {
         if (!res || S.attachments.key !== key) return;
         loadAttachments(type, id); // reload so the new file shows with its real id
@@ -1421,7 +1842,8 @@
     if (!LIVE) return;
     var paged = LIVE_PAGED_TYPES.indexOf(type) !== -1;
     page = paged ? (page || 1) : 1;
-    postFull('list', { resource: type, page: page, pageSize: paged ? PAGE_SIZE : 200 }).then(function (res) {
+    postFull('list', { resource: type, page: page, pageSize: paged ? PAGE_SIZE : 200,
+      filters: type === 'opportunities' ? S.oppFilter : undefined }).then(function (res) {
       // Array.isArray, not just truthy: a stale Suitelet/lib pairing on the
       // NetSuite side (this shape changed when pagination was added) can
       // hand back {rows, hasMore} instead of the array itself - assigning
@@ -1430,6 +1852,8 @@
       if (!res || !Array.isArray(res.data)) return;
       S.data[type] = res.data;
       if (paged) S.listPage[type] = { page: page, hasMore: !!res.hasMore };
+      // A record opened straight from the address (after a reload) may not be on this page.
+      if (S.screen === 'record' && S.type === type && S.id) fetchRecordIfMissing(type, S.id);
       render();
     });
   }
@@ -1484,6 +1908,7 @@
     if (q) rows = rows.filter(function (r) {
       return Object.keys(r).some(function (k) { return String(r[k]).toLowerCase().indexOf(q) >= 0; });
     });
+    if (type === 'opportunities') return oppFilterRows(rows);
     if (S.lineFilter !== '- All -') rows = rows.filter(function (r) { return !r.line || r.line === S.lineFilter; });
     if (S.repFilter !== '- All -') rows = rows.filter(function (r) { return !r.rep || r.rep === S.repFilter; });
     return rows;
@@ -1531,12 +1956,40 @@
       ];
       summary = [['PROJECTED', money(r.amount),'600'],['WEIGHTED', money(r.amount*r.probability/100),'400'],
                  ['PROBABILITY', r.probability+'%','400']];
-      subs = [
+      subs = [];
+      if (isMotorOpp(r)) {
+        var vl = S.vehicles[r.id];
+        var withHp = (vl || []).some(function (v) { return v.horsepower; });
+        // Every Vehicle Insured column, as in NetSuite's sublist - the table scrolls sideways.
+        var vcols = [['reg','Registration #'],['make','Make'],['model','Model'],['variant','Variant'],['body','Body type'],
+          ['cc','Cubic capacity'],['month','Month of manufacture'],['year','Year of manufacture'],['chassis','Chassis number'],
+          ['seats','Seating capacity'],['fuel','Fuel type'],['gvw','GVW'],['pcc','Passenger carrying capacity'],
+          ['engine','Engine number'],['colour','Colour'],['vclass','Vehicle class'],['ptype','Vehicle policy type'],['rto','RTO']]
+          .concat(withHp ? [['horsepower','Horsepower']] : []).concat([['excess','Excess'],['sumInsured','Sum insured']]);
+        subs.push({ title: 'Vehicles insured' + (vl ? ' (' + vl.length + ')' : ''),
+          cols: vcols.map(function (c) { return c[1]; }),
+          wide: true,
+          rows: (vl || []).map(function (v) {
+            var vals = v.values || {};
+            return vcols.map(function (c) {
+              var x = c[0] === 'reg' ? v.reg : (c[0] === 'sumInsured' ? v.sumInsured : vals[c[0]]);
+              if (c[0] === 'sumInsured' || c[0] === 'excess') return x ? money(x) : '—';
+              return x === undefined || x === null || x === '' ? '—' : String(x);
+            });
+          }),
+          loading: vl === null,
+          links: (vl || []).map(function (v) { return ['vehopen', String(v.id)]; }),
+          action: { label: 'New Vehicle Insured', act: 'newvehicle' },
+          empty: 'No vehicles insured yet. Use Vehicle Insured to create one from this opportunity.' });
+      }
+      subs = subs.concat([
         { title:'Specification slips', cols:['ID','Insurer','Status','Premium'],
-          rows: by('specs','opportunity',r.id).map(function (s) { return [s.id,s.insurer,s.status,money(s.premium)]; }) },
+          rows: by('specs','opportunity',r.id).map(function (s) { return [s.id,s.insurer,s.status,money(s.premium)]; }),
+          links: by('specs','opportunity',r.id).map(function (s) { return ['open', 'specs|' + s.id]; }) },
         { title:'Quotations', cols:['Estimate #','Stage','Total'],
-          rows: by('quotations','opportunity',r.id).map(function (q) { return [q.id,q.stage,money(q.subtotal+q.tax)]; }) }
-      ];
+          rows: by('quotations','opportunity',r.id).map(function (q) { return [q.id,q.stage,money(q.subtotal+q.tax)]; }),
+          links: by('quotations','opportunity',r.id).map(function (q) { return ['open', 'quotations|' + q.id]; }) }
+      ]);
     } else if (type === 'specs') {
       groups = [
         g('Primary information', [fld('SPECIFICATION SLIP #', r.id), fld('CLIENT', r.name),
@@ -1671,6 +2124,732 @@
     };
     var n = map[type];
     return n ? { label: n[0], desc: n[1] } : null;
+  }
+
+  /* ============================================================
+     Vehicle Insured — created from a Motor opportunity.
+     The form opens pre-filled with everything the opportunity already
+     holds (lib/portal_vehicle.js prefill); staff complete the rest.
+     ============================================================ */
+  // key, label, kind (t text · n number · d date · s select · a long text · lock read-only), list
+  var VEH_SECTIONS = [
+    { title: 'Primary', fields: [
+      ['reg', 'Registration number', 't'], ['opportunity', 'Opportunity', 'lock'],
+      ['insuredName', 'Insured name', 't'], ['sumInsured', 'Sum insured', 'n'],
+      ['customer', 'Customer', 'lock'], ['chassis', 'Chassis number', 't'],
+      ['fleet', 'In fleet', 's', 'fleet'], ['excess', 'Excess', 'n']
+    ] },
+    { title: 'Vehicle details', fields: [
+      ['vclass', 'Vehicle class', 's', 'vclass'], ['body', 'Body type', 's', 'body'],
+      ['seats', 'Seating capacity', 'n'], ['regDate', 'Registration date', 'd'],
+      ['ptype', 'Vehicle policy type', 's', 'ptype'], ['rto', 'RTO', 't'],
+      ['pcc', 'Passenger carrying capacity', 'n'], ['fuel', 'Fuel type', 's', 'fuel'],
+      ['make', 'Make', 's', 'make'], ['cc', 'Cubic capacity', 't'],
+      ['horsepower', 'Horsepower', 't'], ['colour', 'Colour', 't'],
+      ['model', 'Model', 's', 'model'], ['year', 'Year of manufacture', 't'],
+      ['engine', 'Engine number', 't'], ['students', 'Num. of student', 'n'],
+      ['variant', 'Variant', 's', 'variant'], ['month', 'Month of manufacture', 's', 'month'],
+      ['trailer', 'Trailer attached', 's', 'trailer'], ['remarks', 'Remarks', 'a']
+    ] }
+  ];
+  var VEH_REQUIRED = ['reg', 'opportunity', 'sumInsured', 'customer', 'chassis', 'vclass', 'body',
+    'ptype', 'make', 'cc', 'model', 'year'];
+
+  // Standalone demo only (LIVE false): small option lists, and vehicle
+  // details on one sample opportunity so the pre-fill can be seen.
+  var DEMO_VEH = {
+    lists: {
+      vclass: [{ id:'1', name:'Private Car Individual', ptype:'1', rto:'MX 1' }, { id:'2', name:'Private Car Company', ptype:'1', rto:'MX 1' }],
+      ptype: [{ id:'1', name:'Private Car' }, { id:'2', name:'Commercial Vehicle' }],
+      body: [{ id:'1', name:'Hatchback' }, { id:'2', name:'Saloon' }, { id:'3', name:'SUV' }],
+      make: [{ id:'1', name:'MITSUBISHI' }, { id:'2', name:'TOYOTA' }],
+      fuel: [{ id:'1', name:'Petrol' }, { id:'2', name:'Diesel' }, { id:'3', name:'Hybrid' }, { id:'4', name:'Electric' }],
+      month: ['January','February','March','April','May','June','July','August','September','October','November','December']
+        .map(function (m, i) { return { id: String(i + 1), name: m }; }),
+      trailer: [{ id:'1', name:'Yes' }, { id:'2', name:'No' }],
+      fleet: []
+    },
+    model: { '1': [{ id:'11', name:'ECLIPSE CROSS', body:'3' }, { id:'12', name:'ASX', body:'3' }],
+             '2': [{ id:'21', name:'YARIS', body:'1' }, { id:'22', name:'COROLLA', body:'2' }] },
+    variant: { '11': [{ id:'111', name:'1.5T GLS', cc:'1499', seats:'5' }],
+               '21': [{ id:'211', name:'1.3 E', cc:'1329', seats:'5' }] },
+    opp: { 'OPP/SIB/4769': { reg:'5168AP25', rto:'MX 1', sumInsured:'1485000', excess:'20000', ptype:'1', horsepower:'150' } }
+  };
+
+  function isMotorOpp(r) {
+    return !!r && (/motor/i.test(r.type || '') || /motor/i.test(r.policyClass || '')) && !/non/i.test(r.type || '');
+  }
+
+  function vehRequired() { return (S.veh && S.veh.required) || VEH_REQUIRED; }
+
+  function loadVehicles(oppId) {
+    if (!LIVE) { if (!S.vehicles[oppId]) S.vehicles[oppId] = []; return; }
+    S.vehicles[oppId] = null; // loading
+    postFull('listVehicles', { oppId: oppId }).then(function (res) {
+      S.vehicles[oppId] = (res && Array.isArray(res.data)) ? res.data : [];
+      if (S.screen === 'record' && S.id === oppId) render();
+    });
+  }
+
+  function openVehicleForm() {
+    var r = rec();
+    if (!r || S.type !== 'opportunities') return;
+    S.veh = { oppId: r.id, name: r.name, loading: true, saving: false, values: {}, lists: {},
+      prefilled: {}, required: VEH_REQUIRED, hasHorsepower: !LIVE, display: { opportunity: r.id, customer: r.name } };
+    S.screen = 'vehicle'; S.query = '';
+    window.scrollTo(0, 0);
+    render();
+
+    if (!LIVE) {
+      var v = Object.assign({}, DEMO_VEH.opp[r.id] || {});
+      v.opportunity = r.id; v.customer = r.name; v.insuredName = r.name;
+      var lists = Object.assign({}, DEMO_VEH.lists, { model: [], variant: [] });
+      finishVehiclePrefill({ values: v, lists: lists, prefilled: Object.keys(v), required: VEH_REQUIRED, hasHorsepower: true });
+      return;
+    }
+    postFull('vehiclePrefill', { oppId: r.id }).then(function (res) {
+      if (!S.veh || S.veh.oppId !== r.id) return;
+      if (!res || !res.data) { S.veh.loading = false; S.veh.error = 'Could not load the opportunity.'; render(); return; }
+      var d = res.data;
+      S.veh.display = { opportunity: d.opportunity.tranid, customer: d.opportunity.name };
+      finishVehiclePrefill(d);
+    });
+  }
+
+  function finishVehiclePrefill(d) {
+    var veh = S.veh;
+    veh.values = d.values || {};
+    veh.lists = d.lists || {};
+    veh.required = d.required || VEH_REQUIRED;
+    veh.hasHorsepower = !!d.hasHorsepower;
+    veh.prefilled = {};
+    (d.prefilled || []).forEach(function (k) { if (veh.values[k] !== '' && veh.values[k] !== undefined) veh.prefilled[k] = true; });
+    veh.loading = false;
+    // Demo: dependent lists for a pre-filled make/model.
+    if (!LIVE) {
+      if (veh.values.make) veh.lists.model = DEMO_VEH.model[veh.values.make] || [];
+      if (veh.values.model) veh.lists.variant = DEMO_VEH.variant[veh.values.model] || [];
+    }
+    render();
+  }
+
+  function vehOption(list, id) {
+    var l = (S.veh.lists[list] || []);
+    for (var i = 0; i < l.length; i++) if (String(l[i].id) === String(id)) return l[i];
+    return null;
+  }
+
+  function loadVehChildList(list, parentId) {
+    var veh = S.veh;
+    if (!parentId) { veh.lists[list] = []; return; }
+    if (!LIVE) { veh.lists[list] = (DEMO_VEH[list] || {})[parentId] || []; return; }
+    veh.lists[list] = null; // loading
+    postFull('vehicleOptions', { list: list, parent: parentId }).then(function (res) {
+      if (S.veh !== veh) return;
+      veh.lists[list] = (res && Array.isArray(res.data)) ? res.data : [];
+      render();
+    });
+  }
+
+  /** Picking a class, model or variant fills the fields that follow from it, if still empty. */
+  function onVehChange(key) {
+    var v = S.veh.values;
+    var fillEmpty = function (k, val) { if (val && !v[k]) v[k] = String(val); };
+    if (key === 'vclass') {
+      var c = vehOption('vclass', v.vclass);
+      if (c) { fillEmpty('ptype', c.ptype); fillEmpty('rto', c.rto); }
+    } else if (key === 'make') {
+      v.model = ''; v.variant = '';
+      S.veh.lists.variant = [];
+      loadVehChildList('model', v.make);
+    } else if (key === 'model') {
+      v.variant = '';
+      var m = vehOption('model', v.model);
+      if (m) fillEmpty('body', m.body);
+      loadVehChildList('variant', v.model);
+    } else if (key === 'variant') {
+      var va = vehOption('variant', v.variant);
+      if (va) { fillEmpty('cc', va.cc); fillEmpty('seats', va.seats); }
+    }
+    render();
+  }
+
+  function vehFieldHtml(f) {
+    var veh = S.veh, key = f[0], label = f[1], kind = f[2], list = f[3];
+    var val = veh.values[key];
+    val = val === undefined || val === null ? '' : String(val);
+    var req = vehRequired().indexOf(key) !== -1;
+    var pre = !!veh.prefilled[key];
+    var cls = 'fld f-in' + (pre && kind !== 'lock' ? ' f-pre' : '');
+    var bind = 'data-bind="veh.' + esc(key) + '"';
+    var body;
+    if (kind === 'lock') {
+      body = '<div class="f-ro">' + esc(veh.display[key] || val || '—') + '</div>';
+    } else if (kind === 's') {
+      var opts = veh.lists[list];
+      if (opts === null) {
+        body = '<select class="' + cls + '" disabled><option>Loading…</option></select>';
+      } else {
+        opts = opts || [];
+        body = '<select class="' + cls + '" ' + bind + '><option value=""></option>' +
+          opts.map(function (o) {
+            return '<option value="' + esc(o.id) + '"' + (String(o.id) === val ? ' selected' : '') + '>' + esc(o.name) + '</option>';
+          }).join('') + '</select>';
+      }
+    } else if (kind === 'a') {
+      body = '<textarea class="fld f-area' + (pre ? ' f-pre' : '') + '" rows="3" ' + bind + '>' + esc(val) + '</textarea>';
+    } else if (kind === 'd') {
+      body = '<input class="' + cls + '" type="date" value="' + esc(val) + '" ' + bind + '>';
+    } else {
+      body = '<input class="' + cls + '" type="text"' + (kind === 'n' ? ' inputmode="decimal"' : '') +
+        ' value="' + esc(val) + '" ' + bind + '>';
+    }
+    return '<div style="min-width:0' + (kind === 'a' ? ';grid-column:1/-1' : '') + '">' +
+      '<div class="f-l" style="margin-bottom:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
+        esc(label) + (req ? ' *' : '') + '</div>' +
+      body + '</div>';
+  }
+
+  function vehicleFormHtml() {
+    var veh = S.veh;
+    if (!veh) return '';
+    if (veh.loading) return '<div class="card"><div class="empty"><b>Loading ' + esc(veh.oppId) + '…</b>' +
+      '<span>Pulling the details the opportunity already holds.</span></div></div>';
+    if (veh.error) return '<div class="card"><div class="empty"><b>' + esc(veh.error) + '</b></div></div>';
+
+    var fields = [];
+    VEH_SECTIONS.forEach(function (s) { s.fields.forEach(function (f) { fields.push(f); }); });
+    var shown = fields.filter(function (f) { return f[0] !== 'horsepower' || veh.hasHorsepower; });
+    var filled = shown.filter(function (f) { return veh.prefilled[f[0]]; }).length;
+    var missing = vehRequired().filter(function (k) { return !veh.values[k]; }).length;
+
+    var html = '<div class="next" style="margin:0 0 16px;border-left-color:#312d2a"><div style="min-width:0">' +
+      '<div class="next-k" style="color:#655f5b">Filled from ' + esc(veh.oppId) + '</div>' +
+      '<div class="next-l">' + filled + ' of ' + shown.length + ' fields filled in from the opportunity</div>' +
+      '<div class="next-d">' + (missing
+        ? missing + ' required field' + (missing === 1 ? '' : 's') + ' still to complete. The grey fields came from the opportunity and can still be corrected.'
+        : 'All required fields are filled. Check the details, then save.') + '</div></div></div>';
+
+    html += VEH_SECTIONS.map(function (s) {
+      return '<div class="card" style="margin-bottom:16px"><div class="card-h">' + esc(s.title) + '</div>' +
+        '<div class="fgrid">' + s.fields.filter(function (f) { return f[0] !== 'horsepower' || veh.hasHorsepower; })
+          .map(vehFieldHtml).join('') + '</div></div>';
+    }).join('');
+
+    html += '<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">' +
+      '<button class="btn" ' + act('vehsave') + (veh.saving ? ' disabled' : '') + '>' + (veh.saving ? 'Saving…' : 'Save') + '</button>' +
+      '<button class="btn-2" ' + act('vehcancel') + '>Cancel</button></div>';
+    return html;
+  }
+
+  function saveVehicle() {
+    var veh = S.veh;
+    if (!veh || veh.saving || veh.loading) return;
+    var v = veh.values;
+    var labels = {};
+    VEH_SECTIONS.forEach(function (s) { s.fields.forEach(function (f) { labels[f[0]] = f[1]; }); });
+    var missing = vehRequired().filter(function (k) { return !v[k]; });
+    if (missing.length) { say('Required: ' + missing.map(function (k) { return labels[k] || k; }).join(', ')); return; }
+
+    var oppId = veh.oppId;
+    var reg = String(v.reg).trim().toUpperCase();
+    var done = function () {
+      S.veh = null;
+      go('record', 'opportunities', oppId);
+      S.tab = 0; // Vehicles insured is the first subtab
+      render();
+      say('Vehicle Insured ' + reg + ' created from ' + oppId);
+    };
+
+    if (!LIVE) {
+      var mk = vehOption('make', v.make), md = vehOption('model', v.model);
+      var shown = {};
+      Object.keys(v).forEach(function (k) {
+        var lst = { fleet:1, vclass:1, body:1, ptype:1, fuel:1, make:1, model:1, variant:1, month:1, trailer:1 }[k] ? k : null;
+        var o = lst ? vehOption(k, v[k]) : null;
+        shown[k] = o ? o.name : v[k];
+      });
+      shown.reg = reg; shown.opportunity = oppId; shown.customer = veh.display.customer;
+      (S.vehicles[oppId] = S.vehicles[oppId] || []).unshift({ id: 'demo-' + Date.now(), reg: reg, values: shown,
+        make: mk ? mk.name : '', model: md ? md.name : '', cc: v.cc || '', horsepower: v.horsepower || '',
+        sumInsured: Number(String(v.sumInsured).replace(/,/g, '')) || 0 });
+      logAudit('Vehicle Insured ' + reg + ' created from ' + oppId, oppId + ' · ' + user().name, '#508223');
+      done();
+      return;
+    }
+    veh.saving = true; render();
+    var payload = {};
+    Object.keys(v).forEach(function (k) { if (k !== 'opportunity' && k !== 'customer') payload[k] = v[k]; });
+    postFull('createVehicle', { oppId: oppId, values: payload }).then(function (res) {
+      if (S.veh !== veh) return;
+      veh.saving = false;
+      if (!res || !res.data) { render(); return; } // postFull already showed the error
+      S.audit.unshift({ text: 'Vehicle Insured ' + reg + ' created from ' + oppId, meta: oppId + ' · ' + user().name, time: 'Just now', dot: '#508223' });
+      loadVehicles(oppId);
+      done();
+    });
+  }
+
+  /* ============================================================
+     Opportunity record — richer layout (header actions, progress
+     tracker, main information with a summary panel, related records).
+     ============================================================ */
+  var ICON = {
+    back: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
+    edit: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+    car: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16v-3l2-5h11l3 5h2v3"/><path d="M3 13h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
+    send: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>',
+    clock: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    clip: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>',
+    up: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>',
+    user: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+    pin: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
+    cal: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    grid: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>',
+    plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>'
+  };
+
+  function oppRelated(r) {
+    var d = S.data;
+    var specs = d.specs.filter(function (s) { return s.opportunity === r.id; });
+    var quotes = d.quotations.filter(function (q) { return q.opportunity === r.id; });
+    return { specs: specs, quotes: quotes };
+  }
+
+  function oppHeadHtml(r, ns) {
+    var t = tone(r.status);
+    if (t === TONE.open) t = { bg: '#f1efed', fg: '#312d2a' }; // no blue on this page
+    var rel = oppRelated(r);
+    var won = /won/i.test(r.status || '');
+    var steps = [
+      { label: 'Lead', sub: r.lead || 'Converted', done: true },
+      { label: 'Opportunity', sub: r.status || '—', done: won || rel.specs.length > 0 },
+      { label: 'Specification', sub: rel.specs.length ? rel.specs.length + ' slip' + (rel.specs.length === 1 ? '' : 's') : '—', done: rel.specs.length > 0 },
+      { label: 'Quotation', sub: rel.quotes.length ? rel.quotes[0].id : '—', done: rel.quotes.length > 0 },
+      { label: 'Closed won', sub: won ? (r.expClose || '') : 'Exp. ' + (r.expClose || '—'), done: won }
+    ];
+    var cur = -1;
+    steps.forEach(function (s, i) { if (cur === -1 && !s.done) cur = i; });
+
+    var actions;
+    if (S.oppEdit && S.oppEdit.id === r.id) {
+      actions = '<button class="opp-btn" ' + act('oppcancel') + '>Cancel</button>' +
+        '<button class="opp-btn opp-btn-dark" ' + act('oppsave') + (S.oppEdit.saving || S.oppEdit.loading ? ' disabled' : '') + '>' +
+        (S.oppEdit.saving ? 'Saving…' : 'Save') + '</button>';
+    } else {
+      actions = '<button class="opp-btn" ' + act('oppedit') + '>' + ICON.edit + 'Edit</button>';
+      if (isMotorOpp(r)) actions += '<button class="opp-btn" ' + act('newvehicle') + '>' + ICON.car + 'Vehicle Insured</button>';
+      if (ns) actions += '<button class="opp-btn opp-btn-dark" ' + act('newspec') + '>' + ICON.send + esc(ns.label) + '</button>';
+    }
+
+    return '<div class="opp-head">' +
+      '<button class="opp-back" ' + act('back') + '>' + ICON.back + 'Back</button>' +
+      '<div class="opp-title-row"><div style="min-width:0">' +
+        '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><h1 style="margin:0">' + esc(r.id) + '</h1>' +
+        '<span class="opp-pill-st" style="background:' + t.bg + ';color:' + t.fg + '"><i></i>' + esc(r.status || '') + '</span></div>' +
+        '<div class="sub">Opportunity for ' + esc(r.name || '') + (r.policyClass ? ' · ' + esc(r.policyClass) : '') + '</div>' +
+      '</div><div class="opp-actions">' + actions + '</div></div>' +
+      '<div class="opp-track">' + steps.map(function (s, i) {
+        var state = s.done ? 'done' : (i === cur ? 'now' : '');
+        return (i ? '<div class="opp-line' + (s.done || i === cur ? ' on' : '') + '"></div>' : '') +
+          '<div class="opp-step ' + state + '"><span class="opp-dot">' + (s.done ? ICON.check : (i + 1)) + '</span>' +
+          '<span><b>' + esc(s.label) + '</b><small>' + esc(s.sub) + '</small></span></div>';
+      }).join('') + '</div>' +
+    '</div>';
+  }
+
+  function fileSize(n) {
+    n = Number(n) || 0;
+    if (!n) return '';
+    return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  }
+  function fileBadge(name) {
+    var ext = (String(name || '').match(/\.([a-z0-9]+)$/i) || [])[1] || 'file';
+    ext = ext.toLowerCase();
+    var c = ext === 'pdf' ? ['#fdecea', '#b3311f'] : (/^(png|jpe?g|gif|webp|bmp|svg)$/.test(ext) ? ['#fdf1e2', '#ac630c']
+      : (/^(xlsx?|csv)$/.test(ext) ? ['#edf6e6', '#508223'] : ['#f1efed', '#4a4542']));
+    return '<span class="opp-fbadge" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(ext.slice(0, 4).toUpperCase()) + '</span>';
+  }
+  function oppFiles(r) {
+    var a = S.attachments;
+    return a.key === attachmentsKey('opportunities', r.id) ? a : null;
+  }
+
+  /** Attachments for the opportunity: a full-width card at the bottom of the page. */
+  function oppFilesHtml(r) {
+    var a = oppFiles(r);
+    var arg = 'opportunities|' + r.id;
+    var input = '<input type="file" multiple class="attach-input" data-arg="' + esc(arg) + '" style="display:none">';
+    var count = a && a.list ? a.list.length : 0;
+    var body;
+    if (!a || a.loading) {
+      body = '<div class="opp-empty" style="padding:20px">Loading…</div>';
+    } else if (a.error) {
+      body = '<div class="err" style="margin:0">' + esc(a.error) + '</div>';
+    } else {
+      // Files can be added only while the opportunity is in Edit; viewing just lists them.
+      var editing = S.oppEdit && S.oppEdit.id === r.id;
+      body = (a.list.length || editing ? '<div class="opp-files">' + a.list.map(function (f) {
+        return '<button class="opp-file" ' + act('viewfile', arg + '|' + f.id) + ' title="' + esc(f.name) + '">' + fileBadge(f.name) +
+          '<span style="min-width:0;text-align:left"><b>' + esc(f.name) + '</b><small>' + esc(fileSize(f.size) || 'View') + '</small></span></button>';
+      }).join('') +
+        (editing ? '<label class="opp-drop" data-drop="' + esc(arg) + '">' + ICON.up + '<span><b>Drop files here or <u>browse</u></b><small>PDF, images, Word or Excel · up to 8 MB</small></span>' + input + '</label>' : '') +
+      '</div>' : '<div class="opp-nofiles">No attachments yet. Press Edit to add files.</div>');
+    }
+    var parts = attachPreviewParts(S.attachments);
+    return '<div class="card opp-filecard" id="opp-files"><div class="opp-filecard-h"><div class="opp-h2" style="border:0;margin:0;padding:0">Attachments' +
+        '<span class="opp-count">' + count + '</span></div></div>' +
+      body + (a ? parts.preview : '') + '</div>' + (a ? parts.overlay : '');
+  }
+
+  function oppRecordHtml(r) {
+    var det = detail(r);
+    var weighted = r.amount * r.probability / 100;
+    var vl = S.vehicles[r.id] || [];
+    var rep = r.rep && r.rep !== '-' ? r.rep : (LIVE ? '—' : 'K. Dowlut');
+    var info = [
+      ['Opportunity #', r.id], ['Lead / prospect', r.name, r.lead ? 'leads|' + r.lead : ''], ['Policy class', r.policyClass, '', 'policyClass'], ['Type', r.type],
+      ['Status', r.status, '', 'status'], ['Department', r.dept, '', 'dept'], ['Location', r.location, '', 'location'], ['Sales rep', rep, '', 'rep'],
+      ['Expected close', r.expClose, '', 'expClose'], ['Probability', r.probability + '%', '', 'probability'], ['Vehicles insured', isMotorOpp(r) ? String(vl.length) : '—'], ['Currency', CONFIG.currency]
+    ];
+    var editing = S.oppEdit && S.oppEdit.id === r.id && !S.oppEdit.loading;
+
+    var html = '<div class="card opp-main' + (editing ? ' opp-editing' : '') + '"><div class="opp-main-l"><div class="opp-h2">Main information' +
+      (S.oppEdit && S.oppEdit.id === r.id ? '<span class="opp-h2-note">' + (S.oppEdit.loading ? 'Loading…' : 'Editing') + '</span>' : '') + '</div>' +
+      '<div class="opp-grid">' + info.map(function (f) {
+        var v = (f[1] === null || f[1] === undefined || f[1] === '' || f[1] === '-') ? '—' : f[1];
+        if (editing && f[3]) return '<div><label class="opp-l">' + esc(f[0]) + (f[3] === 'status' || f[3] === 'expClose' ? ' *' : '') + '</label>' + oppEditInputHtml(f[3]) + '</div>';
+        return '<div><div class="opp-l">' + esc(f[0]) + '</div>' +
+          (f[2] ? '<a href="#" class="opp-v" ' + act('open', f[2]) + '>' + esc(v) + '</a>' : '<div class="opp-v">' + esc(v) + '</div>') + '</div>';
+      }).join('') + '</div></div>' +
+      '<div class="opp-sum"><div class="opp-sum-k">Weighted total</div>' +
+        '<div class="opp-sum-big">' + esc(money(weighted)) + '</div>' +
+        '<div class="opp-sum-r2"><span>Projected total</span><b>' + esc(money(r.amount)) + '</b></div>' +
+        '<div class="opp-sum-r2"><span>Probability</span><b>' + esc(r.probability) + '%</b></div>' +
+        '<div class="opp-sum-bar"><i style="width:' + Math.max(0, Math.min(100, Number(r.probability) || 0)) + '%"></i></div>' +
+      '</div></div>';
+
+    var tabIdx = Math.min(S.tab, Math.max(0, det.subs.length - 1));
+    var active = det.subs[tabIdx];
+    if (active) {
+      var isVeh = /^Vehicles insured/.test(active.title);
+      var meta = isVeh && vl.length
+        ? '<span class="opp-meta">Total sum insured <b>' + esc(money(vl.reduce(function (a, v) { return a + (Number(v.sumInsured) || 0); }, 0))) + '</b></span>'
+        : '';
+      html += '<div class="card opp-rel"><div class="opp-rel-h"><div class="opp-pills">' +
+        det.subs.map(function (s, i) {
+          return '<button class="opp-pill' + (i === tabIdx ? ' on' : '') + '" ' + act('tab', i) + '>' + esc(s.title) + '</button>';
+        }).join('') + '</div><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">' + meta +
+        (active.action ? '<button class="opp-btn" ' + act(active.action.act) + '>' + ICON.car + esc(active.action.label) + '</button>' : '') +
+        '</div></div>';
+      if (active.loading) {
+        html += '<div class="opp-empty">Loading…</div>';
+      } else if (active.rows.length) {
+        html += '<div class="tbl-wrap opp-scroll"><table class="opp-tbl' + (active.wide ? ' wide' : '') + '"><thead><tr>' +
+          active.cols.map(function (c, i) {
+            return '<th' + (i === active.cols.length - 1 ? ' style="text-align:right"' : '') + '>' + esc(c) + '</th>';
+          }).join('') + '</tr></thead><tbody>' +
+          active.rows.map(function (rw, ri) {
+            var ln = active.links && active.links[ri];
+            return '<tr>' + rw.map(function (c, i) {
+              var cell = (i === 0 && ln) ? '<a href="#" class="opp-rowlink" ' + act(ln[0], ln[1]) + '>' + esc(c) + '</a>' : esc(c);
+              return '<td' + (i === 0 ? ' class="opp-key"' : '') + (i === rw.length - 1 ? ' style="text-align:right"' : '') + '>' + cell + '</td>';
+            }).join('') + '</tr>';
+          }).join('') + '</tbody></table></div>';
+      } else {
+        html += '<div class="opp-empty">' + (isVeh ? ICON.car : '') + '<div>' + esc(active.empty || 'No lines on this subtab.') + '</div></div>';
+      }
+      html += '</div>';
+    }
+
+    return html + oppFilesHtml(r);
+  }
+
+  /* ============================================================
+     Opportunity: edit in place, Create Specification hand-off,
+     and the Vehicle Insured detail page.
+     ============================================================ */
+  // Standalone demo only: option lists for the edit dropdowns.
+  var OPP_EDIT_DEMO = {
+    status: ['01-Prospecting','02-In Discussion','03-Proposal','04-In Negotiation','05-Purchasing','06-Closed Won','07-Closed Lost']
+      .map(function (n, i) { return { id: String(i + 1), name: n, probability: String([10,20,50,75,90,100,0][i]) }; }),
+    policyClass: [{ id:'21', name:'Motor' }, { id:'22', name:'Private Motor' }, { id:'23', name:'Householders' }],
+    dept: [{ id:'1', name:'Sales : Head Office Sales' }, { id:'16', name:'Sales : Head Office, Trucks & Buses Sales' }, { id:'3', name:'ABC Group Sales' }],
+    location: [{ id:'212', name:'Port Louis' }, { id:'213', name:'Rose Hill' }],
+    rep: [{ id:'1', name:'K. Dowlut' }, { id:'2', name:'A. Beeharry' }, { id:'3', name:'S. Nagoo' }]
+  };
+  var OPP_EDIT_FIELDS = { status: 'status', probability: 'probability', expClose: 'expClose',
+    policyClass: 'policyClass', dept: 'dept', location: 'location', rep: 'rep' };
+
+  function isoFromDmy(s) {
+    var m = String(s || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (!m) return '';
+    var p = function (n) { return (n.length < 2 ? '0' : '') + n; };
+    return m[3] + '-' + p(m[2]) + '-' + p(m[1]);
+  }
+  function dmyFromIso(s) {
+    var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? Number(m[3]) + '/' + Number(m[2]) + '/' + m[1] : s;
+  }
+  function optByName(list, name) {
+    for (var i = 0; i < (list || []).length; i++) if (list[i].name === name) return list[i].id;
+    return '';
+  }
+  function optName(list, id) {
+    for (var i = 0; i < (list || []).length; i++) if (String(list[i].id) === String(id)) return list[i].name;
+    return '';
+  }
+
+  function startOppEdit() {
+    var r = rec();
+    if (!r) return;
+    S.oppEdit = { id: r.id, loading: true, saving: false, values: {}, lists: {} };
+    render();
+    if (!LIVE) {
+      var L = OPP_EDIT_DEMO;
+      S.oppEdit.lists = L;
+      S.oppEdit.values = { status: optByName(L.status, r.status), probability: String(r.probability),
+        expClose: isoFromDmy(r.expClose), policyClass: optByName(L.policyClass, r.policyClass),
+        dept: optByName(L.dept, r.dept), location: optByName(L.location, r.location), rep: optByName(L.rep, r.rep || 'K. Dowlut') };
+      S.oppEdit.loading = false;
+      render();
+      return;
+    }
+    var ed = S.oppEdit;
+    postFull('oppEdit', { oppId: r.id }).then(function (res) {
+      if (S.oppEdit !== ed) return;
+      if (!res || !res.data) { S.oppEdit = null; render(); return; }
+      ed.values = res.data.values || {};
+      ed.lists = res.data.lists || {};
+      ed.loading = false;
+      render();
+    });
+  }
+
+  function saveOppEdit() {
+    var ed = S.oppEdit, r = rec();
+    if (!ed || ed.saving || ed.loading || !r) return;
+    var v = ed.values;
+    if (!v.status) { say('Status is required'); return; }
+    if (!v.expClose) { say('Expected close is required'); return; }
+    if (v.probability !== '' && (isNaN(Number(v.probability)) || Number(v.probability) < 0 || Number(v.probability) > 100)) {
+      say('Probability must be between 0 and 100'); return;
+    }
+    if (!LIVE) {
+      var L = ed.lists;
+      r.status = optName(L.status, v.status) || r.status;
+      r.probability = Number(v.probability) || 0;
+      r.expClose = dmyFromIso(v.expClose);
+      r.policyClass = optName(L.policyClass, v.policyClass) || r.policyClass;
+      r.dept = optName(L.dept, v.dept) || r.dept;
+      r.location = optName(L.location, v.location) || r.location;
+      r.rep = optName(L.rep, v.rep) || r.rep;
+      S.oppEdit = null;
+      logAudit('Opportunity ' + r.id + ' updated', r.id + ' · ' + user().name, '#227e9e');
+      say('Opportunity ' + r.id + ' saved');
+      return;
+    }
+    ed.saving = true; render();
+    postFull('oppUpdate', { oppId: r.id, values: v }).then(function (res) {
+      if (S.oppEdit !== ed) return;
+      ed.saving = false;
+      if (!res) { render(); return; } // postFull showed the error
+      if (res.data) {
+        var list = S.data.opportunities;
+        for (var i = 0; i < list.length; i++) if (list[i].id === r.id) { list[i] = Object.assign({}, list[i], res.data); break; }
+      }
+      S.oppEdit = null;
+      S.audit.unshift({ text: 'Opportunity ' + r.id + ' updated', meta: r.id + ' · ' + user().name, time: 'Just now', dot: '#227e9e' });
+      say('Opportunity ' + r.id + ' saved');
+    });
+  }
+
+  function oppEditInputHtml(key) {
+    var ed = S.oppEdit, v = ed.values[key];
+    v = v === undefined || v === null ? '' : String(v);
+    var bind = 'data-bind="oppe.' + key + '"';
+    if (key === 'probability') return '<input class="fld f-in" type="number" min="0" max="100" step="1" value="' + esc(v) + '" ' + bind + '>';
+    if (key === 'expClose') return '<input class="fld f-in" type="date" value="' + esc(v) + '" ' + bind + '>';
+    var opts = ed.lists[key] || [];
+    return '<select class="fld f-in" ' + bind + '>' + (key === 'status' ? '' : '<option value=""></option>') +
+      opts.map(function (o) {
+        return '<option value="' + esc(o.id) + '"' + (String(o.id) === v ? ' selected' : '') + '>' + esc(o.name) + '</option>';
+      }).join('') + '</select>';
+  }
+
+  /** Create Specification: open the Specification Slip form, filled in from the opportunity. */
+  function openSpecFromOpp() {
+    var r = rec();
+    if (!r) return;
+    openForm('specs');
+    var def = FORMS.specs;
+    var motor = isMotorOpp(r);
+    if (def && def.variants) S.formVariant = motor && def.variants['Motor'] ? 'Motor' : (def.variants['Non-Motor'] ? 'Non-Motor' : S.formVariant);
+    S.formFrom = r.id;
+    S.formPre = {};
+    var veh = (S.vehicles[r.id] || [])[0];
+    var vals = { 'Customer': r.name, 'Opportunity': r.id, 'Sales Rep': r.rep && r.rep !== '-' ? r.rep : '',
+      'Department': r.dept && r.dept !== '-' ? r.dept : '', 'Location': r.location && r.location !== '-' ? r.location : '' };
+    if (motor && veh) { vals['Vehicle'] = veh.reg; if (veh.sumInsured) vals['Sum Insured'] = String(veh.sumInsured); }
+    Object.keys(vals).forEach(function (label) {
+      if (!vals[label]) return;
+      var k = 'specs|' + (S.formVariant || '-') + '|' + label;
+      S.formVals[k] = vals[label];
+      S.formPre[k] = true;
+    });
+    render();
+  }
+
+  function openVehicleView(id) {
+    var oppId = S.type === 'opportunities' ? S.id : (S.vehView && S.vehView.oppId);
+    S.vehView = { id: id, oppId: oppId, loading: true, data: null };
+    S.screen = 'vehview'; S.query = '';
+    window.scrollTo(0, 0);
+    render();
+    if (!LIVE) {
+      var v = (S.vehicles[oppId] || []).filter(function (x) { return String(x.id) === String(id); })[0];
+      S.vehView.loading = false;
+      S.vehView.data = v ? { id: v.id, name: v.reg, values: v.values || { reg: v.reg, opportunity: oppId, sumInsured: String(v.sumInsured) }, hasHorsepower: true } : null;
+      render();
+      return;
+    }
+    var vv = S.vehView;
+    postFull('getVehicle', { id: id }).then(function (res) {
+      if (S.vehView !== vv) return;
+      vv.loading = false;
+      vv.data = res && res.data ? res.data : null;
+      if (vv.data && vv.data.values.opportunity) vv.oppId = vv.data.values.opportunity;
+      render();
+    });
+  }
+
+  function vehicleViewHtml() {
+    var vv = S.vehView;
+    if (!vv) return '';
+    if (vv.loading) return '<div class="card"><div class="empty"><b>Loading vehicle…</b></div></div>';
+    if (!vv.data) return '<div class="card"><div class="empty"><b>Vehicle not found</b><span>It may have been deleted.</span></div></div>';
+    var d = vv.data, v = d.values || {};
+    return VEH_SECTIONS.map(function (s) {
+      return '<div class="card opp-main" style="display:block"><div class="opp-h2">' + esc(s.title) + '</div><div class="opp-grid">' +
+        s.fields.filter(function (f) { return f[0] !== 'horsepower' || d.hasHorsepower; }).map(function (f) {
+          var val = v[f[0]];
+          if (f[0] === 'sumInsured' || f[0] === 'excess') val = val ? money(val) : '';
+          var shown = val === undefined || val === null || val === '' ? '—' : val;
+          var link = f[0] === 'opportunity' && v.opportunity ? act('open', 'opportunities|' + v.opportunity) : '';
+          return '<div' + (f[2] === 'a' ? ' style="grid-column:1/-1"' : '') + '><div class="opp-l">' + esc(f[1]) + '</div>' +
+            (link ? '<a href="#" class="opp-v" ' + link + '>' + esc(shown) + '</a>' : '<div class="opp-v">' + esc(shown) + '</div>') + '</div>';
+        }).join('') + '</div></div>';
+    }).join('');
+  }
+
+  /** Open a record that isn't on the loaded list page (a link from another record). */
+  function fetchRecordIfMissing(type, id) {
+    if (!LIVE || LIVE_PAGED_TYPES.indexOf(type) === -1) return;
+    var list = S.data[type] || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return;
+    S.fetching = type + '|' + id;
+    postFull('get', { resource: type, id: id }).then(function (res) {
+      if (S.fetching === type + '|' + id) S.fetching = null;
+      if (res && res.data) S.data[type].push(res.data);
+      if (S.screen === 'record' && S.type === type && S.id === id) render();
+    });
+  }
+
+  /* ============================================================
+     Opportunities list: filter bar
+     ============================================================ */
+  var OPP_FILTER_EMPTY = { q: '', line: '', status: '', rep: '', dept: '', policyClass: '', from: '', to: '' };
+
+  function oppFilterActive() {
+    var f = S.oppFilter;
+    return Object.keys(f).filter(function (k) { return f[k]; }).length;
+  }
+
+  /** Options for the selects: from NetSuite when live, else from the sample rows (names as ids). */
+  function oppFilterOptions() {
+    if (LIVE) {
+      if (!S.oppFilterOpts && !S.oppFilterOptsLoading) {
+        S.oppFilterOptsLoading = true;
+        post('oppFilterOptions', {}).then(function (d) {
+          S.oppFilterOptsLoading = false;
+          S.oppFilterOpts = d || { status: [], rep: [], dept: [], policyClass: [] };
+          if (S.screen === 'list' && S.type === 'opportunities') render();
+        });
+      }
+      return S.oppFilterOpts || { status: [], rep: [], dept: [], policyClass: [] };
+    }
+    var uniq = function (k) {
+      var seen = {};
+      (S.data.opportunities || []).forEach(function (r) { if (r[k] && r[k] !== '-') seen[r[k]] = 1; });
+      return Object.keys(seen).sort().map(function (n) { return { id: n, name: n }; });
+    };
+    return { status: uniq('status'), rep: uniq('rep'), dept: uniq('dept'), policyClass: uniq('policyClass') };
+  }
+
+  /** Standalone demo: filter the sample rows here (live mode filters in NetSuite). */
+  function oppFilterRows(rows) {
+    if (LIVE) return rows;
+    var f = S.oppFilter;
+    var q = String(f.q || '').trim().toLowerCase();
+    return rows.filter(function (r) {
+      if (q && String(r.id).toLowerCase().indexOf(q) === -1 && String(r.name || '').toLowerCase().indexOf(q) === -1) return false;
+      if (f.line && r.type !== f.line) return false;
+      if (f.status && r.status !== f.status) return false;
+      if (f.rep && r.rep !== f.rep) return false;
+      if (f.dept && r.dept !== f.dept) return false;
+      if (f.policyClass && r.policyClass !== f.policyClass) return false;
+      var d = isoFromDmy(r.expClose);
+      if (f.from && (!d || d < f.from)) return false;
+      if (f.to && (!d || d > f.to)) return false;
+      return true;
+    });
+  }
+
+  function oppFilterBarHtml() {
+    var f = S.oppFilter, o = oppFilterOptions(), open = S.oppFilterOpen;
+    var chev = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    var nameOf = function (list, id) {
+      for (var i = 0; i < (list || []).length; i++) if (String(list[i].id) === String(id)) return list[i].name;
+      return id;
+    };
+    // A pill per filter: outlined when unset, dark with its value and an x when set; click opens its list.
+    var pill = function (key, label, list) {
+      var set = !!f[key];
+      var html = '<div class="of-wrap">' +
+        '<button class="of-pill' + (set ? ' on' : '') + '" ' + act('oppfopen', key) + ' aria-expanded="' + (open === key) + '">' +
+          esc(label) + (set ? ': ' + esc(nameOf(list, f[key])) : '') + (set ? '' : chev) + '</button>' +
+        (set ? '<button class="of-x" ' + act('oppfx', key) + ' aria-label="Remove ' + esc(label) + ' filter">×</button>' : '');
+      if (open === key) {
+        html += '<div class="of-pop">' + (list && list.length
+          ? list.map(function (x) {
+              return '<button class="of-opt' + (String(x.id) === String(f[key]) ? ' on' : '') + '" ' + act('oppfset', key + '|' + x.id) + '>' + esc(x.name) + '</button>';
+            }).join('')
+          : '<div class="of-none">' + (LIVE && !S.oppFilterOpts ? 'Loading…' : 'No options') + '</div>') + '</div>';
+      }
+      return html + '</div>';
+    };
+    var dateSet = !!(f.from || f.to);
+    var dateLabel = !dateSet ? '' : (f.from && f.to ? dmyFromIso(f.from) + ' – ' + dmyFromIso(f.to)
+      : (f.from ? 'from ' + dmyFromIso(f.from) : 'until ' + dmyFromIso(f.to)));
+    var datePill = '<div class="of-wrap">' +
+      '<button class="of-pill' + (dateSet ? ' on' : '') + '" ' + act('oppfopen', 'close') + '>Exp. close' + (dateSet ? ': ' + esc(dateLabel) : chev) + '</button>' +
+      (dateSet ? '<button class="of-x" ' + act('oppfx', 'close') + ' aria-label="Remove expected close filter">×</button>' : '') +
+      (open === 'close'
+        ? '<div class="of-pop of-pop-date"><label><span>From</span><input class="fld f-in" type="date" value="' + esc(f.from) + '" data-bind="oppf.from"></label>' +
+          '<label><span>To</span><input class="fld f-in" type="date" value="' + esc(f.to) + '" data-bind="oppf.to"></label></div>'
+        : '') + '</div>';
+    var searchBox = '<label class="of-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
+      '<input type="text" placeholder="Search opportunities…" aria-label="Search opportunities by number or client" value="' + esc(f.q || '') + '" data-bind="oppf.q"></label>';
+    return '<div class="of-bar">' + searchBox +
+      pill('status', 'Status', o.status) + pill('rep', 'Sales rep', o.rep) + pill('dept', 'Department', o.dept) +
+      pill('policyClass', 'Policy class', o.policyClass) + datePill +
+      (oppFilterActive() ? '<button class="of-clear" ' + act('oppfclear') + '>Clear all</button>' : '') +
+    '</div>';
+  }
+
+  function oppFilterChanged() {
+    if (LIVE) refresh('opportunities', 1); else render();
   }
 
   /* ============================================================
@@ -1850,8 +3029,12 @@
     var def = FORMS[type];
     if (!def) { say('No form defined for ' + (SINGULAR[type] || type) + ' yet'); return; }
     S.screen = 'form'; S.type = type; S.id = null; S.query = '';
+    S.formFrom = null; S.formPre = {}; S.oppLines = []; S.itemModal = null; S.formFiles = []; S.formLog = [];
+    S.entityPick = { q: '', hits: [], open: false, loading: false, chosen: null }; S.formMissing = null; S.oppSaving = false;
+    formLog('Draft opened');
     S.formVariant = def.variants ? Object.keys(def.variants)[0] : null;
     window.scrollTo(0, 0);
+    if (type === 'opportunities') { oppCreateOpts(); applyOppDefaults(); }
     render();
   }
 
@@ -1875,11 +3058,29 @@
     var opts = Array.isArray(f.extra) ? f.extra : [];
     var body = '';
 
-    if (t === 's') {
+    if (S.screen === 'form' && S.type === 'opportunities' && f.label === 'Lead/Prospect') return entityPickerHtml(label);
+    if (S.screen === 'form' && S.type === 'opportunities' && t === 's' && OPP_LIST_FOR[f.label]) {
+      var lo = oppCreateOpts();
+      var list = lo ? (lo[OPP_LIST_FOR[f.label]] || []) : null;
+      var miss = S.formMissing && S.formMissing.indexOf(f.label) !== -1 && !val;
+      body = '<select class="fld f-in' + (miss ? ' f-miss' : '') + '" data-bind="formVals.' + esc(key) + '"' + (list ? '' : ' disabled') + '>' +
+        (list ? '<option value=""></option>' + list.map(function (o) {
+          return '<option value="' + esc(o.id) + '"' + (String(o.id) === String(val || '') ? ' selected' : '') + '>' + esc(o.name) + '</option>';
+        }).join('') : '<option>Loading…</option>') + '</select>';
+      return '<div style="min-width:0"><div class="f-l" style="margin-bottom:5px">' + esc(label) + '</div>' + body + '</div>';
+    }
+    if (t === 's' && f.label === 'Type' && S.type === 'opportunities' && FORMS.opportunities.variants) {
+      // Type chooses Motor or Non-Motor, which swaps the rest of the form.
+      body = '<select class="fld f-in" data-bind="formVariant">' +
+        Object.keys(FORMS.opportunities.variants).map(function (o) {
+          return '<option' + (o === S.formVariant ? ' selected' : '') + '>' + esc(o) + '</option>';
+        }).join('') + '</select>';
+    } else if (t === 's') {
       var single = opts.length === 1;
       if (single && val === undefined) val = opts[0];
       var list = single ? opts : [''].concat(opts);
-      body = '<select class="fld f-in" data-bind="formVals.' + esc(key) + '">' +
+      if (val && list.indexOf(val) === -1) list = list.concat([val]);
+      body = '<select class="fld f-in' + (S.formPre[key] ? ' f-pre' : '') + '" data-bind="formVals.' + esc(key) + '">' +
         list.map(function (o) {
           return '<option' + (o === (val || '') ? ' selected' : '') + '>' + esc(o) + '</option>';
         }).join('') + '</select>';
@@ -1899,7 +3100,7 @@
     } else if (t === 'd') {
       body = '<input class="fld f-in" type="date" value="' + esc(val || '') + '" data-bind="formVals.' + esc(key) + '">';
     } else {
-      body = '<input class="fld f-in" type="text" value="' + esc(val || '') + '" placeholder="' + esc(hint) + '" data-bind="formVals.' + esc(key) + '">';
+      body = '<input class="fld f-in' + (S.formPre[key] ? ' f-pre' : '') + '" type="text" value="' + esc(val || '') + '" placeholder="' + esc(hint) + '" data-bind="formVals.' + esc(key) + '">';
     }
     return '<div style="min-width:0' + (wide ? ';grid-column:1/-1' : '') + '"><div class="f-l" style="margin-bottom:5px">' +
       esc(label) + '</div>' + body + '</div>';
@@ -1945,12 +3146,466 @@
       }).join('') + '</div>';
   }
 
+  /* ============================================================
+     Opportunity line items: Add item and Add multiple popups
+     ============================================================ */
+  // SIB's sales items as NetSuite has them (subsidiary 11), for sample mode.
+  var DEMO_ITEMS = [
+    { id: '4844', code: 'Premium Control - AR', name: 'Basic Premium', type: 'Service', description: 'Basic Premium', price: '', taxCode: '12' },
+    { id: '4843', code: 'Policy Fee - AR', name: 'Policy Fee', type: 'Service', description: 'Policy Fee', price: '', taxCode: '12' },
+    { id: '4851', code: 'Brokerage Fee', name: 'Brokerage Fee', type: 'Service', description: 'Brokerage Fee', price: 391.30434783, taxCode: '14' },
+    { id: '4841', code: 'FSC Fee - AR', name: 'FSC Fee', type: 'Service', description: 'FSC Fee', price: '', taxCode: '12' },
+    { id: '4842', code: 'Hit and Run Fee - AR', name: 'Hit and Run Fee', type: 'Service', description: 'Hit and Run Fee', price: '', taxCode: '12' },
+    { id: '8128', code: 'Medical Premium Control - AR', name: 'Medical Premium Control - AR', type: 'Service', description: 'Medical Premium', price: '', taxCode: '33' },
+    { id: '8751', code: 'COMM001', name: 'Commission Medical', type: 'Service', description: 'Commission medical', price: '', taxCode: '33' },
+    { id: '5510', code: 'Commission', name: 'Commission', type: 'Service', description: '', price: '', taxCode: '' },
+    { id: '8750', code: 'DISC001', name: 'Discount 5%', type: 'Discount', description: 'Discount 5%', price: -5, taxCode: '33' },
+    { id: '8749', code: 'DISC002', name: 'Discount 10%', type: 'Discount', description: 'Discount 10%', price: -10, taxCode: '33' },
+    { id: '5673', code: 'Special Discount', name: 'Special Discount', type: 'Discount', description: 'Special Discount', price: -6, taxCode: '' },
+    { id: '8752', code: 'TDS001', name: 'TDS Receivable on Commission', type: 'Discount', description: 'TDS Receivable on Commission', price: -3, taxCode: '33' },
+    { id: '7361', code: 'Other Income', name: 'Other Income', type: 'Service', description: 'Other Income', price: '', taxCode: '14' },
+    { id: '6372', code: 'Licence Cost', name: 'Licence Cost', type: 'Service', description: '', price: '', taxCode: '' },
+    { id: '9295', code: 'Rebilling 1', name: 'Rebilling 1', type: 'OthCharge', description: '', price: '', taxCode: '' }
+  ];
+  var LINE_UNITS = ['', 'Each', 'Policy', 'Vehicle', 'Year'];
+
+  function itemList() {
+    if (S.itemOpts) return S.itemOpts;
+    if (!LIVE) { S.itemOpts = DEMO_ITEMS; return S.itemOpts; }
+    if (!S.itemOptsLoading) {
+      S.itemOptsLoading = true;
+      post('itemOptions', {}).then(function (d) { S.itemOpts = d || []; render(); })
+        .catch(function () { S.itemOpts = []; S.itemOptsLoading = false; render(); });
+    }
+    return null;
+  }
+  function itemById(id) { return (itemList() || []).filter(function (i) { return String(i.id) === String(id); })[0]; }
+  function itemMatches(q) {
+    var s = String(q || '').toLowerCase().trim();
+    var l = itemList() || [];
+    return s ? l.filter(function (i) { return (i.code + ' ' + i.name + ' ' + i.description).toLowerCase().indexOf(s) !== -1; }) : l;
+  }
+  function itemIsPct(i) { return i && i.type === 'Discount'; }
+  function itemPriceText(i) {
+    if (!i || i.price === '' || i.price === null || i.price === undefined) return '';
+    return itemIsPct(i) ? i.price + '%' : Number(i.price).toFixed(2);
+  }
+  function numOf(x) { var n = parseFloat(String(x === undefined || x === null ? '' : x).replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; }
+  function money2(n) { return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  function lineFromItem(i, qty) {
+    var q = qty === undefined || qty === '' ? '1' : String(qty);
+    var rate = itemIsPct(i) || i.price === '' || i.price === null ? '' : Number(i.price).toFixed(2);
+    return { itemId: i.id, item: i.name, code: i.code, description: i.description || i.name, qty: q, units: '',
+      rate: rate, amount: rate === '' ? '' : (numOf(q) * numOf(rate)).toFixed(2), tax: i.taxCode || '' };
+  }
+  function lineCalc(l) {
+    var amt = numOf(l.amount), tax = amt * taxRate(l.tax);
+    return { amount: amt, tax: tax, gross: amt + tax };
+  }
+  function linesTotal() { return (S.oppLines || []).reduce(function (t, l) { return t + lineCalc(l).amount; }, 0); }
+
+  function lineItemsCardHtml(v) {
+    var lines = S.oppLines || [];
+    var cell = function (i, k, cls, ph) {
+      return '<input class="li-in' + (cls ? ' ' + cls : '') + '" data-bind="ol.' + i + '.' + k + '" value="' + esc(lines[i][k] || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>';
+    };
+    var sel = function (i, k, opts) {
+      return '<select class="li-in" data-bind="ol.' + i + '.' + k + '">' + opts.map(function (o) {
+        return '<option' + (o === (lines[i][k] || '') ? ' selected' : '') + '>' + esc(o) + '</option>';
+      }).join('') + '</select>';
+    };
+    var taxSel = function (i) {
+      var tl = (oppCreateOpts() || {}).taxCode || [];
+      var miss = S.formMissing && !lines[i].tax;
+      return '<select class="li-in li-tax' + (miss ? ' f-miss' : '') + '" data-bind="ol.' + i + '.tax"><option value=""></option>' + tl.map(function (o) {
+        return '<option value="' + esc(o.id) + '"' + (String(o.id) === String(lines[i].tax || '') ? ' selected' : '') + '>' + esc(o.name) + '</option>';
+      }).join('') + '</select>';
+    };
+    var head = ['Item <i>*</i>', 'Description', 'Quantity', 'Units', 'Rate', 'Amount', 'Tax Code <i>*</i>', 'Tax Amt', 'Gross Amt', ''];
+    var rows = lines.length ? lines.map(function (l, i) {
+      var c = lineCalc(l);
+      return '<tr><td class="li-item"><b>' + esc(l.item) + '</b><small>' + esc(l.code) + '</small></td>' +
+        '<td>' + cell(i, 'description', 'li-wide') + '</td>' +
+        '<td>' + cell(i, 'qty', 'li-num li-qty') + '</td>' +
+        '<td>' + sel(i, 'units', LINE_UNITS) + '</td>' +
+        '<td>' + cell(i, 'rate', 'li-num', '0.00') + '</td>' +
+        '<td>' + cell(i, 'amount', 'li-num', '0.00') + '</td>' +
+        '<td>' + taxSel(i) + '</td>' +
+        '<td class="li-r">' + money2(c.tax) + '</td>' +
+        '<td class="li-r"><b>' + money2(c.gross) + '</b></td>' +
+        '<td><button class="li-rm" ' + act('olrm', String(i)) + ' title="Remove line" aria-label="Remove line">&times;</button></td></tr>';
+    }).join('') : '<tr><td colspan="' + head.length + '" class="li-empty">No items yet. Use Add item or Add multiple.</td></tr>';
+    var total = linesTotal();
+    return '<div class="card onf-card li-card">' +
+      '<div class="li-h"><div class="onf-h" style="margin:0">Line items</div><div class="li-acts">' +
+        '<button class="btn-2 li-btn" ' + act('imopen', 'multi') + '>' + ICON.grid + 'Add multiple</button>' +
+        '<button class="btn-2 li-btn" ' + act('imopen', 'one') + '>' + ICON.plus + 'Add item</button></div></div>' +
+      (v.lineHeader && v.lineHeader.length ? '<div class="li-cur">' + v.lineHeader.map(fieldHtml).join('') + '</div>' : '') +
+      '<div class="li-box"><div class="opp-scroll li-scroll"><table class="li-tbl"><thead><tr>' +
+        head.map(function (h, i) { return '<th' + (i >= 7 && i <= 8 ? ' class="li-r"' : '') + '>' + h + '</th>'; }).join('') +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="li-foot">' +
+        (lines.length ? '<button class="li-link" ' + act('olproj') + '>Use as projected total</button>' : '<span></span>') +
+        '<div class="li-tot"><span>Total estimated value</span><b>' + money2(total) + '</b></div></div></div>' +
+      '</div>';
+  }
+
+  function itemModalHtml() {
+    var m = S.itemModal;
+    if (!m) return '';
+    var list = itemList();
+    if (m.mode === 'one') {
+      var dd = '';
+      if (m.dd) {
+        var hits = list ? itemMatches(m.q).slice(0, 8) : [];
+        dd = '<div class="im-dd">' + (!list ? '<div class="im-none">Loading items…</div>' : hits.length ? hits.map(function (i) {
+          return '<button class="im-opt" ' + act('impick', i.id) + '><b>' + esc(i.name) + '</b><small>' + esc(i.code) +
+            (itemPriceText(i) ? ' · ' + esc(itemPriceText(i)) : '') + '</small></button>';
+        }).join('') : '<div class="im-none">No item matches “' + esc(m.q) + '”.</div>') + '</div>';
+      }
+      return '<div class="im-back"><div class="im" role="dialog" aria-label="Add item">' +
+        '<div class="im-h"><div><div class="im-t">Add item</div><div class="im-s">Pick the item and quantity. Fill in the other details in the Line items table.</div></div>' +
+          '<button class="im-x" ' + act('imclose') + ' aria-label="Close">&times;</button></div>' +
+        '<div class="im-b">' +
+          '<label class="im-l">Item <i>*</i></label><div class="im-search">' +
+            '<input class="fld f-in" data-bind="im.q" placeholder="Search item by name or code…" value="' + esc(m.q) + '" autocomplete="off">' + dd + '</div>' +
+          '<div class="im-hint">Display name: <b>' + esc(m.item ? m.item.name : '—') + '</b></div>' +
+          '<label class="im-l">Description</label><input class="fld f-in" data-bind="im.desc" value="' + esc(m.desc) + '">' +
+          '<div class="im-row"><div><label class="im-l">Quantity</label><input class="fld f-in li-num" data-bind="im.qty" value="' + esc(m.qty) + '"></div>' +
+            '<div><label class="im-l">Units</label><select class="fld f-in" data-bind="im.units">' + LINE_UNITS.map(function (o) {
+              return '<option' + (o === m.units ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>' +
+            '<div class="im-grow"><label class="im-l">Amount</label><input class="fld f-in li-num" data-bind="im.amount" placeholder="0.00" value="' + esc(m.amount) + '"></div></div>' +
+        '</div>' +
+        '<div class="im-f"><button class="btn-2" ' + act('imadd', 'new') + '>Add &amp; new item</button><span style="flex:1"></span>' +
+          '<button class="btn-2" ' + act('imclose') + '>Cancel</button><button class="btn" ' + act('imadd') + '>Add item</button></div>' +
+      '</div></div>';
+    }
+    var chosen = {};
+    m.sel.forEach(function (s) { chosen[s.item.id] = true; });
+    var rows = !list ? '<tr><td colspan="4" class="im-empty">Loading items…</td></tr>' : (function () {
+      var hits = itemMatches(m.q);
+      return hits.length ? hits.map(function (i) {
+        return '<tr class="' + (chosen[i.id] ? 'on' : '') + '" ' + act('imtoggle', i.id) + '>' +
+          '<td><span class="im-tick">' + (chosen[i.id] ? ICON.check : '') + '</span><b>' + esc(i.name) + '</b><small>' + esc(i.code) + '</small></td>' +
+          '<td>' + esc(i.description || '') + '</td><td class="li-r">' + esc(itemPriceText(i)) + '</td><td>' + (itemIsPct(i) ? 'Rate' : '') + '</td></tr>';
+      }).join('') : '<tr><td colspan="4" class="im-empty">No item matches “' + esc(m.q) + '”.</td></tr>';
+    })();
+    var sel = m.sel.length ? m.sel.map(function (s, k) {
+      return '<div class="im-sel"><div style="min-width:0;flex:1"><b>' + esc(s.item.name) + '</b><small>' + esc(s.item.code) + '</small></div>' +
+        '<label>Qty<input class="fld f-in li-num" data-bind="ims.' + k + '" value="' + esc(s.qty) + '"></label>' +
+        '<button class="li-rm" ' + act('imunsel', String(k)) + ' aria-label="Remove">&times;</button></div>';
+    }).join('') : '<div class="im-nosel">Nothing selected yet.<br>Click items on the left to add them here.</div>';
+    return '<div class="im-back"><div class="im im-wide" role="dialog" aria-label="Add multiple items">' +
+      '<div class="im-h"><div><div class="im-t">Add multiple items</div><div class="im-s">Click items to add them to your selection, type each quantity, then <b>Add all</b>.</div></div>' +
+        '<button class="im-x" ' + act('imclose') + ' aria-label="Close">&times;</button></div>' +
+      '<div class="im-b im-cols"><div class="im-col"><div class="im-ct">Click an item to add it</div>' +
+          '<input class="fld f-in" data-bind="im.q" placeholder="Search item by name, code or description…" value="' + esc(m.q) + '" autocomplete="off">' +
+          '<div class="im-list"><table class="im-tbl"><thead><tr><th>Item</th><th>Description</th><th class="li-r">Price</th><th>Units</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+        '<div class="im-col"><div class="im-ct">Current selections<span>' + m.sel.length + ' item' + (m.sel.length === 1 ? '' : 's') + '</span></div>' +
+          '<div class="im-sels">' + sel + '</div></div></div>' +
+      '<div class="im-f"><span style="flex:1"></span><button class="btn-2" ' + act('imclose') + '>Cancel</button>' +
+        '<button class="btn" ' + act('imaddall') + (m.sel.length ? '' : ' disabled') + '>Add all</button></div>' +
+    '</div></div>';
+  }
+
+  /* Draft attachments and audit log on the new opportunity form. The
+     opportunity has no NetSuite id until it is saved, so files wait here
+     and are attached when the save goes through. */
+  function formLog(what) {
+    var d = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    S.formLog.unshift({ what: what, who: user().name,
+      at: p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ', ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()) });
+  }
+  function sizeText(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+  function addFormFiles(files) {
+    var added = 0;
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      if (f.size > 8 * 1048576) { say(f.name + ' is over 8 MB'); continue; }
+      S.formFiles.push({ name: f.name, size: f.size, file: f });
+      formLog('File attached: ' + f.name); added++;
+    }
+    if (added) render();
+  }
+
+  function formSideCardsHtml() {
+    var files = S.formFiles.length ? '<div class="fs-files">' + S.formFiles.map(function (f, i) {
+      return '<div class="fs-file">' + fileBadge(f.name) + '<div style="min-width:0;flex:1"><b>' + esc(f.name) + '</b><small>' + sizeText(f.size) + ' · attached on save</small></div>' +
+        '<button class="li-rm" ' + act('ffrm', String(i)) + ' aria-label="Remove ' + esc(f.name) + '">&times;</button></div>';
+    }).join('') + '</div>' : '';
+    var log = S.formLog.map(function (e) {
+      return '<div class="fs-ev"><b>' + esc(e.what) + '</b><small>' + esc(e.who) + ' - ' + esc(e.at) + '</small></div>';
+    }).join('');
+    return '<div class="card fs-card"><div class="fs-h">' + ICON.clip + 'Attachments</div>' +
+        '<div class="fs-s">Quotes, proposals and supporting documents.</div>' + files +
+        '<label class="fs-drop" data-formdrop="1">' + ICON.up + '<b>Drop files here or <u>browse</u></b><small>PDF, images, Word, Excel · max 8 MB</small>' +
+          '<input type="file" multiple class="form-file-input" hidden></label></div>' +
+      '<div class="card fs-card"><div class="fs-h">' + ICON.clock + 'Audit log<span class="fs-n">' + S.formLog.length + '</span></div>' +
+        '<div class="fs-log">' + log + '</div></div>';
+  }
+
+  function openItemModal(mode) {
+    S.itemModal = mode === 'multi' ? { mode: 'multi', q: '', sel: [] }
+      : { mode: 'one', q: '', item: null, desc: '', qty: '1', units: '', amount: '', dd: false };
+    itemList();
+    render();
+    setTimeout(function () { var el = document.querySelector('[data-bind="im.q"]'); if (el) el.focus(); }, 0);
+  }
+
+  function addItemFromModal(again) {
+    var m = S.itemModal;
+    if (!m || !m.item) { say('Pick an item first'); return; }
+    var l = lineFromItem(m.item, m.qty);
+    l.description = m.desc || l.description; l.units = m.units || '';
+    if (m.amount !== '') { l.amount = numOf(m.amount).toFixed(2); if (numOf(l.qty)) l.rate = (numOf(m.amount) / numOf(l.qty)).toFixed(2); }
+    S.oppLines.push(l);
+    formLog('Item added: ' + l.item);
+    say(l.item + ' added');
+    if (again) openItemModal('one'); else { S.itemModal = null; render(); }
+  }
+
+  /* ============================================================
+     New opportunity: NetSuite option lists, lead search, save
+     ============================================================ */
+  // Form label -> option list from oppCreateOptions. Values saved are NetSuite ids.
+  var OPP_LIST_FOR = {
+    'Status': 'status', 'Policy Class': 'policyClass', 'Department': 'dept', 'Sales Rep': 'rep',
+    'Win/Loss Reason': 'winLoss', 'Subsidiary': 'subsidiary', 'Class': 'policyClass', 'Location': 'location',
+    'Currency': 'currency', 'Forecast Type': 'forecastType'
+  };
+  // Sample-mode lists (the same shape NetSuite returns).
+  var DEMO_CREATE_OPTS = {
+    subsidiary: [{ id: '11', name: 'Safelane Insurance Brokers Ltd' }],
+    status: [{ id: '8', name: '02-In Discussion', probability: '20' }, { id: '10', name: '03-Proposal', probability: '50' },
+      { id: '11', name: '04-In Negotiation', probability: '75' }, { id: '12', name: '05-Purchasing', probability: '90' },
+      { id: '13', name: '06-Closed Won', probability: '100' }, { id: '14', name: '07-Closed Lost', probability: '0' },
+      { id: '15', name: '08-Renewal', probability: '100' }],
+    policyClass: [{ id: '21', name: 'Motor' }, { id: '22', name: 'Private Motor' }, { id: '23', name: 'Fire' }, { id: '24', name: 'Medical' }, { id: '25', name: 'Marine' }],
+    dept: [{ id: '11', name: 'Sales' }, { id: '12', name: 'ABC Group Sales' }, { id: '14', name: 'Automobile Showroom Sales - Port Louis' }],
+    rep: [{ id: '16326', name: 'Shrishta Lakun' }, { id: '25111', name: 'Anais Perrier-Labonte' }, { id: '16512', name: 'Jessica Ng' }],
+    location: [{ id: '212', name: 'Port Louis' }],
+    currency: [{ id: '1', name: 'MUR' }, { id: '2', name: 'USD' }, { id: '4', name: 'EUR' }, { id: '5', name: 'GBP' }],
+    winLoss: [{ id: '1', name: 'Gone to other Insurer' }, { id: '2', name: 'Active client with Insurer' }, { id: '7', name: 'Insurer decline to quote' }],
+    forecastType: [{ id: '0', name: 'Omitted' }, { id: '1', name: 'Worst Case' }, { id: '2', name: 'Most Likely' }, { id: '3', name: 'Upside' }],
+    taxCode: [{ id: '14', name: '1.4 - Other Taxable Supplies', rate: 0.15 }, { id: '12', name: '1.2 - Zero-Rated Supplies other than exports', rate: 0 },
+      { id: '11', name: '1.1 - Zero Rated Sup (Exports)', rate: 0 }, { id: '13', name: '1.3 - Tax supplies made to Exempt bodies', rate: 0 },
+      { id: '16', name: '3 - Exempt Supplies', rate: 0 }, { id: '33', name: '90 Outside scope of VAT (Output)', rate: 0 }]
+  };
+  var DEMO_ENTITIES = [
+    { id: '19976', code: '1315', name: 'BEEHARRY Bissoonath', stage: 'Customer-06-Closed Won', rep: '16512', currency: '1' },
+    { id: '21704', code: '1968', name: 'BEEHARRY Tony Yannick', stage: 'Customer-06-Closed Won' },
+    { id: '20945', code: '1703', name: 'LALLEEBEEHARRY Oumesh', stage: 'Prospect-02-In Discussion' },
+    { id: '16791', code: '144', name: 'BEEHAIES Urmila Devi', stage: 'Lead-00-Unqualified' },
+    { id: '16431', code: '9', name: 'WONG WOON CHONG Christopher Woon Kai Liang', stage: 'Prospect-02-In Discussion', rep: '16326', currency: '1' },
+    { id: '26008', code: '3568', name: 'PAC SOO Shia Khee Vong Christophe', stage: 'Prospect-02-In Discussion', rep: '25111', currency: '1' }
+  ];
+
+  function oppCreateOpts() {
+    if (S.oppCreateOpts) return S.oppCreateOpts;
+    if (!LIVE) { S.oppCreateOpts = DEMO_CREATE_OPTS; return S.oppCreateOpts; }
+    if (!S.oppCreateOptsLoading) {
+      S.oppCreateOptsLoading = true;
+      post('oppCreateOptions', {}).then(function (d) { S.oppCreateOpts = d || {}; applyOppDefaults(); render(); })
+        .catch(function () { S.oppCreateOptsLoading = false; say('Could not load the form lists from NetSuite'); });
+    }
+    return null;
+  }
+  function optName(list, id) {
+    var o = ((oppCreateOpts() || {})[list] || []).filter(function (x) { return String(x.id) === String(id); })[0];
+    return o ? o.name : '';
+  }
+  // Fill the defaults SIB always uses, once the lists are in: SIB, Port Louis, MUR.
+  function applyOppDefaults() {
+    var o = S.oppCreateOpts;
+    if (!o || S.screen !== 'form' || S.type !== 'opportunities') return;
+    var setIf = function (label, id) { var k = fKey(label); if (!S.formVals[k] && id) S.formVals[k] = String(id); };
+    setIf('Subsidiary', (o.subsidiary || [])[0] && o.subsidiary[0].id);
+    var pl = (o.location || []).filter(function (x) { return /port louis/i.test(x.name); })[0] || (o.location || [])[0];
+    setIf('Location', pl && pl.id);
+    var mur = (o.currency || []).filter(function (x) { return x.name === 'MUR'; })[0];
+    setIf('Currency', mur && mur.id);
+    // As on SIB's own opportunities: start at 02-In Discussion, closing today.
+    var st = (o.status || []).filter(function (x) { return /^02-/.test(x.name); })[0];
+    if (st && !S.formVals[fKey('Status')]) { S.formVals[fKey('Status')] = st.id; if (st.probability !== undefined) S.formVals[fKey('Probability')] = st.probability + '%'; }
+    var d = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    setIf('Expected Close', d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()));
+  }
+  function taxRate(id) {
+    var t = ((oppCreateOpts() || {}).taxCode || []).filter(function (x) { return String(x.id) === String(id); })[0];
+    return t && t.rate ? Number(t.rate) : 0;
+  }
+
+  // The opportunity's customer: a search box, since SIB has thousands.
+  function entityPickerHtml(label) {
+    var p = S.entityPick;
+    var dd = '';
+    if (p.open && String(p.q || '').trim().length >= 2) {
+      dd = '<div class="im-dd">' + (p.loading ? '<div class="im-none">Searching…</div>' : p.hits.length ? p.hits.map(function (e) {
+        return '<button class="im-opt" ' + act('entpick', e.id) + '><b>' + esc(e.name) + '</b><small>' + esc(e.code) + (e.stage ? ' · ' + esc(e.stage) : '') + '</small></button>';
+      }).join('') : '<div class="im-none">No lead, prospect or customer matches “' + esc(p.q) + '”.</div>') + '</div>';
+    }
+    return '<div style="min-width:0"><div class="f-l" style="margin-bottom:5px">' + esc(label) + '</div>' +
+      '<div class="im-search"><input class="fld f-in' + (p.chosen ? ' ent-on' : '') + (S.formMissing && !p.chosen && S.formMissing.indexOf('Lead/Prospect') !== -1 ? ' f-miss' : '') + '" data-bind="ent.q" placeholder="Search name or number…" value="' + esc(p.q) + '" autocomplete="off">' + dd + '</div></div>';
+  }
+  function searchEntitiesNow() {
+    var p = S.entityPick, q = String(p.q || '').trim();
+    if (q.length < 2) { p.hits = []; p.loading = false; render(); return; }
+    if (!LIVE) {
+      var s = q.toLowerCase();
+      p.hits = DEMO_ENTITIES.filter(function (e) { return (e.code + ' ' + e.name).toLowerCase().indexOf(s) !== -1; });
+      p.loading = false; render(); return;
+    }
+    p.loading = true; render();
+    var asked = q;
+    post('searchEntities', { q: q }).then(function (d) {
+      if (String(S.entityPick.q || '').trim() !== asked) return;
+      S.entityPick.hits = d || []; S.entityPick.loading = false; render();
+    }).catch(function () { S.entityPick.loading = false; S.entityPick.hits = []; render(); });
+  }
+
+  function readFileAsDataUri(f) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(r.result); };
+      r.onerror = function () { reject(r.error); };
+      r.readAsDataURL(f);
+    });
+  }
+
+  function saveNewOpp() {
+    if (S.oppSaving) return;
+    var pick = function (label) { var v = S.formVals[fKey(label)]; return v === undefined || v === null ? '' : v; };
+    var type = S.formVariant === 'Non-Motor' ? 'Non-Motor' : 'Motor';
+    var values = {
+      type: type, fleet: !!pick('Fleet'), entity: S.entityPick.chosen ? S.entityPick.chosen.id : '',
+      policyClass: pick('Policy Class'), dept: pick('Department'), rep: pick('Sales Rep'), status: pick('Status'),
+      probability: String(pick('Probability') || '').replace('%', ''), expClose: pick('Expected Close'), winLoss: pick('Win/Loss Reason'),
+      details: pick('Details'), projectedTotal: pick('Projected Total'), rangeLow: pick('Range'), rangeHigh: pick('To'),
+      forecastType: pick('Forecast Type'), subsidiary: pick('Subsidiary'), cls: pick('Class'), location: pick('Location'),
+      currency: pick('Currency'), exchangeRate: pick('Exchange Rate') || '1'
+    };
+    var missing = [];
+    if (!values.entity) missing.push('Lead/Prospect');
+    if (!values.policyClass) missing.push('Policy Class');
+    if (type === 'Motor' && !values.dept) missing.push('Department');
+    if (!values.status) missing.push('Status');
+    if (!values.expClose) missing.push('Expected Close');
+    if (!values.location) missing.push('Location');
+    if (!values.currency) missing.push('Currency');
+    var noTax = S.oppLines.filter(function (l) { return !l.tax; }).length;
+    if (noTax) missing.push('Tax Code on ' + noTax + ' line' + (noTax === 1 ? '' : 's'));
+    if (missing.length) { S.formMissing = missing; say('Please fill in: ' + missing.join(', ')); render(); return; }
+    S.formMissing = null;
+    var lines = S.oppLines.map(function (l) {
+      return { itemId: l.itemId, qty: l.qty, rate: l.rate, amount: l.amount, description: l.description, taxCode: l.tax };
+    });
+    var files = S.formFiles.slice();
+    var finish = function (tranid, row) {
+      S.oppSaving = false;
+      if (row) {
+        S.data.opportunities = (S.data.opportunities || []).filter(function (r) { return r.id !== row.id; });
+        S.data.opportunities.unshift(row);
+      }
+      logAudit('Opportunity ' + tranid + ' created', tranid + ' · ' + user().name, '#508223');
+      go('record', 'opportunities', tranid);
+      render();
+    };
+
+    if (!LIVE) {
+      var n = 4769;
+      (S.data.opportunities || []).forEach(function (r) { var m = String(r.id).match(/(\d+)$/); if (m) n = Math.max(n, Number(m[1])); });
+      var tranid = 'OPP/SIB/' + (n + 1);
+      var proj = numOf(values.projectedTotal) || linesTotal();
+      var row = { id: tranid, name: S.entityPick.chosen.name, policyClass: optName('policyClass', values.policyClass), type: type,
+        status: optName('status', values.status), amount: proj, probability: numOf(values.probability || 20),
+        expClose: values.expClose.split('-').reverse().join('/'), lead: '', dept: optName('dept', values.dept) || '-',
+        location: optName('location', values.location), rep: optName('rep', values.rep) || '-' };
+      var dk = attachmentsKey('opportunities', tranid);
+      S.demoFiles[dk] = files.map(function (f) { return { id: 'demo-' + Math.random(), name: f.name, size: f.size, mime: f.file.type || 'application/octet-stream', dataUri: '' }; });
+      say('Opportunity ' + tranid + ' saved');
+      finish(tranid, row);
+      return;
+    }
+
+    S.oppSaving = true; render();
+    postFull('oppCreate', { values: values, lines: lines }).then(function (res) {
+      if (!res || res.status !== 'ok' || !res.data) {
+        S.oppSaving = false;
+        say((res && res.message) || 'Could not save the opportunity');
+        render();
+        return;
+      }
+      var tranid = res.data.tranid;
+      // Attach the waiting files now that the opportunity has a number.
+      var chain = Promise.resolve(), failed = [];
+      files.forEach(function (f) {
+        chain = chain.then(function () { return readFileAsDataUri(f.file); })
+          .then(function (uri) { return postFull('uploadFile', { resource: 'opportunities', id: tranid, name: f.name, dataUri: uri }); })
+          .then(function (r) { if (!r || r.status !== 'ok') failed.push(f.name); })
+          .catch(function () { failed.push(f.name); });
+      });
+      chain.then(function () {
+        say('Opportunity ' + tranid + ' saved' + (failed.length ? ' · could not attach ' + failed.join(', ') : ''));
+        finish(tranid, res.data.row);
+      });
+    }).catch(function () { S.oppSaving = false; say('Could not reach NetSuite to save'); render(); });
+  }
+
+  /* New opportunity: grouped fields on the left, a sticky summary with
+     Save on the right, a compact Details box and a plain Items card. */
+  function oppNewFormHtml(fd) {
+    var v = fd.v, all = {};
+    (v.sections || []).forEach(function (sec) {
+      (sec.fields || []).forEach(function (f) { if (!all[f.label]) all[f.label] = f; });
+    });
+    var pick = function (labels) {
+      return labels.filter(function (l) { return all[l]; }).map(function (l) { return fieldHtml(all[l]); }).join('');
+    };
+    var group = function (title, labels, cls) {
+      var inner = pick(labels);
+      return inner ? '<div class="onf-g"><div class="onf-grid' + (cls ? ' ' + cls : '') + '">' + inner + '</div></div>' : '';
+    };
+    var classSec = (v.sections || []).filter(function (sec) { return sec.title === 'Classification'; })[0];
+    var val = function (l) { return S.formVals[fKey(l)]; };
+    var num = function (x) { var n = parseFloat(String(x || '').replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; };
+    var proj = num(val('Projected Total'));
+    var prob = val('Probability') ? num(val('Probability')) : 20;
+    var html = '<div class="onf"><div class="onf-main">' +
+      '<div class="card onf-card"><div class="onf-h">Opportunity details</div>' +
+        group('Basics', ['Type', 'Lead/Prospect', 'Policy Class', 'Fleet']) +
+        group('Stage', ['Status', 'Probability', 'Expected Close', 'Win/Loss Reason']) +
+        group('Team and notes', ['Sales Rep', 'Department', 'Details'], 'onf-notes') +
+      '</div>' +
+      '<div class="card onf-card"><div class="onf-h">Forecasting</div>' +
+        '<div class="onf-grid">' + pick(['Projected Total', 'Range', 'To', 'Forecast Type']) + '</div></div>' +
+      (classSec ? '<div class="card onf-card"><div class="onf-h">Classification</div>' +
+        '<div class="onf-grid">' + (classSec.fields || []).map(fieldHtml).join('') + '</div></div>' : '');
+    if (v.sublist) html += lineItemsCardHtml(v);
+    html += '</div><div class="onf-side"><div class="card onf-sum">' +
+        '<div class="onf-sum-k">Weighted total</div>' +
+        '<div class="onf-sum-big">' + esc(money(proj * prob / 100)) + '</div>' +
+        '<div class="opp-sum-r2"><span>Type</span><b>' + esc(S.formVariant || '—') + '</b></div>' +
+        '<div class="opp-sum-r2"><span>Projected total</span><b>' + esc(money(proj)) + '</b></div>' +
+        '<div class="opp-sum-r2"><span>Probability</span><b>' + esc(String(prob)) + '%</b></div>' +
+        '<div class="opp-sum-bar"><i style="width:' + Math.max(0, Math.min(100, prob)) + '%"></i></div>' +
+        '<div class="onf-sum-note">Opportunity # is generated when you save.</div>' +
+        (S.formMissing ? '<div class="onf-miss">Please fill in: ' + esc(S.formMissing.join(', ')) + '</div>' : '') +
+        '<button class="btn onf-save" ' + act('save') + (S.oppSaving ? ' disabled' : '') + '>' + (S.oppSaving ? 'Saving to NetSuite…' : 'Save opportunity') + '</button>' +
+        (S.formFrom
+          ? '<button class="btn-2 onf-save" ' + act('open', 'opportunities|' + S.formFrom) + '>Cancel</button>'
+          : '<button class="btn-2 onf-save" ' + act('back') + '>Cancel</button>') +
+      '</div>' + formSideCardsHtml() + '</div></div>' + itemModalHtml();
+    return html;
+  }
+
   function formHtmlGeneric() {
     var fd = formDef();
     if (!fd) return '<div class="card"><div class="empty"><b>No form defined</b></div></div>';
+    if (S.type === 'opportunities' && fd.variants) return oppNewFormHtml(fd);
     var def = fd.def, v = fd.v;
     var html = '';
-    if (fd.variants) {
+    if (fd.variants && S.type !== 'opportunities') {
       html += '<div class="lob-row"><span class="lob-label">LINE OF BUSINESS</span>' +
         fd.variants.map(function (name) {
           return '<button class="chip' + (S.formVariant === name ? ' on' : '') + '" ' + act('variant', name) + '>' + esc(name) + '</button>';
@@ -1965,11 +3620,14 @@
       (v.actions || []).map(function (label) {
         return '<button class="btn-2" ' + act('formaction', label) + '>' + esc(label) + '</button>';
       }).join('') +
-      '<button class="btn-2" ' + act('nav', 'list|' + S.type) + '>Cancel</button></div>';
+      (S.formFrom
+        ? '<button class="btn-2" ' + act('open', 'opportunities|' + S.formFrom) + '>Cancel</button></div>'
+        : '<button class="btn-2" ' + act('nav', 'list|' + S.type) + '>Cancel</button></div>');
     return html;
   }
 
   function saveForm() {
+    if (S.type === 'opportunities') { saveNewOpp(); return; }
     var type = S.type;
     var pick = function (label) { return S.formVals[type + '|' + (S.formVariant || '-') + '|' + label] || ''; };
     if (type === 'leads') {
@@ -2218,7 +3876,13 @@
     if (S.screen === 'home') u.push('<span class="cur">Dashboard</span>');
     else {
       u.push('<button ' + act('nav','home') + '>Dashboard</button>');
-      if (S.screen === 'record') {
+      if (S.screen === 'vehview' && S.vehView) {
+        if (S.vehView.oppId) u.push('<span>/</span><button ' + act('open', 'opportunities|' + S.vehView.oppId) + '>' + esc(S.vehView.oppId) + '</button>');
+        u.push('<span>/</span><span class="cur">' + esc((S.vehView.data && S.vehView.data.name) || 'Vehicle Insured') + '</span>');
+      } else if (S.screen === 'vehicle' && S.veh) {
+        u.push('<span>/</span><button ' + act('vehcancel') + '>' + esc(S.veh.oppId) + '</button>');
+        u.push('<span>/</span><span class="cur">New Vehicle Insured</span>');
+      } else if (S.screen === 'record') {
         u.push('<span>/</span>');
         u.push('<button ' + act('nav','list|' + S.type) + '>' + esc(TITLES[S.type]) + '</button>');
         u.push('<span>/</span><span class="cur">' + esc(S.id) + '</span>');
@@ -2233,7 +3897,9 @@
     var r;
     switch (S.screen) {
       case 'list': return { title: TITLES[S.type], heading: TITLES[S.type],
-        sub: filtered(S.type).length + ' record' + (filtered(S.type).length === 1 ? '' : 's') + ' in this view.' };
+        sub: filtered(S.type).length + ' record' + (filtered(S.type).length === 1 ? '' : 's') + ' in this view' +
+          (S.type === 'opportunities' && oppFilterActive() ? ' · filtered' : '') +
+          (S.type === 'opportunities' && LIVE && S.listPage.opportunities ? ' · page ' + S.listPage.opportunities.page : '') + '.' };
       case 'record':
         r = rec();
         return { title: SINGULAR[S.type], heading: r ? r.id : SINGULAR[S.type],
@@ -2243,7 +3909,16 @@
       case 'form':
         var fd = formDef();
         var ft = (fd && fd.def.title) || SINGULAR[S.type] || 'record';
-        return { title: ft, heading: 'New ' + ft.toLowerCase(), sub: 'Fields marked * are required.' };
+        return { title: ft, heading: 'New ' + ft.toLowerCase(),
+          sub: (S.formFrom ? 'From ' + S.formFrom + ' · grey fields were filled in from the opportunity. ' : '') + 'Fields marked * are required.' };
+      case 'vehview':
+        var vd = S.vehView && S.vehView.data;
+        return { title: 'Vehicle Insured', heading: vd ? vd.name : 'Vehicle Insured',
+          sub: 'Vehicle Insured' + (vd && vd.values ? ' · ' + (vd.values.customer || vd.values.insuredName || '') : '') +
+            (S.vehView && S.vehView.oppId ? ' · ' + S.vehView.oppId : '') };
+      case 'vehicle':
+        return { title: 'New Vehicle Insured', heading: 'New Vehicle Insured',
+          sub: S.veh ? 'From ' + S.veh.oppId + ' · ' + (S.veh.name || '') + ' · Motor' : '' };
       case 'approvals': return { title:'Approvals', heading:'Approvals', sub:'Placing orders waiting on a decision.' };
       case 'audit': return { title:'Audit trail', heading:'Audit trail', sub:'Every status change, newest first.' };
       case 'notifications': return { title:'Notifications', heading:'Notifications', sub:'What changed since you last signed in.' };
@@ -2353,14 +4028,14 @@
       ? '<div class="note">Sample data — ' + esc(unwired) + ' is not wired to live NetSuite yet. The integration ' +
         'role needs read permission on this record type before it can show real records.</div>'
       : '') +
-      '<div class="card"><div class="card-h">' +
+      '<div class="card">' + (type === 'opportunities' ? oppFilterBarHtml() : '<div class="card-h">' +
       '<span style="display:flex;gap:8px;flex-wrap:wrap">' + chips + '</span>' +
       '<span style="display:flex;gap:10px;align-items:center">' +
         '<span style="font-size:13px;color:var(--muted);font-weight:400">' +
           (paged && pg ? 'PAGE ' + pg.page : 'TOTAL: ' + rows.length) +
         '</span>' +
         '<button class="btn" ' + act('new', type) + '>New ' + esc(SINGULAR[type]) + '</button>' +
-      '</span></div>' +
+      '</span></div>') +
       (rows.length
         ? tableHtml(type, rows)
         : '<div class="empty"><b>Nothing here yet</b><span>No records match the current search or filters.</span></div>') +
@@ -2380,8 +4055,10 @@
 
   function recordHtml() {
     var r = rec();
+    if (!r && S.fetching === S.type + '|' + S.id) return '<div class="card"><div class="empty"><b>Loading ' + esc(S.id) + '…</b></div></div>';
     if (!r) return '<div class="card"><div class="empty"><b>Record not found</b>' +
       '<span>It may have been deleted, or the identifier is wrong.</span></div></div>';
+    if (S.type === 'opportunities') return oppRecordHtml(r);
     var det = detail(r);
     var tabIdx = Math.min(S.tab, Math.max(0, det.subs.length - 1));
     var active = det.subs[tabIdx];
@@ -2402,7 +4079,13 @@
         det.subs.map(function (s, i) {
           return '<button class="tab' + (i === tabIdx ? ' on' : '') + '" ' + act('tab', i) + '>' + esc(s.title) + '</button>';
         }).join('') + '</div>';
-      if (active.rows.length) {
+      if (active.action) {
+        main += '<div style="display:flex;justify-content:flex-end;padding:14px 18px 4px">' +
+          '<button class="btn-2" ' + act(active.action.act) + '>' + esc(active.action.label) + '</button></div>';
+      }
+      if (active.loading) {
+        main += '<div style="padding:34px;text-align:center;font-size:13.5px;color:var(--muted)">Loading…</div>';
+      } else if (active.rows.length) {
         main += '<div class="tbl-wrap"><table class="data" style="min-width:560px"><thead><tr>' +
           active.cols.map(function (c, i) {
             return '<th' + (i === active.cols.length - 1 ? ' style="text-align:right"' : '') + '>' + esc(c) + '</th>';
@@ -2413,7 +4096,7 @@
             }).join('') + '</tr>';
           }).join('') + '</tbody></table></div>';
       } else {
-        main += '<div style="padding:34px;text-align:center;font-size:13.5px;color:var(--muted)">No lines on this subtab.</div>';
+        main += '<div style="padding:34px;text-align:center;font-size:13.5px;color:var(--muted)">' + esc(active.empty || 'No lines on this subtab.') + '</div>';
       }
       main += '</div>';
     }
@@ -2451,6 +4134,16 @@
       }).join('');
     }
 
+    var parts = attachPreviewParts(a);
+    var preview = parts.preview, overlay = parts.overlay;
+    return '<div class="card"><div class="card-h">Attachments' +
+        '<label class="btn-2" style="cursor:pointer;margin:0">Upload' +
+          '<input type="file" class="attach-input" data-arg="' + esc(type + '|' + id) + '" style="display:none"></label>' +
+      '</div>' + body + preview + '</div>' + overlay;
+  }
+
+  /** The opened file's inline preview and its full-screen overlay. */
+  function attachPreviewParts(a) {
     var preview = '', overlay = '';
     if (a.preview) {
       var isImg = /^image\//.test(a.preview.mime);
@@ -2487,11 +4180,7 @@
           '</div>';
       }
     }
-
-    return '<div class="card"><div class="card-h">Attachments' +
-        '<label class="btn-2" style="cursor:pointer;margin:0">Upload' +
-          '<input type="file" class="attach-input" data-arg="' + esc(type + '|' + id) + '" style="display:none"></label>' +
-      '</div>' + body + preview + '</div>' + overlay;
+    return { preview: preview, overlay: overlay };
   }
 
   function approvalsHtml() {
@@ -2633,19 +4322,27 @@
       case 'reports': body = reportsHtml(); break;
       case 'admin': body = adminHtml(); break;
       case 'form': body = formHtmlGeneric(); break;
+      case 'vehicle': body = vehicleFormHtml(); break;
+      case 'vehview': body = vehicleViewHtml(); break;
       default: body = homeHtml();
     }
     var u = user();
     var pendingCount = notifications().length;
     var secondary = '';
+    if (S.screen === 'list' && S.type === 'opportunities') {
+      secondary = '<button class="btn" ' + act('new', 'opportunities') + '>New Opportunity</button>';
+    }
+    if (S.screen === 'vehview' && S.vehView && S.vehView.oppId) {
+      secondary = '<button class="btn-2" ' + act('open', 'opportunities|' + S.vehView.oppId) + '>Open ' + esc(S.vehView.oppId) + '</button>';
+    }
     if (S.screen === 'record') {
       secondary = '<button class="btn-2" ' + act('noop') + '>Edit</button>';
       if (S.type === 'prospects') secondary += '<button class="btn-2" ' + act('printcif') + '>Print CIF</button>';
       if (S.type === 'quotations') secondary += '<button class="btn-2" ' + act('printquote') + '>Print Quotation</button>';
+      if (S.type === 'opportunities' && isMotorOpp(r)) secondary += '<button class="btn" ' + act('newvehicle') + '>Vehicle Insured</button>';
       if (S.type === 'policies') secondary +=
         '<button class="btn-2" ' + act('nav','list|endorsements') + '>New Endorsement</button>' +
         '<button class="btn-2" ' + act('nav','list|claims') + '>Log Claim</button>';
-      secondary += '<button class="btn-2" ' + act('nav','list|' + S.type) + '>Back</button>';
     }
 
     return '<div class="app">' + sideHtml() + '<main>' +
@@ -2657,7 +4354,9 @@
           '<div style="line-height:1.25"><div style="font-size:13.5px;font-weight:600">' + esc(u.name) + '</div>' +
           '<div style="font-size:11.5px;color:var(--muted)">' + esc(u.role) + '</div></div></div>' +
       '</div>' +
+      (S.screen === 'record' && S.type === 'opportunities' && r ? oppHeadHtml(r, ns) :
       '<div class="pagehead"><div style="min-width:0">' +
+        (S.screen !== 'home' ? '<button class="pg-back" ' + act('back') + '>' + ICON.back + 'Back</button>' : '') +
         '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1>' + esc(head.heading) + '</h1>' +
         (head.badge
           ? '<span class="badge" style="background:' + tone(head.badge).bg + ';color:' + tone(head.badge).fg + '">' + esc(head.badge) + '</span>'
@@ -2669,7 +4368,7 @@
             '<div class="next-l">' + esc(ns.label) + '</div><div class="next-d">' + esc(ns.desc) + '</div></div>' +
             '<button class="btn" ' + act('advance') + '>' + esc(ns.label) + '</button></div>'
         : '') +
-      (S.screen === 'record' ? stepperHtml() : '') +
+      (S.screen === 'record' ? stepperHtml() : '')) +
       '<div class="content">' + body + '</div>' +
       '<div class="foot"><span>' + esc(CONFIG.orgName) + ' — SIB Operations · Oracle NetSuite SuiteApp</span>' +
         '<span>itelligence Business Solutions</span></div>' +
@@ -2681,8 +4380,16 @@
     var html = S.authed ? appHtml() : loginHtml();
     if (S.toast) html += '<div class="toast">' + esc(S.toast) + '</div>';
     html += '<div class="mode">' + (LIVE ? 'LIVE DATA' : (BOOT ? 'SUITELET · SAMPLE DATA' : 'STANDALONE DEMO · SNAPSHOT ' + LIVE_SNAPSHOT_DATE.toUpperCase())) + '</div>';
+    var ae = document.activeElement;
+    var keep = ae && ae.getAttribute && ae.getAttribute('data-bind') && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && ae.type !== 'date'
+      ? { bind: ae.getAttribute('data-bind'), pos: (function () { try { return ae.selectionStart; } catch (e) { return null; } })() } : null;
     root.innerHTML = html;
     redwoodCase(root);
+    if (S.authed) saveLocation();
+    if (keep) {
+      var back = root.querySelector('[data-bind="' + keep.bind + '"]');
+      if (back) { back.focus(); if (keep.pos !== null && back.setSelectionRange) { try { back.setSelectionRange(keep.pos, keep.pos); } catch (e) {} } }
+    }
   }
 
 
@@ -2717,12 +4424,61 @@
      Events — delegated, so re-rendering never loses handlers
      ============================================================ */
   document.addEventListener('click', function (ev) {
+    if (S.oppFilterOpen && !ev.target.closest('.of-wrap')) { S.oppFilterOpen = null; render(); }
     var el = ev.target.closest('[data-act]');
     if (!el) return;
     var a = el.getAttribute('data-act');
     var arg = el.getAttribute('data-arg');
     if (el.tagName === 'A') ev.preventDefault();
 
+    if (a === 'back') { goBack(); return; }
+    if (a === 'entpick') {
+      var ep = S.entityPick, eh = ep.hits.filter(function (x) { return String(x.id) === String(arg); })[0];
+      if (eh) {
+        ep.chosen = eh; ep.q = eh.name; ep.open = false;
+        // NetSuite takes the sales rep and currency from the customer.
+        if (eh.rep) S.formVals[fKey('Sales Rep')] = eh.rep;
+        if (eh.currency) S.formVals[fKey('Currency')] = eh.currency;
+        formLog('Lead/Prospect set to ' + eh.name);
+        render();
+      }
+      return;
+    }
+    if (a === 'imopen') { openItemModal(arg); return; }
+    if (a === 'imclose') { S.itemModal = null; render(); return; }
+    if (a === 'impick') {
+      var pi = itemById(arg), m1 = S.itemModal;
+      if (pi && m1) {
+        m1.item = pi; m1.q = pi.name; m1.dd = false; m1.desc = pi.description || pi.name;
+        if (!itemIsPct(pi) && pi.price !== '' && pi.price !== null) m1.amount = (numOf(m1.qty || 1) * numOf(pi.price)).toFixed(2);
+        render();
+      }
+      return;
+    }
+    if (a === 'imadd') { addItemFromModal(arg === 'new'); return; }
+    if (a === 'imtoggle') {
+      var ti = itemById(arg), mm = S.itemModal;
+      if (ti && mm) {
+        var at = -1; mm.sel.forEach(function (x, k) { if (x.item.id === ti.id) at = k; });
+        if (at === -1) mm.sel.push({ item: ti, qty: '1' }); else mm.sel.splice(at, 1);
+        render();
+      }
+      return;
+    }
+    if (a === 'imunsel') { if (S.itemModal) { S.itemModal.sel.splice(Number(arg), 1); render(); } return; }
+    if (a === 'imaddall') {
+      var ma = S.itemModal;
+      if (ma && ma.sel.length) {
+        ma.sel.forEach(function (x) { S.oppLines.push(lineFromItem(x.item, x.qty)); });
+        formLog(ma.sel.length + ' item' + (ma.sel.length === 1 ? '' : 's') + ' added');
+        say(ma.sel.length + ' item' + (ma.sel.length === 1 ? '' : 's') + ' added');
+        S.itemModal = null; render();
+      }
+      return;
+    }
+    if (a === 'olrm') { var gone = S.oppLines.splice(Number(arg), 1)[0]; if (gone) formLog('Item removed: ' + gone.item); render(); return; }
+    if (a === 'olproj') { S.formVals[fKey('Projected Total')] = linesTotal().toFixed(2); formLog('Projected total set from line items'); render(); return; }
+    if (a === 'ffrm') { var gf = S.formFiles.splice(Number(arg), 1)[0]; if (gf) formLog('File removed: ' + gf.name); render(); return; }
     if (a === 'nav') {
       var parts = String(arg).split('|');
       if (parts[0] === 'list') go('list', parts[1]);
@@ -2768,6 +4524,24 @@
     if (a === 'new') { openForm(arg); return; }
     if (a === 'variant') { S.formVariant = arg; render(); return; }
     if (a === 'save') { saveForm(); return; }
+    if (a === 'newvehicle') { openVehicleForm(); return; }
+    if (a === 'oppedit') { startOppEdit(); return; }
+    if (a === 'oppline') { S.oppFilter.line = arg === 'all' ? '' : arg; oppFilterChanged(); return; }
+    if (a === 'oppfclear') { S.oppFilterOpen = null; S.oppFilter = Object.assign({}, OPP_FILTER_EMPTY); oppFilterChanged(); return; }
+    if (a === 'oppfopen') { S.oppFilterOpen = S.oppFilterOpen === arg ? null : arg; render(); return; }
+    if (a === 'oppfset') { var fs = String(arg).split('|'); S.oppFilter[fs[0]] = fs.slice(1).join('|'); S.oppFilterOpen = null; oppFilterChanged(); return; }
+    if (a === 'oppfx') {
+      S.oppFilterOpen = null;
+      if (arg === 'close') { S.oppFilter.from = ''; S.oppFilter.to = ''; } else S.oppFilter[arg] = '';
+      oppFilterChanged(); return;
+    }
+    if (a === 'gofiles') { var fc = document.getElementById('opp-files'); if (fc) fc.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (a === 'oppsave') { saveOppEdit(); return; }
+    if (a === 'oppcancel') { S.oppEdit = null; render(); return; }
+    if (a === 'newspec') { openSpecFromOpp(); return; }
+    if (a === 'vehopen') { openVehicleView(arg); return; }
+    if (a === 'vehsave') { saveVehicle(); return; }
+    if (a === 'vehcancel') { var vo = S.veh ? S.veh.oppId : S.id; S.veh = null; go('record', 'opportunities', vo); return; }
     if (a === 'lineinfo') { say('Line entry arrives with the data Suitelet'); return; }
     if (a === 'formaction') { say(arg + ' — not wired in this build'); return; }
     if (a === 'printcif') {
@@ -2785,8 +4559,91 @@
     if (!el) return;
     var path = el.getAttribute('data-bind');
     var v = el.type === 'checkbox' ? el.checked : el.value;
-    if (path.indexOf('formVals.') === 0) S.formVals[path.slice(9)] = v;
-    else S[path] = v;
+    if (path === 'ent.q') {
+      if (ev.type !== 'input') return;
+      var ep2 = S.entityPick;
+      ep2.q = v; ep2.open = true;
+      if (ep2.chosen && v !== ep2.chosen.name) ep2.chosen = null;
+      clearTimeout(S.entTimer);
+      S.entTimer = setTimeout(searchEntitiesNow, LIVE ? 300 : 60);
+      render();
+      return;
+    }
+    if (path.indexOf('im.') === 0) {
+      var im = S.itemModal;
+      if (!im) return;
+      var ik = path.slice(3);
+      im[ik] = v;
+      if (ik === 'q') {
+        if (ev.type !== 'input') return;
+        if (im.mode === 'one') { im.dd = true; if (im.item && v !== im.item.name) im.item = null; }
+        render();
+      } else if (ik === 'qty' && ev.type === 'change' && im.item && !itemIsPct(im.item) && im.item.price !== '' && im.item.price !== null) {
+        im.amount = (numOf(v) * numOf(im.item.price)).toFixed(2); render();
+      }
+      return;
+    }
+    if (path.indexOf('ims.') === 0) { if (S.itemModal && S.itemModal.sel[Number(path.slice(4))]) S.itemModal.sel[Number(path.slice(4))].qty = v; return; }
+    if (path.indexOf('ol.') === 0) {
+      var op = path.split('.'), ln = (S.oppLines || [])[Number(op[1])];
+      if (!ln) return;
+      ln[op[2]] = v;
+      if (ev.type === 'change') {
+        if ((op[2] === 'qty' || op[2] === 'rate') && ln.rate !== '') ln.amount = (numOf(ln.qty) * numOf(ln.rate)).toFixed(2);
+        render();
+      }
+      return;
+    }
+    if (path === 'formVariant') {
+      if (ev.type === 'change' && v !== S.formVariant) { S.formVariant = v; applyOppDefaults(); formLog('Type changed to ' + v); render(); }
+      return;
+    }
+    if (path === 'oppf.q') {
+      // Search as you type; wait for a pause before asking NetSuite.
+      if (ev.type !== 'input') return;
+      S.oppFilter.q = v;
+      clearTimeout(S.oppSearchTimer);
+      S.oppSearchTimer = setTimeout(oppFilterChanged, LIVE ? 400 : 120);
+      return;
+    }
+    if (path.indexOf('oppf.') === 0) {
+      if (ev.type !== 'change') return;
+      S.oppFilter[path.slice(5)] = v;
+      S.oppFilterOpen = 'close';
+      oppFilterChanged();
+      return;
+    }
+    if (path.indexOf('oppe.') === 0) {
+      if (!S.oppEdit) return;
+      var ok = path.slice(5);
+      S.oppEdit.values[ok] = v;
+      // A new status brings its default probability, as in NetSuite.
+      if (ok === 'status' && ev.type === 'change') {
+        var so = (S.oppEdit.lists.status || []).filter(function (o) { return String(o.id) === String(v); })[0];
+        if (so && so.probability !== undefined && so.probability !== '') { S.oppEdit.values.probability = String(so.probability); render(); }
+      }
+      return;
+    }
+    if (path.indexOf('veh.') === 0) {
+      if (!S.veh) return;
+      var vk = path.slice(4);
+      S.veh.values[vk] = v;
+      if (ev.type === 'change' && ['vclass', 'make', 'model', 'variant'].indexOf(vk) !== -1) onVehChange(vk);
+      return;
+    }
+    if (path.indexOf('formVals.') === 0) {
+      S.formVals[path.slice(9)] = v;
+      if (ev.type === 'change' && S.screen === 'form' && S.type === 'opportunities') {
+        if (/\|Policy Class$/.test(path) && !S.formVals[fKey('Class')]) { S.formVals[fKey('Class')] = v; render(); }
+        else if (/\|Status$/.test(path)) {
+          var so = ((oppCreateOpts() || {}).status || []).filter(function (x) { return String(x.id) === String(v); })[0];
+          if (so && so.probability !== undefined && so.probability !== '') S.formVals[fKey('Probability')] = so.probability + '%';
+          render();
+        } else if (/\|(Projected Total|Probability)$/.test(path) || S.formMissing) render();
+      }
+      return;
+    }
+    S[path] = v;
     if (path === 'loginEmail' || path === 'loginPw' || path === 'loginOtp') S.loginError = null;
     // Repaint only for controls whose value changes what is shown.
     if (path === 'query' || path === 'stageFilter' || path === 'loginRole') {
@@ -2805,12 +4662,56 @@
     var el = ev.target.closest('.attach-input');
     if (!el || !el.files || !el.files[0]) return;
     var parts = el.getAttribute('data-arg').split('|');
-    uploadAttachment(parts[0], parts[1], el.files[0]);
+    for (var fi = 0; fi < el.files.length; fi++) uploadAttachment(parts[0], parts[1], el.files[fi]);
     el.value = '';
+  });
+
+  // Draft attachments on the new opportunity form.
+  document.addEventListener('change', function (ev) {
+    var el = ev.target.closest && ev.target.closest('.form-file-input');
+    if (!el || !el.files || !el.files.length) return;
+    addFormFiles(el.files);
+    el.value = '';
+  });
+  document.addEventListener('dragover', function (ev) {
+    var z = ev.target.closest && ev.target.closest('[data-formdrop]');
+    if (z) { ev.preventDefault(); z.classList.add('over'); }
+  });
+  document.addEventListener('dragleave', function (ev) {
+    var z = ev.target.closest && ev.target.closest('[data-formdrop]');
+    if (z) z.classList.remove('over');
+  });
+  document.addEventListener('drop', function (ev) {
+    var z = ev.target.closest && ev.target.closest('[data-formdrop]');
+    if (!z) return;
+    ev.preventDefault();
+    if (ev.dataTransfer && ev.dataTransfer.files) addFormFiles(ev.dataTransfer.files);
+  });
+
+  // Drag files onto the opportunity's "Drop files here" tile.
+  document.addEventListener('dragover', function (ev) {
+    var z = ev.target.closest && ev.target.closest('[data-drop]');
+    if (!z) return;
+    ev.preventDefault();
+    z.classList.add('over');
+  });
+  document.addEventListener('dragleave', function (ev) {
+    var z = ev.target.closest && ev.target.closest('[data-drop]');
+    if (z) z.classList.remove('over');
+  });
+  document.addEventListener('drop', function (ev) {
+    var z = ev.target.closest && ev.target.closest('[data-drop]');
+    if (!z) return;
+    ev.preventDefault();
+    z.classList.remove('over');
+    var parts = z.getAttribute('data-drop').split('|');
+    var fl = ev.dataTransfer && ev.dataTransfer.files;
+    for (var i = 0; fl && i < fl.length; i++) uploadAttachment(parts[0], parts[1], fl[i]);
   });
 
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Enter' && !S.authed) signIn();
+    if (ev.key === 'Escape' && S.itemModal) { S.itemModal = null; render(); return; }
     if (ev.key === 'Escape' && S.attachments.maximized) { S.attachments.maximized = false; render(); }
   });
 
@@ -2819,14 +4720,91 @@
   // closest() - the panel sits inside the backdrop, so a delegated
   // [data-act] match would also fire this for clicks on its own content.
   document.addEventListener('click', function (ev) {
+    if (ev.target.classList && ev.target.classList.contains('im-back')) { S.itemModal = null; render(); return; }
     if (ev.target.classList && ev.target.classList.contains('attach-backdrop')) {
       S.attachments.maximized = false; render();
     }
   });
 
+
+  /* ============================================================
+     Remember where the user is, so a page reload (F5) reopens the same
+     screen instead of the dashboard. Kept in the address after '#', e.g.
+     #record/opportunities/OPP%2FSIB%2F4771 - the Suitelet's own ?script=&deploy=
+     part of the URL is left untouched.
+     ============================================================ */
+  function locationHash() {
+    var parts;
+    switch (S.screen) {
+      case 'record': parts = ['record', S.type, S.id]; break;
+      case 'list': parts = ['list', S.type]; break;
+      // A half-filled form can't come back after a reload: reopen what it was started from.
+      case 'form': parts = S.formFrom ? ['record', 'opportunities', S.formFrom] : ['list', S.type]; break;
+      case 'vehicle': parts = S.veh ? ['record', 'opportunities', S.veh.oppId] : ['home']; break;
+      case 'vehview': parts = S.vehView ? ['vehicle', S.vehView.id, S.vehView.oppId || ''] : ['home']; break;
+      default: parts = [S.screen];
+    }
+    return '#' + parts.map(function (x) { return encodeURIComponent(x || ''); }).join('/');
+  }
+
+  // Each new page gets its own browser-history entry, so the portal's Back
+  // link and the browser's back button both step through pages visited.
+  // NAV_DEPTH counts entries added in this tab; 0 means Back has nowhere to
+  // go in history and falls back to the page's parent.
+  var NAV_DEPTH = 0, NAV_POPPING = false;
+  function saveLocation() {
+    var h = locationHash();
+    if (location.hash === h) return;
+    try {
+      if (NAV_POPPING || !location.hash) history.replaceState({ d: NAV_DEPTH }, '', h);
+      else { NAV_DEPTH++; history.pushState({ d: NAV_DEPTH }, '', h); }
+    } catch (e) { /* sandboxed frame: skip */ }
+  }
+
+  function goParent() {
+    if (S.screen === 'form' && S.formFrom) go('record', 'opportunities', S.formFrom);
+    else if (S.screen === 'form') { go('list', S.type); refresh(S.type); }
+    else if (S.screen === 'vehicle' && S.veh) go('record', 'opportunities', S.veh.oppId);
+    else if (S.screen === 'vehview' && S.vehView && S.vehView.oppId) go('record', 'opportunities', S.vehView.oppId);
+    else if (S.screen === 'record') { var t = S.type; go('list', t); refresh(t); }
+    else go('home');
+  }
+
+  function goBack() {
+    // A form shares its address with the page it was opened from, so
+    // stepping back in history would skip that page: return to it directly.
+    if (S.screen === 'form' || S.screen === 'vehicle' || NAV_DEPTH < 1) { goParent(); render(); return; }
+    history.back();
+  }
+
+  window.addEventListener('popstate', function (ev) {
+    if (!S.authed) return;
+    NAV_DEPTH = (ev.state && ev.state.d) || 0;
+    NAV_POPPING = true;
+    try {
+      var before = S.screen + '|' + S.type;
+      restoreLocation();
+      if (!location.hash || location.hash === '#home') go('home');
+      if (S.screen === 'list' && before !== 'list|' + S.type) refresh(S.type);
+      render();
+    } finally { NAV_POPPING = false; }
+  });
+
+  function restoreLocation() {
+    var raw = (location.hash || '').replace(/^#/, '');
+    if (!raw) return;
+    var p = raw.split('/').map(function (x) { try { return decodeURIComponent(x); } catch (e) { return ''; } });
+    var known = function (t) { return !!TITLES[t]; };
+    if (p[0] === 'record' && known(p[1]) && p[2]) { go('record', p[1], p[2]); return; }
+    if (p[0] === 'list' && known(p[1])) { go('list', p[1]); return; }
+    if (p[0] === 'vehicle' && p[1]) { S.type = 'opportunities'; S.id = p[2] || null; openVehicleView(p[1]); if (p[2]) S.vehView.oppId = p[2]; return; }
+    if (['home', 'approvals', 'audit', 'notifications', 'reports', 'admin'].indexOf(p[0]) !== -1) { go(p[0]); }
+  }
+
   /* ============================================================
      Boot
      ============================================================ */
+  if (S.authed) restoreLocation();
   render();
   if (LIVE) { PIPE.forEach(function (p) { refresh(p.key); }); }
 })();

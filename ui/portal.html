@@ -2151,11 +2151,7 @@
       // (filtered() calls .filter() on it) until the next full reload.
       if (S.listLoading === type) S.listLoading = null;
       if (!res || !Array.isArray(res.data)) { if (S.screen === 'list' && S.type === type) render(); return; }
-      var fNow = JSON.stringify(flt(type));
-      var isDefault = fNow === JSON.stringify(defaultFilters()), isNoDates = fNow === JSON.stringify(noDateFilters());
-      if (!res.data.length && page === 1 && (isDefault || isNoDates)) {
-        // Nothing in the last 30 days: look further back before giving up on NetSuite.
-        if (isDefault) { S.filters[type] = noDateFilters(); refresh(type, 1); return; }
+      if (!res.data.length && page === 1 && JSON.stringify(flt(type)) === JSON.stringify(defaultFilters())) {
         // NetSuite has no records of this kind yet: keep the sample rows for testing.
         SAMPLE_TYPES[type] = true;
         S.data[type] = hydrate()[type] || [];
@@ -3451,13 +3447,12 @@
   function defaultFilters() {
     var f = {};
     FILTER_KEYS.forEach(function (k) { f[k] = ''; });
-    // Live lists open on the last 30 days. The demo's sample rows are older
-    // than that, so the demo opens unfiltered.
-    if (LIVE) { var d = new Date(); f.to = isoDay(d); d.setDate(d.getDate() - 30); f.from = isoDay(d); }
+    // Lists open unfiltered, newest first and a page at a time; a date range
+    // is the user's choice (a default range left lists empty whenever
+    // nothing was entered recently).
     return f;
   }
 
-  function noDateFilters() { var f = defaultFilters(); f.from = ''; f.to = ''; return f; }
   function flt(type) { return S.filters[type] || (S.filters[type] = defaultFilters()); }
 
   function filterActive(type) {
@@ -3553,9 +3548,12 @@
     };
     var searchBox = '<label class="of-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
       '<input type="text" placeholder="Search ' + esc(String(TITLES[type] || '').toLowerCase()) + '…" aria-label="Search ' + esc(TITLES[type]) + '" value="' + esc(f.q || '') + '" data-bind="flt.q"></label>';
+    // Opportunities: no Date or Line pill - neither the created date nor
+    // Motor/Non-Motor is a column there (Policy class covers the line).
+    var opp = type === 'opportunities';
     return '<div class="of-bar">' + searchBox +
-      rangePill('date', 'Date', 'from', 'to') +
-      pill('line', 'Line', o.line) + pill('status', 'Status', o.status) + pill('rep', 'Sales rep', o.rep) +
+      (opp ? '' : rangePill('date', 'Date', 'from', 'to')) +
+      (opp ? '' : pill('line', 'Line', o.line)) + pill('status', 'Status', o.status) + pill('rep', 'Sales rep', o.rep) +
       pill('insurer', 'Insurer', o.insurer) + pill('policyClass', 'Policy class', o.policyClass) + pill('dept', 'Department', o.dept) +
       (o.hasClose ? rangePill('close', 'Exp. close', 'closeFrom', 'closeTo') : '') +
       (filterActive(type) ? '<button class="of-clear" ' + act('fltclear') + '>Clear all</button>' : '') +

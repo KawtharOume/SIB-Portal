@@ -904,6 +904,10 @@
   // testing outside the Suitelet.
   if (BOOT && BOOT.dataUrl) CONFIG.dataUrl = BOOT.dataUrl;
   var LIVE = !!(CONFIG.dataUrl && BOOT);
+  // A list NetSuite has no records for yet keeps the sample rows, for testing.
+  // SAMPLE_TYPES[type] is true while that list is showing sample rows.
+  var SAMPLE_TYPES = {};
+  function liveT(type) { return LIVE && !SAMPLE_TYPES[type]; }
   // Server-side paginated types (see lib/portal_data.js's RESOURCES) - every
   // other list still loads in one shot (small snapshot data, or a single
   // page's worth of real rows with no next page to reach).
@@ -1980,16 +1984,16 @@
     S.navPush = true;  // A10: each screen is its own browser history entry
     if (S.modal) closeModal();
     if (screen === 'record') fetchRecordIfMissing(type, id);
-    if (screen === 'record' && LIVE) loadRecord(type, id);
+    if (screen === 'record' && liveT(type)) loadRecord(type, id);
     if (screen === 'approvals') loadApprovals();
     if (screen === 'audit' && LIVE) loadAudit(1);
     if (screen === 'admin') loadRoles();
     window.scrollTo(0, 0);
     if (screen === 'record' && type === 'opportunities' && S.vehicles[id] === undefined) loadVehicles(id);
-    if (screen === 'record' && LIVE && ATTACH_TYPES.indexOf(type) !== -1) {
+    if (screen === 'record' && liveT(type) && ATTACH_TYPES.indexOf(type) !== -1) {
       loadAttachments(type, id);
       if (type === 'leads') loadLeadRelated(id);
-    } else if (!LIVE && screen === 'record' && type === 'opportunities') {
+    } else if (!liveT(type) && screen === 'record' && type === 'opportunities') {
       var dk = attachmentsKey(type, id);
       S.attachments = { key: dk, loading: false, list: S.demoFiles[dk] || (S.demoFiles[dk] = []), error: null, preview: null, maximized: false };
     } else {
@@ -2147,6 +2151,19 @@
       // (filtered() calls .filter() on it) until the next full reload.
       if (S.listLoading === type) S.listLoading = null;
       if (!res || !Array.isArray(res.data)) { if (S.screen === 'list' && S.type === type) render(); return; }
+      var fNow = JSON.stringify(flt(type));
+      var isDefault = fNow === JSON.stringify(defaultFilters()), isNoDates = fNow === JSON.stringify(noDateFilters());
+      if (!res.data.length && page === 1 && (isDefault || isNoDates)) {
+        // Nothing in the last 30 days: look further back before giving up on NetSuite.
+        if (isDefault) { S.filters[type] = noDateFilters(); refresh(type, 1); return; }
+        // NetSuite has no records of this kind yet: keep the sample rows for testing.
+        SAMPLE_TYPES[type] = true;
+        S.data[type] = hydrate()[type] || [];
+        delete S.listPage[type];
+        render();
+        return;
+      }
+      SAMPLE_TYPES[type] = false;
       S.data[type] = res.data;
       if (paged) S.listPage[type] = { page: page, hasMore: !!res.hasMore };
       // A record opened straight from the address (after a reload) may not be on this page.
@@ -2202,7 +2219,7 @@
   function filtered(type) {
     var rows = S.data[type] || [];
     // Live rows already come back searched and filtered by NetSuite.
-    return LIVE ? rows : filterRowsDemo(type, rows);
+    return liveT(type) ? rows : filterRowsDemo(type, rows);
   }
 
   /* ============================================================
@@ -2798,10 +2815,10 @@
         '<button class="opp-btn opp-btn-dark" ' + act('oppsave') + (S.oppEdit.saving || S.oppEdit.loading ? ' disabled' : '') + '>' +
         (S.oppEdit.saving ? 'Saving…' : 'Save') + '</button>';
     } else {
-      actions = (!LIVE || can('edit', 'opportunities') ? '<button class="opp-btn" ' + act('oppedit') + '>' + ICON.edit + 'Edit</button>' : '');
+      actions = (!liveT('opportunities') || can('edit', 'opportunities') ? '<button class="opp-btn" ' + act('oppedit') + '>' + ICON.edit + 'Edit</button>' : '');
       if (isMotorOpp(r)) actions += '<button class="opp-btn" ' + act('newvehicle') + '>' + ICON.car + 'Vehicle Insured</button>';
-      if (LIVE) actions += liveRecordButtons(r, true);
-      if (ns) actions += '<button class="opp-btn opp-btn-dark" ' + act(LIVE ? 'advance' : 'newspec') + (S.busy ? ' disabled' : '') + '>' + ICON.send + esc(ns.label) + '</button>';
+      if (liveT('opportunities')) actions += liveRecordButtons(r, true);
+      if (ns) actions += '<button class="opp-btn opp-btn-dark" ' + act(liveT('opportunities') ? 'advance' : 'newspec') + (S.busy ? ' disabled' : '') + '>' + ICON.send + esc(ns.label) + '</button>';
     }
 
     return '<div class="opp-head">' +
@@ -2865,7 +2882,7 @@
 
   function oppRecordHtml(r) {
     var det = detail(r);
-    if (LIVE) {
+    if (liveT('opportunities')) {
       // Live: keep the Vehicles insured tab, then NetSuite's related records, activity and history.
       var rdO = recDetFor('opportunities', r.id);
       if (rdO && rdO.data) det.subs = det.subs.filter(function (x) { return x.action; }).concat(liveSubs(rdO.data), liveExtraSubs(rdO.data));
@@ -3111,7 +3128,7 @@
 
   /** Open a record that isn't on the loaded list page (a link from another record). */
   function fetchRecordIfMissing(type, id) {
-    if (!LIVE || LIVE_PAGED_TYPES.indexOf(type) === -1) return;
+    if (!liveT(type) || LIVE_PAGED_TYPES.indexOf(type) === -1) return;
     var list = S.data[type] || [];
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return;
     S.fetching = type + '|' + id;
@@ -3440,6 +3457,7 @@
     return f;
   }
 
+  function noDateFilters() { var f = defaultFilters(); f.from = ''; f.to = ''; return f; }
   function flt(type) { return S.filters[type] || (S.filters[type] = defaultFilters()); }
 
   function filterActive(type) {
@@ -3449,7 +3467,7 @@
 
   /** Options for the filter pills: from NetSuite when live (op filterOptions), else from the sample rows. */
   function filterOptionsFor(type) {
-    if (LIVE) {
+    if (liveT(type)) {
       var o = S.filterOpts[type];
       if (!o) {
         S.filterOpts[type] = { loading: true };
@@ -3545,7 +3563,7 @@
   }
 
   function filterChanged(type) {
-    if (LIVE) refresh(type, 1); else render();
+    if (liveT(type)) refresh(type, 1); else render();
   }
 
   /* ============================================================
@@ -4880,12 +4898,14 @@
         esc(user().role) + ') does not include ' + esc(TITLES[type]) + '. An administrator can tick it on your SIB Portal Role in NetSuite.</span></div></div>';
     }
     var unwired = UNWIRED_TYPES[type];
-    var paged = LIVE && LIVE_PAGED_TYPES.indexOf(type) !== -1;
+    var paged = liveT(type) && LIVE_PAGED_TYPES.indexOf(type) !== -1;
     var f = flt(type);
     var emptyMsg = LIVE && (f.from || f.to)
       ? 'Nothing in this date range. Widen or clear the Date filter to see older records.'
       : 'No records match the current search or filters.';
-    return (unwired
+    return (SAMPLE_TYPES[type] && LIVE
+      ? '<div class="note">No ' + esc(TITLES[type]) + ' in NetSuite yet, so these are sample records for testing. They are not saved in NetSuite.</div>'
+      : '') + (unwired
       ? '<div class="note">Sample data — ' + esc(unwired) + ' is not wired to live NetSuite in the standalone demo.</div>'
       : '') +
       '<div class="card">' + filterBarHtml(type) +
@@ -4914,7 +4934,7 @@
     if (!r) return '<div class="card"><div class="empty"><b>Record not found</b>' +
       '<span>It may have been deleted, or the identifier is wrong.</span></div></div>';
     if (S.type === 'opportunities') return oppRecordHtml(r);
-    var det = LIVE ? liveDetail(S.type, r) : detail(r);
+    var det = liveT(S.type) ? liveDetail(S.type, r) : detail(r);
     var tabIdx = Math.min(S.tab, Math.max(0, det.subs.length - 1));
     var active = det.subs[tabIdx];
 
@@ -4965,7 +4985,7 @@
           }).join('') + '</div>'
       : '';
 
-    var attach = (LIVE && ATTACH_TYPES.indexOf(S.type) !== -1) ? attachmentsHtml(S.type, r.id) : '';
+    var attach = (liveT(S.type) && ATTACH_TYPES.indexOf(S.type) !== -1) ? attachmentsHtml(S.type, r.id) : '';
 
     return '<div class="rec"><div class="rec-main">' + main + '</div>' +
       '<div style="flex:0 0 320px;display:flex;flex-direction:column;gap:16px;min-width:280px">' + sum + attach + '</div>' +
@@ -5275,7 +5295,7 @@
     } else if (S.screen === 'form') {
       secondary = '<button class="btn-link" ' + (S.formFrom ? act('open', 'opportunities|' + S.formFrom) : act('nav', 'list|' + S.type)) + '>Cancel</button>' +
         '<button class="btn" ' + act('save') + (S.formSaving ? ' disabled' : '') + '>' + (S.formSaving ? 'Saving…' : 'Save') + '</button>';
-    } else if (S.screen === 'record' && LIVE) {
+    } else if (S.screen === 'record' && liveT(S.type)) {
       secondary = (S.type === 'leads' && can('edit', 'leads') ? '<button class="btn-2" ' + act('editlead') + '>Edit</button>' : '') +
         liveRecordButtons(r, false);
     } else if (S.screen === 'record') {

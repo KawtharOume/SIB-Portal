@@ -1,18 +1,41 @@
 /**
  * SIB Operations Portal - live data Suitelet.
- * Backs portal.html's CONFIG.dataUrl - list/file ops, called from the
- * browser via post()/postFull() once the index Suitelet's bootstrap
- * supplies this Suitelet's URL as bootstrap.dataUrl.
+ * Backs portal.html's CONFIG.dataUrl - every list, record, action, file,
+ * print, email and history request from the browser comes through here
+ * (post()/postFull() in portal.html), once the index Suitelet's bootstrap
+ * has supplied this Suitelet's URL as bootstrap.dataUrl.
+ *
+ * Rules for every op:
+ *  - identity comes from the sibauth cookie / NetSuite session, never the browser;
+ *  - the user's SIB Portal Role is read on every request (portal_perms) and
+ *    checked before anything is read or changed;
+ *  - records are looked up by the number the portal shows, within the
+ *    user's scope (own / team / all), never by an internal id from the browser;
+ *  - every change is written to the portal audit log, success or failure.
+ *
+ * Deployment parameters (optional - see docs/portal-changes-A1-A10.md):
+ *  custscript_itbs_portal_po_workflow   SIB placing-order approval workflow (internal id or script id)
+ *  custscript_itbs_portal_po_wf_approve its Approve button action id
+ *  custscript_itbs_portal_po_wf_reject  its Reject button action id
  *
  * @NApiVersion 2.1
  * @NScriptType Suitelet
  * @NModuleScope SameAccount
  */
 define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_files',
-        '../lib/portal_leads', '../lib/portal_audit'],
-(log, identity, portalData, portalFiles, portalLeads, audit) => {
+  '../lib/portal_leads', '../lib/portal_vehicle', '../lib/portal_opportunity', '../lib/portal_audit',
+  '../lib/portal_perms', '../lib/portal_records', '../lib/portal_actions', '../lib/portal_validation',
+  '../lib/portal_history', '../lib/portal_docs'],
+(log, identity, portalData, portalFiles, portalLeads, portalVehicle, portalOpp, audit,
+  perms, portalRecords, portalActions, valid, history, docs) => {
 
-  const RESOURCES_HERE = ['leads', 'prospects', 'opportunities', 'quotations'];
+  const TYPES = perms.TYPES;
+  const MODULE = {
+    leads: 'Pipeline', prospects: 'Pipeline', opportunities: 'Pipeline', specs: 'Pipeline', quotations: 'Pipeline',
+    cra: 'Compliance', placing: 'Placement', bills: 'Placement', policies: 'Placement',
+    invoices: 'Finance', payments: 'Finance', endorsements: 'Servicing', claims: 'Servicing'
+  };
+  const isTranType = r => ['leads', 'prospects', 'cra', 'endorsements', 'claims'].indexOf(r) === -1;
 
   function writeJson(response, obj) {
     response.addHeader({ name: 'Content-Type', value: 'application/json' });
@@ -20,157 +43,322 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
     response.addHeader({ name: 'Pragma', value: 'no-cache' });
     response.write(JSON.stringify(obj));
   }
+  const ok = (res, data, extra) => writeJson(res, Object.assign({ status: 'ok', data: data }, extra || {}));
+  const fail = (res, message, extra) => writeJson(res, Object.assign({ status: 'error', message: message }, extra || {}));
+  const who = u => (u ? { id: u.id, name: u.name } : null);
 
-  function handleList(response, body) {
+  /** A record the user may see, by the number the portal shows - or an error. */
+  function findRow(resource, id, p) {
+    if (TYPES.indexOf(resource) === -1) throw new Error('Unknown record type.');
+    perms.require(p, 'view', resource, 'open ' + resource);
+    const row = portalData.getResource(resource, id, p);
+    if (!row) throw new Error(id + ' was not found, or is outside the records your role can see.');
+    return row;
+  }
+
+  /* ---------------- Lists, filters, one record ---------------- */
+
+  function handleList(res, body, p) {
     const resource = body.resource;
-    if (RESOURCES_HERE.indexOf(resource) === -1) {
-      // Not one of the 4 wired up yet - portal.html's UNWIRED_TYPES note
-      // covers everything else; this is a quiet no-op, not an error, since
-      // refresh() may eventually be called for any stage.
-      writeJson(response, { status: 'ok', data: null });
-      return;
-    }
+    if (TYPES.indexOf(resource) === -1) { ok(res, null); return; }
+    if (!perms.can(p, 'view', resource)) { fail(res, 'Your portal role does not include ' + resource + '.', { denied: true }); return; }
     try {
-      const result = portalData.listResource(resource, body.page, body.pageSize);
-      writeJson(response, { status: 'ok', data: result.rows, hasMore: result.hasMore, page: Number(body.page) || 1 });
+      const result = portalData.listResource(resource, body.page, body.pageSize, body.filters, p);
+      ok(res, result.rows, { hasMore: result.hasMore, page: Number(body.page) || 1 });
     } catch (err) {
       log.error({ title: 'itbs_sl_portal_data list failed: ' + resource, details: err });
-      writeJson(response, { status: 'error', message: 'Could not load ' + resource + ' from NetSuite.' });
+      fail(res, 'Could not load ' + resource + ' from NetSuite.');
     }
   }
 
-  function handleListFiles(response, body) {
-    if (!body.resource || !body.id) {
-      writeJson(response, { status: 'error', message: 'Missing resource or record id.' });
-      return;
-    }
+  function handleFilterOptions(res, body, p) {
+    if (!perms.can(p, 'view', body.resource)) { ok(res, null); return; }
+    try { ok(res, portalData.filterOptions(body.resource)); }
+    catch (err) { log.error({ title: 'filterOptions failed', details: err }); fail(res, 'Could not load the filter lists.'); }
+  }
+
+  /** One list row by its number - for links to records not on the loaded page. */
+  function handleGet(res, body, p) {
+    if (TYPES.indexOf(body.resource) === -1 || !body.id || !perms.can(p, 'view', body.resource)) { ok(res, null); return; }
+    try { ok(res, portalData.getResource(body.resource, body.id, p)); }
+    catch (err) { log.error({ title: 'itbs_sl_portal_data get failed', details: err }); fail(res, 'Could not load ' + body.id + '.'); }
+  }
+
+  /** Full record page: header, lines, related, next step, history, activity (A4/A1/A8/A9). */
+  function handleGetRecord(res, body, p) {
     try {
-      const files = portalFiles.listAttachedFiles(body.resource, body.id);
-      writeJson(response, { status: 'ok', data: files });
+      const row = findRow(body.resource, body.id, p);
+      const det = portalRecords.getRecord(body.resource, row);
+      const steps = portalActions.available(body.resource, row, p);
+      const hist = history.forRecord(det.nsType, row.nsid, row.id, isTranType(body.resource));
+      const activity = docs.listActivity(det.nsType, row.nsid);
+      ok(res, {
+        row, groups: det.groups, summary: det.summary, subs: det.subs, nsUrl: det.nsUrl,
+        next: steps.next, actions: steps.actions, history: hist, activity,
+        canPrint: body.resource !== 'leads' && ['cra', 'endorsements', 'claims'].indexOf(body.resource) === -1,
+        canEdit: perms.can(p, 'edit', body.resource)
+      });
     } catch (err) {
-      log.error({ title: 'itbs_sl_portal_data listFiles failed', details: err });
-      writeJson(response, { status: 'error', message: 'Could not load attachments.' });
+      log.error({ title: 'itbs_sl_portal_data getRecord failed', details: err });
+      fail(res, err.message || 'Could not load ' + body.id + '.');
     }
   }
 
-  function handleGetFile(response, body) {
-    if (!body.resource || !body.id || !body.fileId) {
-      writeJson(response, { status: 'error', message: 'Missing resource, record id or file id.' });
-      return;
-    }
+  /* ---------------- Next-step actions (A1/A6) ---------------- */
+
+  function handleAction(res, body, user, p) {
+    let row = null;
     try {
-      const fileData = portalFiles.getFile(body.resource, body.id, body.fileId);
-      writeJson(response, { status: 'ok', data: fileData });
+      row = findRow(body.resource, body.id, p);
+      const result = portalActions.run(body.resource, row, String(body.action || ''), body.input || {}, p, user);
+      audit.write({ action: body.action, module: MODULE[body.resource], ok: true, message: result.message,
+        recordType: result.nsType, recordId: result.nsId, user: who(user) });
+      ok(res, result);
     } catch (err) {
-      log.error({ title: 'itbs_sl_portal_data getFile failed', details: err });
-      writeJson(response, { status: 'error', message: err.message || 'Could not load file.' });
+      log.error({ title: 'itbs_sl_portal_data action failed: ' + body.action, details: err });
+      audit.write({ action: String(body.action || 'action'), module: MODULE[body.resource] || 'Portal', ok: false,
+        message: (body.id || '') + ': ' + (err.message || err), recordType: row ? portalActions.NS_TYPE[body.resource] : '',
+        recordId: row ? row.nsid : '', user: who(user) });
+      fail(res, err.message || 'That step could not be completed.');
     }
   }
 
-  function handleUploadFile(response, body, user) {
-    if (!body.resource || !body.id || !body.name || !body.dataUri) {
-      writeJson(response, { status: 'error', message: 'Missing file data.' });
-      return;
+  /* ---------------- Print, email, notes/calls/tasks (A9) ---------------- */
+
+  function handlePrint(res, body, user, p) {
+    try {
+      const row = findRow(body.resource, body.id, p);
+      const nsType = portalActions.NS_TYPE[body.resource];
+      const doc = docs.print(nsType, row.nsid, row.id);
+      audit.write({ action: 'print', module: MODULE[body.resource], ok: true, message: row.id + ' printed (' + doc.name + ')',
+        recordType: nsType, recordId: row.nsid, user: who(user) });
+      ok(res, { name: doc.name, mime: doc.mime, base64: doc.base64 });
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data print failed', details: err });
+      fail(res, err.message || 'Could not print ' + body.id + '.');
     }
+  }
+
+  function handleEmail(res, body, user, p) {
+    let row = null;
+    try {
+      row = findRow(body.resource, body.id, p);
+      const nsType = portalActions.NS_TYPE[body.resource];
+      const result = docs.sendEmail(nsType, row.nsid, row.id, body.email || {}, user);
+      audit.write({ action: 'sendEmail', module: MODULE[body.resource], ok: true,
+        message: row.id + ': ' + result.message, recordType: nsType, recordId: row.nsid, user: who(user) });
+      ok(res, result);
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data email failed', details: err });
+      audit.write({ action: 'sendEmail', module: MODULE[body.resource] || 'Portal', ok: false,
+        message: (body.id || '') + ': ' + (err.message || err), user: who(user) });
+      fail(res, err.message || 'The email was not sent.');
+    }
+  }
+
+  function handleActivity(res, body, user, p) {
+    try {
+      const row = findRow(body.resource, body.id, p);
+      const nsType = portalActions.NS_TYPE[body.resource];
+      const rec = portalRecords.getRecord(body.resource, row);
+      const result = docs.addActivity(nsType, row.nsid, body.activity || {}, user, rec.customerId);
+      audit.write({ action: 'add' + ((body.activity && body.activity.kind) || 'Activity'), module: MODULE[body.resource], ok: true,
+        message: row.id + ': ' + result.message, recordType: nsType, recordId: row.nsid, user: who(user) });
+      ok(res, Object.assign(result, { activity: docs.listActivity(nsType, row.nsid) }));
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data activity failed', details: err });
+      fail(res, err.message || 'Could not save it.');
+    }
+  }
+
+  /* ---------------- Audit trail, approvals, roles (A8/A7) ---------------- */
+
+  function handleAuditLog(res, body, p) {
+    try {
+      const r = history.auditLog(body.filters, body.page, body.pageSize, p);
+      ok(res, r.rows, { hasMore: r.hasMore, page: r.page, modules: body.page > 1 ? undefined : history.auditModules() });
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data auditLog failed', details: err });
+      fail(res, 'Could not load the audit trail.');
+    }
+  }
+
+  function handleApprovals(res, p) {
+    if (!perms.can(p, 'view', 'placing')) { ok(res, []); return; }
+    try { ok(res, portalData.pendingApprovals(p)); }
+    catch (err) { log.error({ title: 'approvals failed', details: err }); fail(res, 'Could not load the approval queue.'); }
+  }
+
+  function handleRoles(res) {
+    try { ok(res, perms.listRoles()); }
+    catch (err) { log.error({ title: 'roles failed', details: err }); fail(res, 'Could not load the portal roles.'); }
+  }
+
+  /* ---------------- Files (attachments) ---------------- */
+
+  function handleListFiles(res, body, p) {
+    if (!body.resource || !body.id) { fail(res, 'Missing resource or record id.'); return; }
+    if (!perms.can(p, 'view', body.resource)) { fail(res, 'Your portal role does not include ' + body.resource + '.'); return; }
+    try { ok(res, portalFiles.listAttachedFiles(body.resource, body.id)); }
+    catch (err) { log.error({ title: 'itbs_sl_portal_data listFiles failed', details: err }); fail(res, 'Could not load attachments.'); }
+  }
+
+  function handleGetFile(res, body, p) {
+    if (!body.resource || !body.id || !body.fileId) { fail(res, 'Missing resource, record id or file id.'); return; }
+    if (!perms.can(p, 'view', body.resource)) { fail(res, 'Your portal role does not include ' + body.resource + '.'); return; }
+    try { ok(res, portalFiles.getFile(body.resource, body.id, body.fileId)); }
+    catch (err) { log.error({ title: 'itbs_sl_portal_data getFile failed', details: err }); fail(res, err.message || 'Could not load file.'); }
+  }
+
+  function handleUploadFile(res, body, user, p) {
+    if (!body.resource || !body.id || !body.name || !body.dataUri) { fail(res, 'Missing file data.'); return; }
+    if (!perms.can(p, 'edit', body.resource)) { fail(res, 'Your portal role cannot change ' + body.resource + '.'); return; }
     try {
       const saved = portalFiles.uploadFile(body.resource, body.id, body.name, body.dataUri);
-      writeJson(response, { status: 'ok', data: saved });
+      audit.write({ action: 'uploadFile', module: MODULE[body.resource] || 'Portal', ok: true,
+        message: body.id + ': ' + body.name + ' attached', user: who(user) });
+      ok(res, saved);
     } catch (err) {
       log.error({ title: 'itbs_sl_portal_data uploadFile failed', details: err });
-      writeJson(response, { status: 'error', message: err.message || 'Could not save file.' });
+      fail(res, err.message || 'Could not save file.');
     }
   }
 
-  function handleLeadStatuses(response) {
-    try {
-      writeJson(response, { status: 'ok', data: portalLeads.listStatuses() });
-    } catch (err) {
-      log.error({ title: 'itbs_sl_portal_data leadStatuses failed', details: err });
-      writeJson(response, { status: 'error', message: 'Could not load lead statuses from NetSuite.' });
-    }
-  }
+  /* ---------------- Leads ---------------- */
 
-  function handleUpdateLeadStatus(response, body, user) {
-    if (!body.id || !body.statusId) {
-      writeJson(response, { status: 'error', message: 'Missing lead or status.' });
-      return;
-    }
+  function handleUpdateLeadStatus(res, body, user, p) {
+    if (!body.id || !body.statusId) { fail(res, 'Missing lead or status.'); return; }
     try {
+      findRow('leads', body.id, p);
+      perms.require(p, 'edit', 'leads', 'edit leads');
       const result = portalLeads.updateStatus(body.id, body.statusId);
       audit.write({ action: 'updateLeadStatus', module: 'Pipeline', ok: true,
-        message: body.id + ' status set to ' + result.status,
-        recordType: 'lead', recordId: result.internalId, user: user });
-      writeJson(response, { status: 'ok', data: result });
+        message: body.id + ' status set to ' + result.status, recordType: 'lead', recordId: result.internalId, user: who(user) });
+      ok(res, result);
     } catch (err) {
       log.error({ title: 'itbs_sl_portal_data updateLeadStatus failed', details: err });
-      audit.write({ action: 'updateLeadStatus', module: 'Pipeline', ok: false,
-        message: body.id + ': ' + (err.message || err), user: user });
-      writeJson(response, { status: 'error', message: err.message || 'Could not update the lead status.' });
+      audit.write({ action: 'updateLeadStatus', module: 'Pipeline', ok: false, message: body.id + ': ' + (err.message || err), user: who(user) });
+      fail(res, err.message || 'Could not update the lead status.');
     }
   }
 
-  function handleLeadFormOptions(response) {
+  function handleCreateLead(res, body, user, p) {
+    if (!body.lead || typeof body.lead !== 'object') { fail(res, 'Missing lead details.'); return; }
     try {
-      writeJson(response, { status: 'ok', data: portalLeads.formOptions() });
-    } catch (err) {
-      log.error({ title: 'itbs_sl_portal_data leadFormOptions failed', details: err });
-      writeJson(response, { status: 'error', message: 'Could not load the lead form lists from NetSuite.' });
-    }
-  }
-
-  function handleCreateLead(response, body, user) {
-    if (!body.lead || typeof body.lead !== 'object') {
-      writeJson(response, { status: 'error', message: 'Missing lead details.' });
-      return;
-    }
-    try {
+      perms.require(p, 'create', 'leads', 'create leads');
+      // A5: NetSuite's duplicate check, before saving. The portal asks the
+      // user, then sends force: true to save anyway.
+      if (!body.force) {
+        const dups = valid.leadDuplicates(body.lead);
+        if (dups.length) { ok(res, null, { duplicates: dups }); return; }
+      }
       const result = portalLeads.createLead(body.lead);
       audit.write({ action: 'createLead', module: 'Pipeline', ok: true,
-        message: result.id + ' created (' + result.name + ')',
-        recordType: 'lead', recordId: result.internalId, user: user });
-      writeJson(response, { status: 'ok', data: result });
+        message: result.id + ' created (' + result.name + ')' + (body.force ? ' - possible duplicate confirmed' : ''),
+        recordType: 'lead', recordId: result.internalId, user: who(user) });
+      ok(res, result);
     } catch (err) {
       log.error({ title: 'itbs_sl_portal_data createLead failed', details: err });
-      audit.write({ action: 'createLead', module: 'Pipeline', ok: false,
-        message: 'Create lead: ' + (err.message || err), user: user });
-      writeJson(response, { status: 'error', message: err.message || 'Could not create the lead.' });
+      audit.write({ action: 'createLead', module: 'Pipeline', ok: false, message: 'Create lead: ' + (err.message || err), user: who(user) });
+      fail(res, err.message || 'Could not create the lead.');
     }
+  }
+
+  /* ---------------- Vehicle Insured / opportunity edit ---------------- */
+
+  function handleCreateVehicle(res, body, user, p) {
+    if (!body.oppId || !body.values) { fail(res, 'Missing vehicle data.'); return; }
+    try {
+      findRow('opportunities', body.oppId, p);
+      perms.require(p, 'edit', 'opportunities', 'add vehicles to opportunities');
+      const saved = portalVehicle.create(body.oppId, body.values);
+      audit.write({ action: 'createVehicleInsured', module: 'Pipeline', ok: true,
+        message: 'Vehicle Insured ' + saved.name + ' created from ' + body.oppId,
+        recordType: 'customrecord_itbs_ins_vehicles', recordId: saved.id, user: who(user) });
+      ok(res, saved);
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data createVehicle failed', details: err });
+      audit.write({ action: 'createVehicleInsured', module: 'Pipeline', ok: false,
+        message: (err.message || String(err)) + ' (' + body.oppId + ')', user: who(user) });
+      fail(res, err.message || 'Could not save the vehicle.');
+    }
+  }
+
+  function handleOppUpdate(res, body, user, p) {
+    if (!body.oppId || !body.values) { fail(res, 'Missing opportunity data.'); return; }
+    try {
+      findRow('opportunities', body.oppId, p);
+      perms.require(p, 'edit', 'opportunities', 'edit opportunities');
+      const saved = portalOpp.update(body.oppId, body.values);
+      audit.write({ action: 'updateOpportunity', module: 'Pipeline', ok: true,
+        message: 'Opportunity ' + body.oppId + ' updated', recordType: 'opportunity', recordId: saved.id, user: who(user) });
+      ok(res, portalData.getResource('opportunities', body.oppId, p));
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data oppUpdate failed', details: err });
+      audit.write({ action: 'updateOpportunity', module: 'Pipeline', ok: false,
+        message: (err.message || String(err)) + ' (' + body.oppId + ')', user: who(user) });
+      fail(res, err.message || 'Could not save the opportunity.');
+    }
+  }
+
+  /** Read-only ops that only need the right to view a screen. */
+  function simple(res, fn, failMsg) {
+    try { ok(res, fn()); }
+    catch (err) { log.error({ title: 'itbs_sl_portal_data: ' + failMsg, details: err }); fail(res, err.message || failMsg); }
   }
 
   function onRequest(context) {
-    const response = context.response;
-
-    if (context.request.method !== 'POST') {
-      writeJson(response, { status: 'error', message: 'POST only.' });
-      return;
-    }
+    const res = context.response;
+    if (context.request.method !== 'POST') { fail(res, 'POST only.'); return; }
 
     // The browser is never trusted for identity - same rule as the index
     // Suitelet. No sibauth cookie and no native session both mean 401.
     const user = identity.resolveIdentity(context);
-    if (!user) {
-      writeJson(response, { status: 'error', message: 'Not authenticated. Please sign in again.' });
-      return;
-    }
+    if (!user) { fail(res, 'Not authenticated. Please sign in again.'); return; }
 
     let body = {};
-    try {
-      body = context.request.body ? JSON.parse(context.request.body) : {};
-    } catch (err) {
-      writeJson(response, { status: 'error', message: 'Malformed request body.' });
-      return;
+    try { body = context.request.body ? JSON.parse(context.request.body) : {}; }
+    catch (err) { fail(res, 'Malformed request body.'); return; }
+
+    // A7: the role's rights, read fresh on every request.
+    const p = perms.forUser(user);
+    const needView = t => { if (!perms.can(p, 'view', t)) throw new Error('Your portal role does not include ' + t + '.'); };
+
+    switch (body.op) {
+      case 'perms': ok(res, perms.forBrowser(p)); return;
+      case 'list': handleList(res, body, p); return;
+      case 'filterOptions': handleFilterOptions(res, body, p); return;
+      case 'get': handleGet(res, body, p); return;
+      case 'getRecord': handleGetRecord(res, body, p); return;
+      case 'action': handleAction(res, body, user, p); return;
+      case 'print': handlePrint(res, body, user, p); return;
+      case 'sendEmail': handleEmail(res, body, user, p); return;
+      case 'addActivity': handleActivity(res, body, user, p); return;
+      case 'auditLog': handleAuditLog(res, body, p); return;
+      case 'approvals': handleApprovals(res, p); return;
+      case 'roles': handleRoles(res); return;
+      case 'listFiles': handleListFiles(res, body, p); return;
+      case 'getFile': handleGetFile(res, body, p); return;
+      case 'uploadFile': handleUploadFile(res, body, user, p); return;
+      case 'leadStatuses': simple(res, () => { needView('leads'); return portalLeads.listStatuses(); }, 'Could not load lead statuses from NetSuite.'); return;
+      case 'updateLeadStatus': handleUpdateLeadStatus(res, body, user, p); return;
+      case 'leadFormOptions': simple(res, () => { needView('leads'); return portalLeads.formOptions(); }, 'Could not load the lead form lists from NetSuite.'); return;
+      case 'createLead': handleCreateLead(res, body, user, p); return;
+      case 'leadRelated': simple(res, () => { findRow('leads', body.id, p); return portalLeads.related(body.id); }, "Could not load the lead's opportunities and activities."); return;
+      case 'vehiclePrefill': simple(res, () => { findRow('opportunities', body.oppId, p); return portalVehicle.prefill(body.oppId); }, 'Could not load the opportunity.'); return;
+      case 'vehicleOptions': simple(res, () => { needView('opportunities'); return portalVehicle.options(body.list, body.parent); }, 'Could not load options.'); return;
+      case 'listVehicles': simple(res, () => { findRow('opportunities', body.oppId, p); return portalVehicle.listForOpportunity(body.oppId); }, 'Could not load vehicles insured.'); return;
+      case 'createVehicle': handleCreateVehicle(res, body, user, p); return;
+      case 'getVehicle': simple(res, () => { needView('opportunities'); const v = portalVehicle.get(body.id); if (!v) throw new Error('Vehicle not found.'); return v; }, 'Could not load the vehicle.'); return;
+      case 'oppEdit': simple(res, () => { findRow('opportunities', body.oppId, p); perms.require(p, 'edit', 'opportunities', 'edit opportunities'); return portalOpp.editData(body.oppId); }, 'Could not open the opportunity for editing.'); return;
+      case 'oppUpdate': handleOppUpdate(res, body, user, p); return;
+      case 'oppFilterOptions': simple(res, () => { needView('opportunities'); return portalOpp.filterOptions(); }, 'Could not load filters.'); return;
+      case 'audit':
+        // A note from the portal itself (e.g. a screen action with no NetSuite write).
+        audit.write({ action: String(body.action || 'portal').slice(0, 290), module: String(body.module || 'Portal').slice(0, 60), ok: true, user: who(user) });
+        ok(res, true); return;
+      default: fail(res, 'Unsupported operation.');
     }
-
-    if (body.op === 'list') { handleList(response, body); return; }
-    if (body.op === 'listFiles') { handleListFiles(response, body); return; }
-    if (body.op === 'getFile') { handleGetFile(response, body); return; }
-    if (body.op === 'uploadFile') { handleUploadFile(response, body, user); return; }
-    if (body.op === 'leadStatuses') { handleLeadStatuses(response); return; }
-    if (body.op === 'updateLeadStatus') { handleUpdateLeadStatus(response, body, user); return; }
-    if (body.op === 'leadFormOptions') { handleLeadFormOptions(response); return; }
-    if (body.op === 'createLead') { handleCreateLead(response, body, user); return; }
-
-    writeJson(response, { status: 'error', message: 'Unsupported operation.' });
   }
 
   return { onRequest };

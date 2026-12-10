@@ -8,8 +8,8 @@
  */
 define(['N/runtime', 'N/file', 'N/log', 'N/url',
         '../lib/constants', '../lib/portal_query', '../lib/portal_audit',
-        '../lib/portal_auth', '../lib/portal_identity'],
-(runtime, file, log, url, C, pq, audit, pauth, identity) => {
+        '../lib/portal_auth', '../lib/portal_identity', '../lib/portal_perms'],
+(runtime, file, log, url, C, pq, audit, pauth, identity, perms) => {
 
   // portal.html is uploaded as-is and served verbatim, with
   // window.SIB_BOOTSTRAP spliced into <head> before the file's own inline
@@ -121,6 +121,12 @@ define(['N/runtime', 'N/file', 'N/log', 'N/url',
         });
       } else {
         user = identity.resolveIdentity(context);
+        // A7: the role's rights, so the page can hide what the user can't
+        // do. The data Suitelet checks them again on every request.
+        if (user) {
+          try { user.perms = perms.forBrowser(perms.forUser(user)); }
+          catch (e) { log.error({ title: 'portal perms failed', details: e }); }
+        }
       }
 
       const bootstrap = {

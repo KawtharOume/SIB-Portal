@@ -144,10 +144,19 @@ All new `lib/*.js` files must be uploaded with the Suitelets. Otherwise the Suit
 - *Approve / Reject* press the **same workflow buttons** as NetSuite (needs the 3 deployment parameters).
 - *Print CIF* on a prospect runs the ITBS CIF Suitelets: individual → `_itbs_sl_client_test`, company → `ITBS_SL_Corporate_printout`.
 
+- **Cover details** (spec slips and endorsements) and **Fleet details** (endorsements) are ports of the ITBS pop-ups (`itbs_ue/cs_specification_slip.js`, `_itbs_endorsement_cover_detail_function.js` + `_itbs_ue_updateCoverDetails.js`, `setFleetDetailsFunction.js`), in `lib/portal_covers.js` (ops `coverOptions`, `coverList`, `saveCovers`, `fleetOptions`, `fleetVehicles`, `saveFleet`):
+  - Spec slip: pick a Policy Type (filtered by the slip's financial class, form map 290→21, 291→23, 293→16, 294→20, 295→24, 296→19, 330→18) and a Cover Type; add covers with sum insured and premium; edit or remove the ones already there. Saved as Specification Covers lines; a removed cover is made inactive, as NetSuite does.
+  - Endorsement: starts from the covers on the policy's spec slip; saved as Endorsement Cover Details lines, and the spec slip is updated the same way `_itbs_ue_updateCoverDetails.js` does (changed covers updated, new ones added, missing ones made inactive). As on NetSuite's create form, an endorsement's covers can be set only once.
+  - Fleet: pick one of the endorsement's fleets and a vehicle in it; new sum insured (difference shown), registration, colour, engine number, cubic capacity (whole number), sold. Saved as an Endorsement Fleet Details line.
+  - NetSuite shows these only while creating the record. The portal creates spec slips without covers, so the buttons are on the saved record's page (header: *Cover details*, *Fleet details*), shown to roles that can edit the type. The record page has a **Cover details** table.
+
 **Test**
 1. Create a placing order from a quotation in the portal. Create another from a similar quotation with the ITBS button in NetSuite. Compare the two POs: form, lines, vendor and the quotation's ref field.
 2. Approve a pending PO in the portal. In NetSuite the PO's approval status and workflow history show the approval.
 3. Print on a prospect (individual and company): the PDF matches the CIF from the NetSuite button.
+4. Open a spec slip → **Cover details**. Pick a policy type and cover type, add two covers with amounts, Save. In NetSuite the slip's *Cover Details* sublist shows them. Reopen in the portal, remove one, Save: in NetSuite that line is inactive.
+5. Open a new endorsement on a policy whose slip has covers → **Cover details**. The slip's covers are listed. Change one amount, add one, Save. NetSuite shows the endorsement cover lines, and the slip's covers are updated. Reopening shows them read-only.
+6. Open a fleet endorsement → **Fleet details**. Pick the fleet and a vehicle, enter a new sum insured, Save. NetSuite shows the line in *Endorsement Fleet Details*, with the difference.
 
 ## A7 — Permissions from the SIB Portal Role, checked on the server; buttons hidden; scope
 

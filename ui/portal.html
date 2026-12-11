@@ -553,6 +553,13 @@
   .md-b label.chk { flex-direction:row; align-items:center; gap:8px; }
   .md-b textarea.fld { min-height:96px; resize:vertical; padding:8px 10px; }
   .md-txt { font-size:13.5px; }
+  .cov-h { font-size:13px; font-weight:700; color:#312d2a; margin-top:4px; }
+  .cov-pick { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  table.cov-t th, table.cov-t td { padding:6px 12px; height:auto; }
+  .cov-in { height:32px; width:118px; }
+  .cov-none { color:var(--oj-core-text-color-secondary); }
+  .cov-on { font-size:12.5px; color:#508223; font-weight:600; }
+  .cov-sum { display:flex; gap:24px; font-size:13.5px; color:#48606f; }
   .md-pdf { width:100%; height:100%; min-height:60vh; border:0; background:#f6f4f2; }
   .md-f { display:flex; justify-content:flex-end; gap:10px; padding:14px 20px; border-top:1px solid var(--hair); }
   .pager { display:flex; justify-content:center; align-items:center; gap:14px; padding:16px 0 12px; font-size:13px; color:var(--muted); }
@@ -3309,6 +3316,216 @@
     render();
   }
 
+  /* ---------------- Cover details / endorsement fleet (A6) ----------------
+     The portal's copy of the ITBS pop-ups: "Add Cover Details" on specification
+     slips and endorsements, "Set Endorsement Fleet Details" on endorsements.
+     Live records read and save through lib/portal_covers.js; sample records
+     keep the changes in the page only. */
+
+  // Sample catalogue for sample records (names as in the SIB sandbox).
+  var SAMPLE_COVER_CAT = {
+    policyTypes: [{ id: '403', name: 'Basic Covers- Householders' }, { id: '404', name: 'All Risk -Electronic Equipments' }, { id: '306', name: 'Domestic Servants' }],
+    coverTypes: [{ id: '3', name: 'Basic' }, { id: '1', name: 'Add-on' }, { id: '2', name: 'Other' }],
+    covers: { '403|3': [['101', 'Residence'], ['110', 'Contents'], ['113', 'Pipes and Drains']],
+      '404|1': [['127', 'Laptop/s / Notebook/s as per List Submitted']], '306|1': [['120', 'Indoor/Outdoor Servant/s']] }
+  };
+  var SAMPLE_FLEET = { fleets: [{ id: '1', name: 'Fleet 1' }],
+    vehicles: [{ id: '11', name: 'Vehicle 1', sumInsured: '850000' }, { id: '12', name: 'Vehicle 2', sumInsured: '1200000' }] };
+  S.coverStore = S.coverStore || {};
+
+  function catName(list, id) { var o = (list || []).filter(function (x) { return String(x.id) === String(id); })[0]; return o ? o.name : ''; }
+
+  function openCovers(type, r) {
+    if (!r) return;
+    var live = liveT(type);
+    S.modal = { kind: 'covers', type: type, id: r.id, live: live, wide: true, title: 'Cover details — ' + r.id, ok: 'Save',
+      loading: live, opts: { policyTypes: [], coverTypes: [] }, lines: [], pick: { pt: '', ct: '' }, found: null, add: {}, values: {}, locked: false,
+      desc: type === 'specs' ? 'Pick a policy type and a cover type, enter the sum insured and premium of each cover you want, then Save.' : '' };
+    if (!live) {
+      var saved = S.coverStore[type + '|' + r.id];
+      S.modal.opts = SAMPLE_COVER_CAT;
+      S.modal.lines = saved ? saved.map(function (l) { return Object.assign({}, l); }) : [];
+      S.modal.locked = type === 'endorsements' && !!saved;
+      S.modal.desc = 'Sample record: the cover details stay in this page and are not saved in NetSuite.' +
+        (S.modal.locked ? ' Cover details are already set on this endorsement; NetSuite only lets them be set once.' : '');
+      render(); return;
+    }
+    render();
+    post('coverOptions', { resource: type, id: r.id }).then(function (d) {
+      var m = S.modal;
+      if (!m || m.kind !== 'covers') return;
+      if (!d) { closeModal(); render(); return; }
+      m.loading = false;
+      m.opts = { policyTypes: d.policyTypes || [], coverTypes: d.coverTypes || [] };
+      m.lines = d.current || [];
+      m.locked = !!d.locked;
+      if (d.note) m.desc = d.note;
+      if (!m.opts.policyTypes.length) m.desc = (m.desc ? m.desc + ' ' : '') + 'NetSuite has no policy types for this record\'s class.';
+      render();
+    });
+  }
+
+  function findCovers() {
+    var m = S.modal;
+    if (!m || !m.pick.pt || !m.pick.ct) { if (m) { m.found = null; render(); } return; }
+    if (!m.live) {
+      m.found = (SAMPLE_COVER_CAT.covers[m.pick.pt + '|' + m.pick.ct] || []).map(function (c) { return { id: c[0], name: c[1], policyType: m.pick.pt, coverType: m.pick.ct }; });
+      render(); return;
+    }
+    m.found = 'loading'; render();
+    post('coverList', { resource: m.type, id: m.id, policyType: m.pick.pt, coverType: m.pick.ct }).then(function (d) {
+      if (S.modal !== m) return;
+      m.found = Array.isArray(d) ? d : [];
+      render();
+    });
+  }
+
+  function addCover(coverId) {
+    var m = S.modal;
+    if (!m || !Array.isArray(m.found)) return;
+    var c = m.found.filter(function (x) { return String(x.id) === String(coverId); })[0];
+    if (!c || m.lines.some(function (l) { return String(l.cover) === String(c.id); })) return;
+    var a = m.add[c.id] || {};
+    m.lines.push({ cover: String(c.id), name: c.name, policyType: c.policyType, policyTypeName: catName(m.opts.policyTypes, c.policyType),
+      coverType: c.coverType, coverTypeName: catName(m.opts.coverTypes, c.coverType), sumInsured: a.si || '', premium: a.pr || '' });
+    delete m.add[c.id];
+    render();
+  }
+
+  function saveCovers() {
+    var m = S.modal;
+    if (!m || m.busy || m.locked) return;
+    var bad = m.lines.filter(function (l) { return (l.sumInsured !== '' && isNaN(Number(String(l.sumInsured).replace(/,/g, '')))) || (l.premium !== '' && isNaN(Number(String(l.premium).replace(/,/g, '')))); });
+    if (bad.length) { say('Sum insured and premium must be numbers (' + bad[0].name + ')'); return; }
+    if (m.type === 'endorsements' && !m.lines.length) { say('Add at least one cover'); return; }
+    if (!m.live) {
+      S.coverStore[m.type + '|' + m.id] = m.lines.map(function (l) { return Object.assign({}, l); });
+      closeModal(); say('Cover details saved in this page (sample record)'); render(); return;
+    }
+    m.busy = true; render();
+    post('saveCovers', { resource: m.type, id: m.id, lines: m.lines.map(function (l) {
+      return { cover: l.cover, policyType: l.policyType, coverType: l.coverType, sumInsured: l.sumInsured, premium: l.premium }; }) }).then(function (d) {
+      if (!d) { if (S.modal) S.modal.busy = false; render(); return; }
+      closeModal();
+      say(d.message || 'Cover details saved.');
+      loadRecord(m.type, m.id, true);
+      render();
+    });
+  }
+
+  function coversModalBody(m) {
+    if (m.loading) return '<div class="md-txt">Loading the cover lists from NetSuite…</div>';
+    var ro = m.locked || m.busy;
+    var inp = function (bind, v, ph) { return '<input class="fld cov-in" inputmode="decimal" data-bind="' + bind + '" value="' + esc(v || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (ro ? ' disabled' : '') + '>'; };
+    var h = '<div class="cov-h">' + (m.type === 'endorsements' && !m.locked ? 'Covers for this endorsement' : 'Covers on this record') + ' (' + m.lines.length + ')</div>' +
+      '<div class="tbl-wrap"><table class="data cov-t"><thead><tr><th>Cover</th><th>Policy type</th><th>Cover type</th><th>Sum insured</th><th>Premium</th>' + (ro ? '' : '<th></th>') + '</tr></thead><tbody>' +
+      (m.lines.length ? m.lines.map(function (l, i) {
+        return '<tr style="cursor:default"><td>' + esc(l.name || l.cover) + '</td><td>' + esc(l.policyTypeName || '—') + '</td><td>' + esc(l.coverTypeName || '—') + '</td>' +
+          '<td>' + inp('cov.l.' + i + '.sumInsured', l.sumInsured) + '</td><td>' + inp('cov.l.' + i + '.premium', l.premium) + '</td>' +
+          (ro ? '' : '<td><button class="btn-link" ' + act('covrm', i) + '>Remove</button></td>') + '</tr>';
+      }).join('') : '<tr style="cursor:default"><td colspan="6" class="cov-none">No covers yet.</td></tr>') +
+      '</tbody></table></div>';
+    if (m.locked) return h;
+    var sel = function (key, list, ph) {
+      return '<label>' + ph + '<select class="fld" data-bind="cov.' + key + '"' + (m.busy ? ' disabled' : '') + '><option value="">— ' + ph + ' —</option>' +
+        list.map(function (o) { return '<option value="' + esc(o.id) + '"' + (String(o.id) === String(m.pick[key]) ? ' selected' : '') + '>' + esc(o.name) + '</option>'; }).join('') + '</select></label>';
+    };
+    h += '<div class="cov-h">Add covers</div><div class="cov-pick">' + sel('pt', m.opts.policyTypes, 'Policy type') + sel('ct', m.opts.coverTypes, 'Cover type') + '</div>';
+    if (m.found === 'loading') h += '<div class="md-txt">Loading covers…</div>';
+    else if (Array.isArray(m.found)) {
+      h += m.found.length ? '<div class="tbl-wrap"><table class="data cov-t"><thead><tr><th>Cover</th><th>Sum insured</th><th>Premium</th><th></th></tr></thead><tbody>' +
+        m.found.map(function (c) {
+          var on = m.lines.some(function (l) { return String(l.cover) === String(c.id); }), a = m.add[c.id] || {};
+          return '<tr style="cursor:default"><td>' + esc(c.name) + '</td>' +
+            '<td>' + (on ? '' : inp('cov.a.' + c.id + '.si', a.si)) + '</td><td>' + (on ? '' : inp('cov.a.' + c.id + '.pr', a.pr)) + '</td>' +
+            '<td>' + (on ? '<span class="cov-on">Added</span>' : '<button class="btn-2" ' + act('covadd', c.id) + '>Add</button>') + '</td></tr>';
+        }).join('') + '</tbody></table></div>'
+        : '<div class="md-txt">No covers for this policy type and cover type.</div>';
+    }
+    return h;
+  }
+
+  function onCoverBind(path, v, evType) {
+    var m = S.modal;
+    if (!m || m.kind !== 'covers') return;
+    var p = path.split('.');
+    if (p[1] === 'pt' || p[1] === 'ct') { if (evType !== 'change') return; m.pick[p[1]] = v; m.found = null; findCovers(); return; }
+    if (p[1] === 'l') { var l = m.lines[Number(p[2])]; if (l) l[p[3]] = v; return; }
+    if (p[1] === 'a') { m.add[p[2]] = m.add[p[2]] || {}; m.add[p[2]][p[3]] = v; }
+  }
+
+  /* Endorsement fleet line (setFleetDetailsFunction.js). */
+  function openFleet(r) {
+    if (!r) return;
+    var live = liveT('endorsements');
+    S.modal = { kind: 'fleet', type: 'endorsements', id: r.id, live: live, title: 'Endorsement fleet details — ' + r.id, ok: 'Save details',
+      fleets: live ? null : SAMPLE_FLEET.fleets, vehicles: [], values: { sold: false },
+      desc: live ? 'Pick a fleet on this endorsement and one of its vehicles, then enter what changes.' : 'Sample record: the line stays in this page and is not saved in NetSuite.',
+      fields: [
+        { key: 'fleet', label: 'Fleet ID', type: 'select', required: true, options: function () { return S.modal.fleets || []; } },
+        { key: 'vehicle', label: 'Vehicle', type: 'select', required: true, options: function () { return S.modal.vehicles; } },
+        { key: 'newSumInsured', label: 'New sum insured', type: 'number' },
+        { key: 'newReg', label: 'New registration number', type: 'text' },
+        { key: 'newColor', label: 'New colour', type: 'text' },
+        { key: 'newEngine', label: 'New engine number', type: 'text' },
+        { key: 'newCc', label: 'New cubic capacity', type: 'number' },
+        { key: 'sold', label: 'Vehicle sold', type: 'check' }] };
+    render();
+    if (!live) return;
+    post('fleetOptions', { id: r.id }).then(function (d) {
+      var m = S.modal;
+      if (!m || m.kind !== 'fleet') return;
+      if (!d) { closeModal(); render(); return; }
+      m.fleets = d.fleets || [];
+      if (!m.fleets.length) m.desc = 'This endorsement has no fleet. Set the Fleet ID on the endorsement in NetSuite first.';
+      render();
+    });
+  }
+
+  function fleetVehiclesFor(fleet) {
+    var m = S.modal;
+    m.values.vehicle = ''; m.vehicles = [];
+    if (!fleet) { render(); return; }
+    if (!m.live) { m.vehicles = SAMPLE_FLEET.vehicles; render(); return; }
+    render();
+    post('fleetVehicles', { id: m.id, fleet: fleet }).then(function (d) {
+      if (S.modal !== m) return;
+      m.vehicles = Array.isArray(d) ? d : [];
+      if (!m.vehicles.length) say('No active vehicles in that fleet');
+      render();
+    });
+  }
+
+  function fleetExtraHtml(m) {
+    var veh = (m.vehicles || []).filter(function (x) { return String(x.id) === String(m.values.vehicle); })[0];
+    if (!veh) return '';
+    var cur = Number(String(veh.sumInsured || '').replace(/,/g, '')) || 0;
+    var nx = String(m.values.newSumInsured || '').trim();
+    return '<div class="cov-sum"><span>Sum insured now <b>' + esc(money(cur)) + '</b></span>' +
+      (nx !== '' && !isNaN(Number(nx)) ? '<span>Difference <b>' + esc(money(Number(nx) - cur)) + '</b></span>' : '') + '</div>';
+  }
+
+  function saveFleet() {
+    var m = S.modal;
+    if (!m || m.busy) return;
+    var v = m.values;
+    if (!v.fleet || !v.vehicle) { say('Pick a fleet and a vehicle'); return; }
+    if (String(v.newCc || '').trim() && !/^\d+$/.test(String(v.newCc).trim())) { say('New cubic capacity must be a whole number'); return; }
+    if (!m.live) {
+      var k = 'endorsements|' + m.id + '|fleet';
+      (S.coverStore[k] = S.coverStore[k] || []).push(Object.assign({}, v));
+      closeModal(); say('Fleet line added in this page (sample record)'); render(); return;
+    }
+    m.busy = true; render();
+    post('saveFleet', { id: m.id, values: v }).then(function (d) {
+      if (!d) { if (S.modal) S.modal.busy = false; render(); return; }
+      closeModal();
+      say(d.message || 'Fleet line saved.');
+      loadRecord('endorsements', m.id, true);
+      render();
+    });
+  }
+
   function printRecord(type, id) {
     if (S.busy) return;
     S.busy = 'print';
@@ -3333,6 +3550,8 @@
     if (missing.length) { say(missing.map(function (f) { return f.label; }).join(', ') + (missing.length > 1 ? ' are' : ' is') + ' required'); return; }
     if (m.kind === 'action') { doAction(m.type, m.id, m.key, m.values); return; }
     if (m.kind === 'dups') { m.busy = true; render(); m.onForce(); return; }
+    if (m.kind === 'covers') { saveCovers(); return; }
+    if (m.kind === 'fleet') { saveFleet(); return; }
     m.busy = true; render();
     var op = m.kind === 'email' ? 'sendEmail' : 'addActivity';
     var payload = { resource: m.type, id: m.id };
@@ -3379,8 +3598,12 @@
         }).join('') + '</tbody></table></div>';
       foot = '<button class="btn-2" ' + act('modalx') + '>Cancel</button><button class="btn" ' + act('modalok') + (m.busy ? ' disabled' : '') + '>' +
         (m.busy ? 'Saving…' : 'Create anyway') + '</button>';
+    } else if (m.kind === 'covers') {
+      body = coversModalBody(m);
+      foot = '<button class="btn-2" ' + act('modalx') + (m.busy ? ' disabled' : '') + '>' + (m.locked ? 'Close' : 'Cancel') + '</button>' +
+        (m.locked || m.loading ? '' : '<button class="btn" ' + act('modalok') + (m.busy ? ' disabled' : '') + '>' + (m.busy ? 'Saving…' : 'Save') + '</button>');
     } else {
-      body = m.fields.map(function (f) { return modalFieldHtml(f, m); }).join('');
+      body = m.fields.map(function (f) { return modalFieldHtml(f, m); }).join('') + (m.kind === 'fleet' ? fleetExtraHtml(m) : '');
       foot = '<button class="btn-2" ' + act('modalx') + (m.busy ? ' disabled' : '') + '>Cancel</button><button class="btn" ' + act('modalok') + (m.busy ? ' disabled' : '') + '>' +
         (m.busy ? 'Working…' : esc(m.ok || 'Save')) + '</button>';
     }
@@ -3399,6 +3622,8 @@
     (d.actions || []).slice(1).forEach(function (a) {
       h += '<button class="' + cls + '" ' + act('doact', a.key) + (S.busy ? ' disabled' : '') + '>' + esc(a.label) + '</button>';
     });
+    if ((S.type === 'specs' || S.type === 'endorsements') && can('edit', S.type)) h += '<button class="' + cls + '" ' + act('covers') + '>Cover details</button>';
+    if (S.type === 'endorsements' && can('edit', 'endorsements')) h += '<button class="' + cls + '" ' + act('fleet') + '>Fleet details</button>';
     if (d.canPrint) h += '<button class="' + cls + '" ' + act('print') + (S.busy ? ' disabled' : '') + '>Print</button>';
     h += '<button class="' + cls + '" ' + act('email') + '>Email</button>' +
       '<button class="' + cls + '" ' + act('activity', 'note') + '>Add note</button>' +
@@ -5300,6 +5525,8 @@
       secondary = '<button class="btn-2" ' + act(S.type === 'leads' ? 'editlead' : 'noop') + '>Edit</button>';
       if (S.type === 'prospects') secondary += '<button class="btn-2" ' + act('printcif') + '>Print CIF</button>';
       if (S.type === 'quotations') secondary += '<button class="btn-2" ' + act('printquote') + '>Print Quotation</button>';
+      if (S.type === 'specs' || S.type === 'endorsements') secondary += '<button class="btn-2" ' + act('covers') + '>Cover details</button>';
+      if (S.type === 'endorsements') secondary += '<button class="btn-2" ' + act('fleet') + '>Fleet details</button>';
       if (S.type === 'opportunities' && isMotorOpp(r)) secondary += '<button class="btn" ' + act('newvehicle') + '>Vehicle Insured</button>';
       if (S.type === 'policies') secondary +=
         '<button class="btn-2" ' + act('nav','list|endorsements') + '>New Endorsement</button>' +
@@ -5486,6 +5713,10 @@
     if (a === 'activity') { openActivity(arg); return; }
     if (a === 'modalx') { closeModal(); render(); return; }
     if (a === 'modalok') { modalOk(); return; }
+    if (a === 'covers') { openCovers(S.type, rec()); return; }
+    if (a === 'fleet') { openFleet(rec()); return; }
+    if (a === 'covadd') { addCover(arg); return; }
+    if (a === 'covrm') { if (S.modal && S.modal.lines) { S.modal.lines.splice(Number(arg), 1); render(); } return; }
     if (a === 'audpage') { loadAudit(Number(arg)); return; }
     if (a === 'audclear') { S.auditLive.filters = { q: '', from: '', to: '', module: '', result: '' }; loadAudit(1); return; }
     if (a === 'approve') { decide(arg, true); return; }
@@ -5543,7 +5774,7 @@
     if (a === 'vehsave') { saveVehicle(); return; }
     if (a === 'vehcancel') { var vo = S.veh ? S.veh.oppId : S.id; S.veh = null; go('record', 'opportunities', vo); return; }
     if (a === 'lineinfo') { say('Line entry arrives with the data Suitelet'); return; }
-    if (a === 'formaction') { say(arg + ' — not wired in this build'); return; }
+    if (a === 'formaction') { say(/cover|fleet/i.test(arg) ? arg + ' is on the saved record: open it and use ' + (/fleet/i.test(arg) ? 'Fleet details' : 'Cover details') : arg + ' is not in the portal yet'); return; }
     if (a === 'printcif') {
       var pr = rec();
       logAudit('CIF printed for ' + pr.id, pr.id + ' · ' + user().name, '#6f6a66');
@@ -5579,8 +5810,13 @@
       filterChanged(S.type);
       return;
     }
+    if (path.indexOf('cov.') === 0) { onCoverBind(path, v, ev.type); return; }
     if (path.indexOf('modal.') === 0) {
       if (S.modal) S.modal.values[path.slice(6)] = el.type === 'checkbox' ? el.checked : v;
+      if (S.modal && S.modal.kind === 'fleet' && ev.type === 'change') {
+        if (path === 'modal.fleet') fleetVehiclesFor(v);
+        else if (path === 'modal.vehicle' || path === 'modal.newSumInsured') render();
+      }
       return;
     }
     if (path.indexOf('aud.') === 0) {

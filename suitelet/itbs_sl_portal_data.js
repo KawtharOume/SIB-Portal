@@ -25,9 +25,9 @@
 define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_files',
   '../lib/portal_leads', '../lib/portal_vehicle', '../lib/portal_opportunity', '../lib/portal_audit',
   '../lib/portal_perms', '../lib/portal_records', '../lib/portal_actions', '../lib/portal_validation',
-  '../lib/portal_history', '../lib/portal_docs'],
+  '../lib/portal_history', '../lib/portal_docs', '../lib/portal_covers'],
 (log, identity, portalData, portalFiles, portalLeads, portalVehicle, portalOpp, audit,
-  perms, portalRecords, portalActions, valid, history, docs) => {
+  perms, portalRecords, portalActions, valid, history, docs, portalCovers) => {
 
   const TYPES = perms.TYPES;
   const MODULE = {
@@ -319,6 +319,30 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
   }
 
   /** Read-only ops that only need the right to view a screen. */
+  /* ---------------- Cover details / endorsement fleet (A6) ---------------- */
+
+  const COVER_TYPES = ['specs', 'endorsements'];
+
+  /** Save cover details or a fleet line: role + scope checked, audit written either way. */
+  function handleCoverSave(res, body, user, p, fleet) {
+    const resource = fleet ? 'endorsements' : body.resource;
+    const action = fleet ? 'setFleetDetails' : 'setCoverDetails';
+    try {
+      if (COVER_TYPES.indexOf(resource) === -1) throw new Error('Cover details are only on specification slips and endorsements.');
+      const row = findRow(resource, body.id, p);
+      perms.require(p, 'edit', resource, 'edit ' + resource);
+      const out = fleet ? portalCovers.saveFleet(row, body.values || {}) : portalCovers.save(resource, row, body.lines);
+      audit.write({ action, module: MODULE[resource], ok: true, message: out.message,
+        recordType: portalRecords.NS_TYPE[resource], recordId: row.nsid, user: who(user) });
+      ok(res, out);
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data ' + action + ' failed', details: err });
+      audit.write({ action, module: MODULE[resource] || 'Pipeline', ok: false,
+        message: (err.message || String(err)) + ' (' + body.id + ')', user: who(user) });
+      fail(res, err.message || 'Could not save in NetSuite.');
+    }
+  }
+
   function simple(res, fn, failMsg) {
     try { ok(res, fn()); }
     catch (err) { log.error({ title: 'itbs_sl_portal_data: ' + failMsg, details: err }); fail(res, err.message || failMsg); }
@@ -374,6 +398,12 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'itemOptions': simple(res, () => { needView('opportunities'); return portalOpp.itemOptions(); }, 'Could not load items.'); return;
       case 'oppCreate': handleOppCreate(res, body, user, p); return;
       case 'oppFilterOptions': simple(res, () => { needView('opportunities'); return portalOpp.filterOptions(); }, 'Could not load filters.'); return;
+      case 'coverOptions': simple(res, () => { if (COVER_TYPES.indexOf(body.resource) === -1) throw new Error('Cover details are only on specification slips and endorsements.'); return portalCovers.options(body.resource, findRow(body.resource, body.id, p)); }, 'Could not load the cover lists from NetSuite.'); return;
+      case 'coverList': simple(res, () => { if (COVER_TYPES.indexOf(body.resource) === -1) throw new Error('Unknown record type.'); findRow(body.resource, body.id, p); return portalCovers.covers(body.policyType, body.coverType); }, 'Could not load the covers.'); return;
+      case 'saveCovers': handleCoverSave(res, body, user, p, false); return;
+      case 'fleetOptions': simple(res, () => portalCovers.fleetOptions(findRow('endorsements', body.id, p)), 'Could not load the fleets.'); return;
+      case 'fleetVehicles': simple(res, () => portalCovers.fleetVehicles(findRow('endorsements', body.id, p), body.fleet), 'Could not load the vehicles.'); return;
+      case 'saveFleet': handleCoverSave(res, body, user, p, true); return;
       case 'audit':
         // A note from the portal itself (e.g. a screen action with no NetSuite write).
         audit.write({ action: String(body.action || 'portal').slice(0, 290), module: String(body.module || 'Portal').slice(0, 60), ok: true, user: who(user) });

@@ -2916,6 +2916,7 @@
           return '<button class="opp-pill' + (i === tabIdx ? ' on' : '') + '" ' + act('tab', i) + '>' + esc(s.title) + '</button>';
         }).join('') + '</div><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">' + meta +
         (active.action && S.oppEdit && S.oppEdit.id === r.id ? '<button class="opp-btn" ' + act(active.action.act) + '>' + ICON.car + esc(active.action.label) + '</button>' : '') +
+        (active.actions || []).map(function (b) { return '<button class="opp-btn" ' + act(b.act, b.arg) + '>' + esc(b.label) + '</button>'; }).join('') +
         '</div></div>';
       if (active.loading) {
         html += '<div class="opp-empty">Loading…</div>';
@@ -3185,9 +3186,12 @@
       return [n.date, n.user || '—', n.field || n.type || 'Change', change];
     }));
     return [
-      { title: 'Activity' + (acts.length ? ' (' + acts.length + ')' : ''), cols: ['Date', 'Type', 'Title', 'By', 'Status'],
+      { title: 'Communication' + (acts.length ? ' (' + acts.length + ')' : ''), cols: ['Date', 'Type', 'Title', 'By', 'Status'],
         rows: acts.map(function (x) { return [x.date || '—', x.kind, x.title + (x.text ? ' — ' + x.text : ''), x.who || '—', x.status || '']; }),
-        empty: 'No notes, calls, tasks or emails on this record yet.' },
+        empty: 'No notes, calls, tasks or emails on this record yet.',
+        // Omnicane keeps these on the Communication tab, not in the record header.
+        actions: [{ act: 'activity', arg: 'note', label: 'Add note' }, { act: 'activity', arg: 'call', label: 'Log call' },
+          { act: 'activity', arg: 'task', label: 'New task' }, { act: 'email', label: 'Email' }] },
       { title: 'History' + (hist.length ? ' (' + hist.length + ')' : ''), cols: ['When', 'Who', 'What', 'Change'],
         rows: hist, empty: h.notesError || 'No changes recorded yet.' }
     ];
@@ -3622,7 +3626,10 @@
       '<div class="md-b">' + body + '</div><div class="md-f">' + foot + '</div></div></div>';
   }
 
-  /** Buttons on a live record's header: other steps, print, email, notes, NetSuite. */
+  /** Buttons on a live record's header, as on Omnicane's PO Detail: only what
+   *  acts on the record itself (other steps, cover / fleet details, Print, and
+   *  Email when there is a printout to send). Notes, calls, tasks and plain
+   *  emails live on the record's Communication tab (liveExtraSubs). */
   function liveRecordButtons(r, compact) {
     var rd = recDetFor(S.type, S.id), d = rd && rd.data;
     var cls = compact ? 'opp-btn' : 'btn-2';
@@ -3633,12 +3640,10 @@
     });
     if ((S.type === 'specs' || S.type === 'endorsements') && can('edit', S.type)) h += '<button class="' + cls + '" ' + act('covers') + '>Cover details</button>';
     if (S.type === 'endorsements' && can('edit', 'endorsements')) h += '<button class="' + cls + '" ' + act('fleet') + '>Fleet details</button>';
-    if (d.canPrint) h += '<button class="' + cls + '" ' + act('print') + (S.busy ? ' disabled' : '') + '>Print</button>';
-    h += '<button class="' + cls + '" ' + act('email') + '>Email</button>' +
-      '<button class="' + cls + '" ' + act('activity', 'note') + '>Add note</button>' +
-      '<button class="' + cls + '" ' + act('activity', 'call') + '>Log call</button>' +
-      '<button class="' + cls + '" ' + act('activity', 'task') + '>New task</button>';
-    if (d.nsUrl) h += '<a class="' + cls + '" href="' + esc(d.nsUrl) + '" target="_blank" rel="noopener">Open in NetSuite</a>';
+    if (d.canPrint) {
+      h += '<button class="' + cls + '" ' + act('print') + (S.busy ? ' disabled' : '') + '>Print</button>' +
+        '<button class="' + cls + '" ' + act('email') + '>Email</button>';
+    }
     return h;
   }
 
@@ -5189,9 +5194,11 @@
         det.subs.map(function (s, i) {
           return '<button class="tab' + (i === tabIdx ? ' on' : '') + '" ' + act('tab', i) + '>' + esc(s.title) + '</button>';
         }).join('') + '</div>';
-      if (active.action) {
-        main += '<div style="display:flex;justify-content:flex-end;padding:14px 18px 4px">' +
-          '<button class="btn-2" ' + act(active.action.act) + '>' + esc(active.action.label) + '</button></div>';
+      if (active.action || active.actions) {
+        main += '<div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding:14px 18px 4px">' +
+          (active.action ? '<button class="btn-2" ' + act(active.action.act) + '>' + esc(active.action.label) + '</button>' : '') +
+          (active.actions || []).map(function (b) { return '<button class="btn-2" ' + act(b.act, b.arg) + '>' + esc(b.label) + '</button>'; }).join('') +
+          '</div>';
       }
       if (active.loading) {
         main += '<div style="padding:34px;text-align:center;font-size:13.5px;color:var(--muted)">Loading…</div>';

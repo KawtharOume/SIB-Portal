@@ -796,6 +796,7 @@
   .im-search { position:relative; }
   .ent-combo .ent-in { padding-right:38px; cursor:pointer; }
   .im-item-dd { right:0; min-width:0; }
+  .vop-dd { right:0; min-width:0; }
   .bell-wrap { position:relative; }
   .hd-export { display:inline-flex; align-items:center; gap:8px; margin-right:10px; }
   .bell { position:relative; width:40px; height:40px; display:grid; place-items:center; border-radius:12px; color:#3d3a36; }
@@ -2608,16 +2609,92 @@
     });
   }
 
-  function openVehicleForm() {
+  function openVehicleForm(fromList) {
+    S.formFiles = []; S.formLog = [];  // files picked here are attached when the vehicle is saved
+    if (fromList) {
+      // From the Vehicles Insured page: a vehicle belongs to an opportunity, so pick that first.
+      S.veh = { oppId: null, fromList: true, pickOpp: { q: '', open: true, all: null }, loading: false, saving: false,
+        values: {}, lists: {}, prefilled: {}, required: VEH_REQUIRED, hasHorsepower: !LIVE, display: {} };
+      S.type = null; S.id = null;
+      S.screen = 'vehicle'; S.query = ''; S.navPush = true;
+      window.scrollTo(0, 0);
+      loadVehOppList();
+      render();
+      return;
+    }
     var r = rec();
     if (!r || S.type !== 'opportunities') return;
     S.veh = { oppId: r.id, name: r.name, loading: true, saving: false, values: {}, lists: {},
       prefilled: {}, required: VEH_REQUIRED, hasHorsepower: !LIVE, display: { opportunity: r.id, customer: r.name } };
-    S.formFiles = []; S.formLog = [];  // files picked here are attached when the vehicle is saved
     S.screen = 'vehicle'; S.query = '';
     window.scrollTo(0, 0);
     render();
+    loadVehPrefill(r.id, r.name);
+  }
 
+  /** The Motor opportunities for the form's Opportunity dropdown (loaded once). */
+  function loadVehOppList() {
+    var pk = S.veh && S.veh.pickOpp;
+    if (!pk || pk.all || pk.loading) return;
+    if (!LIVE) {
+      pk.all = (S.data.opportunities || []).filter(isMotorOpp).map(function (o) { return { id: o.id, name: o.name, status: o.status }; });
+      return;
+    }
+    pk.loading = true;
+    post('vehicleOppOptions', {}).then(function (d) {
+      pk.loading = false;
+      pk.all = Array.isArray(d) ? d : [];
+      if (!Array.isArray(d)) pk.error = 'Could not load the opportunities from NetSuite.';
+      if (S.veh && S.veh.pickOpp === pk) render();
+    });
+  }
+
+  function vehOppPickerHtml() {
+    var veh = S.veh, pk = veh.pickOpp;
+    var dd = '';
+    if (pk.open) {
+      var body;
+      if (pk.error) body = '<div class="im-none">' + esc(pk.error) + '</div>';
+      else if (!pk.all) body = '<div class="im-none">Loading Motor opportunities from NetSuite…</div>';
+      else {
+        var q = String(pk.q || '').trim().toLowerCase(), words = q ? q.split(/\s+/) : [];
+        var hits = (veh.oppId && pk.q === veh.oppId) || !q ? pk.all : pk.all.filter(function (o) {
+          var hay = (o.id + ' ' + o.name).toLowerCase();
+          return words.every(function (w) { return hay.indexOf(w) !== -1; });
+        });
+        body = hits.length ? hits.slice(0, ENT_SHOW).map(function (o) {
+          return '<button class="im-opt' + (veh.oppId === o.id ? ' on' : '') + '" ' + act('vopick', o.id) + '><b>' + esc(o.id) + ' · ' + esc(o.name) + '</b><small>' + esc(o.status) + '</small></button>';
+        }).join('') + (hits.length > ENT_SHOW ? '<div class="im-none">Showing ' + ENT_SHOW + ' of ' + hits.length + '. Type a number or name to narrow the list.</div>' : '')
+          : '<div class="im-none">No Motor opportunity matches “' + esc(pk.q) + '”.</div>';
+      }
+      dd = '<div class="im-dd ent-dd vop-dd">' + body + '</div>';
+    }
+    return '<div class="card" style="margin-bottom:16px;overflow:visible;position:relative;z-index:20"><div class="card-h">Opportunity</div>' +
+      '<div style="padding:16px 20px 20px"><div class="f-l form-l">Opportunity' + REQ_STAR + '</div>' +
+      '<div class="im-search ent-combo vop-combo"><input class="fld f-in ent-in' + (veh.oppId ? ' ent-on' : '') + '" data-bind="vop.q" ' + act('vopopen') +
+        ' placeholder="Select or type an opportunity number or client…" value="' + esc(pk.q) + '" autocomplete="off">' +
+        '<button type="button" class="ent-arrow" tabindex="-1" aria-label="Show the list" ' + act('voptoggle') + '>' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>' +
+        dd + '</div>' +
+      '<div class="im-hint" style="margin-top:8px">' + (veh.oppId ? 'The vehicle details below are filled in from ' + esc(veh.oppId) + '.' : 'Choose the Motor opportunity this vehicle is insured on. Its details then fill in the form.') + '</div>' +
+      '</div></div>';
+  }
+
+  function pickVehOpp(id) {
+    var veh = S.veh;
+    if (!veh || !veh.pickOpp) return;
+    var o = (veh.pickOpp.all || []).filter(function (x) { return x.id === id; })[0];
+    if (!o) return;
+    veh.pickOpp.open = false; veh.pickOpp.q = o.id;
+    veh.oppId = o.id; veh.name = o.name; veh.loading = true; veh.error = null;
+    veh.values = {}; veh.prefilled = {};
+    veh.display = { opportunity: o.id, customer: o.name };
+    render();
+    loadVehPrefill(o.id, o.name);
+  }
+
+  function loadVehPrefill(oppId, oppName) {
+    var r = { id: oppId, name: oppName };
     if (!LIVE) {
       var v = Object.assign({}, DEMO_VEH.opp[r.id] || {});
       v.opportunity = r.id; v.customer = r.name; v.insuredName = r.name;
@@ -2731,10 +2808,19 @@
   function vehicleFormHtml() {
     var veh = S.veh;
     if (!veh) return '';
+    if (veh.fromList) {
+      var picker = vehOppPickerHtml();
+      if (!veh.oppId) return picker;
+      if (veh.loading || veh.error) return picker + '<div class="card"><div class="empty"><b>' + esc(veh.error || 'Loading ' + veh.oppId + '…') + '</b></div></div>';
+      return picker + vehicleFormBody(veh);
+    }
     if (veh.loading) return '<div class="card"><div class="empty"><b>Loading ' + esc(veh.oppId) + '…</b>' +
       '<span>Pulling the details the opportunity already holds.</span></div></div>';
     if (veh.error) return '<div class="card"><div class="empty"><b>' + esc(veh.error) + '</b></div></div>';
+    return vehicleFormBody(veh);
+  }
 
+  function vehicleFormBody(veh) {
     var fields = [];
     VEH_SECTIONS.forEach(function (s) { s.fields.forEach(function (f) { fields.push(f); }); });
     var shown = fields.filter(function (f) { return f[0] !== 'horsepower' || veh.hasHorsepower; });
@@ -2762,9 +2848,6 @@
         }).join('') + '</div>' : '') +
         '<label class="fs-drop" data-formdrop="1">' + ICON.up + '<b>Drop files here or <u>browse</u></b><small>PDF, images, Word, Excel · max 8 MB</small>' +
           '<input type="file" multiple class="form-file-input" hidden></label></div>';
-    html += '<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">' +
-      '<button class="btn" ' + act('vehsave') + (veh.saving ? ' disabled' : '') + '>' + (veh.saving ? 'Saving…' : 'Save') + '</button>' +
-      '<button class="btn-2" ' + act('vehcancel') + '>Cancel</button></div>';
     return html;
   }
 
@@ -2780,10 +2863,14 @@
     var oppId = veh.oppId;
     var reg = String(v.reg).trim().toUpperCase();
     var files = S.formFiles.slice();
+    var fromList = !!veh.fromList;
     var done = function (note) {
       S.veh = null; S.formFiles = [];
-      go('record', 'opportunities', oppId);
-      S.tab = 0; // Vehicles insured is the first subtab
+      if (fromList) go('vehicles');
+      else {
+        go('record', 'opportunities', oppId);
+        S.tab = 0; // Vehicles insured is the first subtab
+      }
       render();
       say('Vehicle Insured ' + reg + ' created from ' + oppId + (note || ''));
     };
@@ -5612,7 +5699,13 @@
     if (S.screen === 'home') u.push('<span class="cur">Dashboard</span>');
     else {
       u.push('<button ' + act('nav','home') + '>Dashboard</button>');
-      if (S.screen === 'vehview' && S.vehView) {
+      if (S.screen === 'vehview' && S.vehView && S.vehView.fromList) {
+        u.push(SEP + '<button ' + act('nav','vehicles') + '>Vehicles Insured</button>');
+        u.push(SEP + '<span class="cur">' + esc((S.vehView.data && S.vehView.data.name) || 'Vehicle Insured') + '</span>');
+      } else if (S.screen === 'vehicle' && S.veh && S.veh.fromList) {
+        u.push(SEP + '<button ' + act('vehcancel') + '>Vehicles Insured</button>');
+        u.push(SEP + '<span class="cur">New Vehicle Insured</span>');
+      } else if (S.screen === 'vehview' && S.vehView) {
         u.push(SEP + '<button ' + act('nav','list|opportunities') + '>Opportunities</button>');
         if (S.vehView.oppId) u.push(SEP + '<button ' + act('open', 'opportunities|' + S.vehView.oppId) + '>' + esc(S.vehView.oppId) + '</button>');
         u.push(SEP + '<span class="cur">' + esc((S.vehView.data && S.vehView.data.name) || 'Vehicle Insured') + '</span>');
@@ -5655,7 +5748,7 @@
             (S.vehView && S.vehView.oppId ? ' · ' + S.vehView.oppId : '') };
       case 'vehicle':
         return { title: 'New Vehicle Insured', heading: 'New Vehicle Insured',
-          sub: S.veh ? 'From ' + S.veh.oppId + ' · ' + (S.veh.name || '') + ' · Motor' : '' };
+          sub: S.veh ? (S.veh.oppId ? 'From ' + S.veh.oppId + ' · ' + (S.veh.name || '') + ' · Motor' : 'Choose the opportunity first') : '' };
       case 'approvals': return { title:'Approvals', heading:'Approvals', sub:'Placing orders waiting on a decision.' };
       case 'audit': return { title:'Audit trail', heading:'Audit trail', sub: LIVE ? 'Every action taken through the portal, from the audit log in NetSuite. Newest first.' : 'Every status change, newest first.' };
       case 'notifications': return { title:'Notifications', heading:'Notifications', sub:'What changed since you last signed in.' };
@@ -5759,7 +5852,7 @@
   var VIEW_PRESETS = {
     leads: [['Qualified', /^(?!.*unqual).*qualified/i]],
     opportunities: [['In discussion', /discussion/i], ['Won', /won/i], ['Lost', /lost/i]],
-    specs: [['Waiting on insurer', /submit|pending|sent/i], ['Won', /won/i]],
+    // Spec slips: no status views - the Status filter already does Submitted / Won.
     quotations: [['Proposal', /proposal/i], ['Won', /won/i]],
     placing: [['Pending approval', /pending/i]],
     bills: [['Pending approval', /pending/i]],
@@ -6270,6 +6363,16 @@
     if (S.screen === 'list' && can('create', S.type)) {
       secondary = '<button class="btn" ' + act('new', S.type) + '>New ' + esc(SINGULAR[S.type]) + '</button>';
     }
+    if (S.screen === 'vehicle' && S.veh) {
+      // Save and Cancel sit at the top right, like the other forms.
+      var vsv = S.veh;
+      secondary = '<div style="display:flex;gap:10px">' +
+        '<button class="btn-2" ' + act('vehcancel') + '>Cancel</button>' +
+        '<button class="btn" ' + act('vehsave') + (vsv.saving || vsv.loading || !vsv.oppId ? ' disabled' : '') + '>' + (vsv.saving ? 'Saving to NetSuite…' : 'Save') + '</button></div>';
+    }
+    if (S.screen === 'vehicles' && can('view', 'opportunities')) {
+      secondary = '<button class="btn" ' + act('vehnewlist') + '>New Vehicle Insured</button>';
+    }
     if (S.screen === 'list' && S.type === 'opportunities' && filtered('opportunities').length) {
       secondary = '<button class="btn-2 hd-export" ' + act('lexport') + ' title="Download the rows shown as a file Excel opens">' +
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export to Excel</button>' + secondary;
@@ -6400,6 +6503,11 @@
       render();
     }
     if (S.bellOpen && !ev.target.closest('.bell-wrap')) { S.bellOpen = false; render(); }
+    if (S.veh && S.veh.pickOpp && S.veh.pickOpp.open && !ev.target.closest('.vop-combo')) {
+      S.veh.pickOpp.open = false;
+      if (S.veh.oppId) S.veh.pickOpp.q = S.veh.oppId;
+      render();
+    }
     if (S.itemModal && S.itemModal.mode === 'one' && S.itemModal.dd && !ev.target.closest('.im-combo')) {
       S.itemModal.dd = false;
       if (S.itemModal.item) S.itemModal.q = S.itemModal.item.name;
@@ -6618,7 +6726,14 @@
       return;
     }
     if (a === 'vehsave') { saveVehicle(); return; }
-    if (a === 'vehcancel') { var vo = S.veh ? S.veh.oppId : S.id; S.veh = null; go('record', 'opportunities', vo); return; }
+    if (a === 'vehcancel') {
+      if (S.veh && S.veh.fromList) { S.veh = null; go('vehicles'); return; }
+      var vo = S.veh ? S.veh.oppId : S.id; S.veh = null; go('record', 'opportunities', vo); return;
+    }
+    if (a === 'vehnewlist') { openVehicleForm(true); return; }
+    if (a === 'vopopen') { var pko = S.veh && S.veh.pickOpp; if (pko && !pko.open) { pko.open = true; loadVehOppList(); render(); var vi = document.querySelector('[data-bind="vop.q"]'); if (vi) { vi.focus(); vi.select(); } } return; }
+    if (a === 'voptoggle') { var pkt = S.veh && S.veh.pickOpp; if (pkt) { pkt.open = !pkt.open; if (pkt.open) loadVehOppList(); render(); } return; }
+    if (a === 'vopick') { pickVehOpp(arg); return; }
     if (a === 'lineinfo') { say('Line entry arrives with the data Suitelet'); return; }
     if (a === 'formaction') { say(/cover|fleet/i.test(arg) ? arg + ' is on the saved record: open it and use ' + (/fleet/i.test(arg) ? 'Fleet details' : 'Cover details') : arg + ' is not in the portal yet'); return; }
     if (a === 'printcif') {
@@ -6663,6 +6778,14 @@
         if (path === 'modal.fleet') fleetVehiclesFor(v);
         else if (path === 'modal.vehicle' || path === 'modal.newSumInsured') render();
       }
+      return;
+    }
+    if (path === 'vop.q') {
+      var pkq = S.veh && S.veh.pickOpp;
+      if (!pkq || ev.type !== 'input') return;
+      pkq.q = v; pkq.open = true; loadVehOppList(); render();
+      var vqi = document.querySelector('[data-bind="vop.q"]');
+      if (vqi) { vqi.focus(); vqi.setSelectionRange(v.length, v.length); }
       return;
     }
     if (path === 'vl.q') {
@@ -6910,7 +7033,7 @@
       case 'list': return '#/' + S.type;
       // A half-filled form can't come back after a reload: reopen what it was started from.
       case 'form': return S.formFrom ? '#/opportunities/' + enc(S.formFrom) : '#/' + S.type;
-      case 'vehicle': return S.veh ? '#/opportunities/' + enc(S.veh.oppId) : '#/home';
+      case 'vehicle': return !S.veh ? '#/home' : S.veh.fromList ? '#/vehicles' : '#/opportunities/' + enc(S.veh.oppId);
       case 'vehview': return S.vehView ? '#/vehicle/' + enc(S.vehView.id) + (S.vehView.oppId ? '/' + enc(S.vehView.oppId) : '') : '#/home';
       default: return '#/' + S.screen;
     }
@@ -6933,7 +7056,9 @@
   function goParent() {
     if (S.screen === 'form' && S.formFrom) go('record', 'opportunities', S.formFrom);
     else if (S.screen === 'form') { go('list', S.type); refresh(S.type); }
+    else if (S.screen === 'vehicle' && S.veh && S.veh.fromList) { S.veh = null; go('vehicles'); }
     else if (S.screen === 'vehicle' && S.veh) go('record', 'opportunities', S.veh.oppId);
+    else if (S.screen === 'vehview' && S.vehView && S.vehView.fromList) go('vehicles');
     else if (S.screen === 'vehview' && S.vehView && S.vehView.oppId) go('record', 'opportunities', S.vehView.oppId);
     else if (S.screen === 'record') { var t = S.type; go('list', t); refresh(t); }
     else go('home');
@@ -7019,6 +7144,11 @@
   document.documentElement.addEventListener('mouseleave', function () { if (navSliding()) navClose(400); });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && S.bellOpen) { S.bellOpen = false; render(); return; }
+    if (e.key === 'Escape' && S.veh && S.veh.pickOpp && S.veh.pickOpp.open) {
+      S.veh.pickOpp.open = false;
+      if (S.veh.oppId) S.veh.pickOpp.q = S.veh.oppId;
+      render(); return;
+    }
     if (e.key === 'Escape' && S.itemModal && S.itemModal.mode === 'one' && S.itemModal.dd) {
       S.itemModal.dd = false;
       if (S.itemModal.item) S.itemModal.q = S.itemModal.item.name;

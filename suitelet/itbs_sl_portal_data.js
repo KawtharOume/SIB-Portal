@@ -427,6 +427,7 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'leadRelated': simple(res, () => { findRow('leads', body.id, p); return portalLeads.related(body.id); }, "Could not load the lead's opportunities and activities."); return;
       case 'vehiclePrefill': simple(res, () => { findRow('opportunities', body.oppId, p); return portalVehicle.prefill(body.oppId); }, 'Could not load the opportunity.'); return;
       case 'allVehicles': simple(res, () => { needView('opportunities'); return portalVehicle.listAll(body.q, body.page, body.pageSize, { make: body.make, model: body.model }); }, 'Could not load the vehicles from NetSuite.'); return;
+      case 'vehicleOppOptions': simple(res, () => { needView('opportunities'); return portalVehicle.oppOptions(); }, 'Could not load the opportunities.'); return;
       case 'vehicleFilterOptions': simple(res, () => { needView('opportunities'); return portalVehicle.filterOptions(body.make); }, 'Could not load the vehicle filters.'); return;
       case 'vehicleOptions': simple(res, () => { needView('opportunities'); return portalVehicle.options(body.list, body.parent); }, 'Could not load options.'); return;
       case 'listVehicles': simple(res, () => { findRow('opportunities', body.oppId, p); return portalVehicle.listForOpportunity(body.oppId); }, 'Could not load vehicles insured.'); return;

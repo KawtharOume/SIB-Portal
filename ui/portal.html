@@ -1127,6 +1127,7 @@
     'Nationality': 'custentity_itbs_nationality',
     'Category': 'category',
     'Lead Status': 'entitystatus',
+    'Prospect Status': 'entitystatus',
     'Lead Source': 'leadsource',
     'Sales Rep': 'salesrep',
     'Partner': 'partner',
@@ -1849,6 +1850,30 @@
     }
   };
 
+  // New prospect: the same fields as a new lead, created in NetSuite as a
+  // prospect on the SIB Prospect Form, with a Prospect-stage status.
+  FORMS.prospects = {
+    title: 'Prospect',
+    idLabel: 'Prospect ID',
+    actions: [],
+    intro: 'Fill in the prospect details and save. The prospect is created in NetSuite on the SIB Prospect Form as Prospect-02-In Discussion unless you pick another status. Fields marked * are required.',
+    side: [
+      { title: 'System information', rows: [['Custom form', 'SIB Prospect Form'], ['Prospect ID', 'To be generated'], ['Stage', 'Prospect']] },
+      { title: 'What happens next', steps: [
+        ['Prospect created in NetSuite', 'Saved under the primary subsidiary'],
+        ['Print the CIF', 'From the prospect record'],
+        ['Raise an opportunity', 'Pick the prospect on New opportunity']
+      ] }
+    ],
+    sections: FORMS.leads.sections.map(function (sec) {
+      return { title: sec.title.replace(/^Lead /, 'Prospect '), fields: sec.fields.map(function (f) {
+        if (f.label !== 'Lead Status') return f;
+        return D(T('Prospect Status', 's*', ['Prospect-02-In Discussion', 'Prospect-03-Proposal', 'Prospect-04-In Negotiation',
+          'Prospect-05-Purchasing', 'Prospect-07-Closed Lost']), 'Prospect-02-In Discussion');
+      }) };
+    })
+  };
+
   /* ============================================================
      State
      ============================================================ */
@@ -1883,7 +1908,7 @@
     // Lead edit mode: null, or { statusId, saving } while editing a lead's status.
     edit: null, editStatusId: '', leadStatuses: null,
     // New lead form: NetSuite option lists (op 'leadFormOptions') and save-in-progress flag.
-    leadFormOpts: null, formSaving: false,
+    leadFormOpts: null, prospectFormOpts: null, formSaving: false,
     // Live lead record subtabs: { key, loading, error, opportunities, activities }.
     leadRelated: null,
     veh: null,      // the Vehicle Insured form being filled (see openVehicleForm)
@@ -4481,12 +4506,17 @@
     if (type === 'opportunities') { oppCreateOpts(); applyOppDefaults(); }
     if (type === 'specs') specDefaults();
     render();
-    if (type === 'leads' && LIVE && !S.leadFormOpts) {
-      post('leadFormOptions').then(function (opts) {
-        if (opts && typeof opts === 'object') S.leadFormOpts = opts;
-        if (S.screen === 'form' && S.type === 'leads') render();
+    if ((type === 'leads' || type === 'prospects') && LIVE && !entityFormOpts(type)) {
+      post(type === 'leads' ? 'leadFormOptions' : 'prospectFormOptions').then(function (opts) {
+        if (opts && typeof opts === 'object') S[type === 'leads' ? 'leadFormOpts' : 'prospectFormOpts'] = opts;
+        if (S.screen === 'form' && S.type === type) render();
       });
     }
+  }
+
+  /** NetSuite's lists for the New lead / New prospect form (null until loaded). */
+  function entityFormOpts(type) {
+    return type === 'prospects' ? S.prospectFormOpts : type === 'leads' ? S.leadFormOpts : null;
   }
 
   function formDef() {
@@ -4584,12 +4614,13 @@
    * their only option, else their D() default (matched by name).
    */
   function selectState(f) {
-    var nsId = S.type === 'leads' ? LEAD_NS[f.label] : null;
+    var nsId = (S.type === 'leads' || S.type === 'prospects') ? LEAD_NS[f.label] : null;
     var opts, loading = false, live = false;
     if (LIVE && nsId && f.label !== 'Mr./Ms.') {
       live = true;
-      loading = !S.leadFormOpts;
-      opts = (S.leadFormOpts && S.leadFormOpts[nsId]) || [];
+      var fo = entityFormOpts(S.type);
+      loading = !fo;
+      opts = (fo && fo[nsId]) || [];
     } else {
       opts = (Array.isArray(f.extra) ? f.extra : []).map(function (o) { return { id: o, name: o }; });
     }
@@ -5392,41 +5423,42 @@
     if (ltype === 'Individual' && segVal('Identification Type') === 'Passport') {
       values.custentity_itbs_passportnumber = values.custentity_itbs_customer_nic_passport_id;
     }
-    var sub = FORMS.leads.sections[0].fields.filter(function (f) { return f.label === 'Primary Subsidiary'; })[0];
+    var sub = FORMS[S.type].sections[0].fields.filter(function (f) { return f.label === 'Primary Subsidiary'; })[0];
     return { isPerson: ltype === 'Individual', subsidiary: selectState(sub).val, values: values, address: address };
   }
 
   function createLeadLive(ltype) {
     if (S.formSaving) return;
-    if (!S.leadFormOpts) { say('Still loading the form lists from NetSuite'); return; }
+    if (!entityFormOpts(S.type)) { say('Still loading the form lists from NetSuite'); return; }
     var lead = leadPayload(ltype);
-    var missing = [['category', 'Category'], ['entitystatus', 'Lead status'], ['currency', 'Currency']]
+    var missing = [['category', 'Category'], ['entitystatus', S.type === 'prospects' ? 'Prospect status' : 'Lead status'], ['currency', 'Currency']]
       .filter(function (m) { return !lead.values[m[0]]; }).map(function (m) { return m[1]; });
     if (!lead.subsidiary) missing.push('Primary subsidiary');
     if (missing.length) { say(missing.join(', ') + (missing.length > 1 ? ' are' : ' is') + ' required'); return; }
     S.formSaving = true;
     render();
-    saveLeadLive(lead, false);
+    saveLeadLive(lead, false, S.type);
   }
 
   /** A5: NetSuite checks for duplicates first; the user can still save after seeing them. */
-  function saveLeadLive(lead, force) {
-    postFull('createLead', { lead: lead, force: force }).then(function (full) {
+  function saveLeadLive(lead, force, type) {
+    var word = type === 'prospects' ? 'Prospect' : 'Lead';
+    postFull(type === 'prospects' ? 'createProspect' : 'createLead', { lead: lead, force: force }).then(function (full) {
       S.formSaving = false;
       if (full && full.duplicates && full.duplicates.length) {
         S.modal = { kind: 'dups', title: 'Possible duplicate', rows: full.duplicates, values: {},
-          onForce: function () { S.formSaving = true; saveLeadLive(lead, true); } };
+          onForce: function () { S.formSaving = true; saveLeadLive(lead, true, type); } };
         render(); return;
       }
       var res = full && full.data;
       if (S.modal && S.modal.kind === 'dups') closeModal();
       if (!res || !res.id) { render(); return; }  // postFull() already showed NetSuite's message
       // The Suitelet already wrote the audit log entry - only the local feed here.
-      S.audit.unshift({ text: 'Lead ' + res.id + ' created', meta: res.id + ' · ' + user().name, time: 'Just now', dot: '#508223' });
-      say('Lead ' + res.id + ' created in NetSuite');
+      S.audit.unshift({ text: word + ' ' + res.id + ' created', meta: res.id + ' · ' + user().name, time: 'Just now', dot: '#508223' });
+      say(word + ' ' + res.id + ' created in NetSuite');
       S.formVals = {};
-      go('list', 'leads');
-      refresh('leads', 1);
+      go('list', type);
+      refresh(type, 1);
     });
   }
 
@@ -5435,7 +5467,7 @@
     var type = S.type;
     if (type === 'specs') { saveNewSpec(); return; }
     var pick = function (label) { return S.formVals[type + '|' + (S.formVariant || '-') + '|' + label] || ''; };
-    if (type === 'leads') {
+    if (type === 'leads' || type === 'prospects') {
       var ltype = segVal('Type');
       var name, nic = '';
       if (ltype === 'Company') {
@@ -5451,6 +5483,15 @@
         if (!nic) { say(idType + ' number is required'); return; }
       }
       if (LIVE) { createLeadLive(ltype); return; }
+      if (type === 'prospects') {
+        var pid = 'PRO/SIB/' + (3569 + S.data.prospects.length);
+        S.data.prospects.push({ id: pid, name: name, status: pick('Prospect Status') || 'Prospect-02-In Discussion',
+          type: ltype, address: pick('City') || '—', dsu: '—', cif: 'Pending', created: '09/09/2026' });
+        logAudit('Prospect ' + pid + ' created', pid + ' · ' + user().name, '#508223');
+        say('Prospect ' + pid + ' saved');
+        go('record', 'prospects', pid);
+        return;
+      }
       var id = 'LEAD/SIB/' + (3568 + S.data.leads.length - 8);
       S.data.leads.push({
         id: id, name: name, type: ltype,
@@ -6013,31 +6054,32 @@
     }).join('');
 
     if (active) {
-      main += '<div class="card"><div class="tabs">' +
+      // Same subtab card as the opportunity page (oppRecordHtml), so every record looks alike.
+      main += '<div class="card opp-rel"><div class="opp-rel-h"><div class="opp-pills">' +
         det.subs.map(function (s, i) {
-          return '<button class="tab' + (i === tabIdx ? ' on' : '') + '" ' + act('tab', i) + '>' + esc(s.title) + '</button>';
-        }).join('') + '</div>';
-      if (active.action || active.actions) {
-        main += '<div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding:14px 18px 4px">' +
-          (active.action ? '<button class="btn-2" ' + act(active.action.act) + '>' + esc(active.action.label) + '</button>' : '') +
-          (active.actions || []).map(function (b) { return '<button class="btn-2" ' + act(b.act, b.arg) + '>' + esc(b.label) + '</button>'; }).join('') +
-          '</div>';
-      }
+          return '<button class="opp-pill' + (i === tabIdx ? ' on' : '') + '" ' + act('tab', i) + '>' + esc(s.title) + '</button>';
+        }).join('') + '</div>' +
+        ((active.action || active.actions) ? '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
+          (active.action ? '<button class="opp-btn" ' + act(active.action.act) + '>' + esc(active.action.label) + '</button>' : '') +
+          (active.actions || []).map(function (b) { return '<button class="opp-btn" ' + act(b.act, b.arg) + '>' + esc(b.label) + '</button>'; }).join('') +
+          '</div>' : '') +
+        '</div>';
       if (active.loading) {
-        main += '<div style="padding:34px;text-align:center;font-size:13.5px;color:var(--muted)">Loading…</div>';
+        main += '<div class="opp-empty">Loading…</div>';
       } else if (active.rows.length) {
-        main += '<div class="tbl-wrap"><table class="data" style="min-width:560px"><thead><tr>' +
+        main += '<div class="tbl-wrap opp-scroll"><table class="opp-tbl"><thead><tr>' +
           active.cols.map(function (c, i) {
             return '<th' + (i === active.cols.length - 1 ? ' style="text-align:right"' : '') + '>' + esc(c) + '</th>';
           }).join('') + '</tr></thead><tbody>' +
           active.rows.map(function (row, ri) {
             var ln = active.links && active.links[ri];
-            return '<tr' + (ln ? ' ' + act(ln[0], ln[1]) : ' style="cursor:default"') + '>' + row.map(function (c, i) {
-              return '<td' + (i === row.length - 1 ? ' style="text-align:right"' : '') + '>' + esc(c) + '</td>';
+            return '<tr>' + row.map(function (c, i) {
+              var cell = (i === 0 && ln) ? '<a href="#" class="opp-rowlink" ' + act(ln[0], ln[1]) + '>' + esc(c) + '</a>' : esc(c);
+              return '<td' + (i === 0 ? ' class="opp-key"' : '') + (i === row.length - 1 ? ' style="text-align:right"' : '') + '>' + cell + '</td>';
             }).join('') + '</tr>';
           }).join('') + '</tbody></table></div>';
       } else {
-        main += '<div style="padding:34px;text-align:center;font-size:13.5px;color:var(--muted)">' + esc(active.empty || 'No lines on this subtab.') + '</div>';
+        main += '<div class="opp-empty"><div>' + esc(active.empty || 'No lines on this subtab.') + '</div></div>';
       }
       main += '</div>';
     }

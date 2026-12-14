@@ -2201,7 +2201,7 @@
   var COLS = {
     leads: [['ID'],['Name'],['Type'],['Line'],['Status'],['Sales Rep'],['Readiness']],
     opportunities: [['ID'],['Client'],['Policy Class'],['Status'],['Amount','r'],['Prob.','r'],['Exp. Close']],
-    specs: [['ID'],['Client'],['Policy Class'],['Insurer'],['Status'],['Premium','r']],
+    specs: [['ID'],['Client'],['Policy Class'],['Insurer'],['Status'],['Waiting'],['Premium','r']],
     quotations: [['Estimate #'],['Client'],['Policy Class'],['Stage'],['Status'],['Total','r']],
     cra: [['ID'],['Client'],['Policy Class'],['Risk Rating'],['Status']],
     prospects: [['ID'],['Name'],['Status'],['DSU'],['CIF']],
@@ -2214,6 +2214,22 @@
     claims: [['Claim #'],['Policy'],['Client'],['Loss Type'],['Status'],['Reserve','r']]
   };
 
+  /** Days a slip has waited on the insurer (still Submitted): amber from 7 days, red from 14. */
+  function slipWaitDays(r) {
+    if (!/submit/i.test(r.status || '')) return null;
+    var iso = isoFromDmy(r.created);
+    if (!iso) return null;
+    var p = iso.split('-'), d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    var now = new Date(); now.setHours(0, 0, 0, 0);
+    return Math.max(0, Math.round((now - d) / 86400000));
+  }
+  function waitCell(r) {
+    var n = slipWaitDays(r);
+    if (n === null) return { text: '—', align: 'l', weight: '400', fg: 'var(--muted)' };
+    var c = n >= 14 ? { bg: '#fdecea', fg: '#b3311f' } : n >= 7 ? { bg: '#fef3e2', fg: '#9a5b0a' } : { bg: '#f1efed', fg: '#655f5b' };
+    return { badge: true, text: n + (n === 1 ? ' day' : ' days'), bg: c.bg, fg: c.fg };
+  }
+
   function cells(type, r) {
     var t = function (text, align, weight, colour) {
       return { text: text, align: align || 'l', weight: weight || '400', fg: colour || 'var(--ink)' };
@@ -2224,7 +2240,7 @@
     switch (type) {
       case 'leads': return [idc,t(r.name),t(r.type),t(r.line),b(r.status),t(r.rep),t(r.readiness)];
       case 'opportunities': return [idc,t(r.name),t(r.policyClass),b(r.status),t(money(r.amount),'r','600'),t(r.probability+'%','r'),t(r.expClose)];
-      case 'specs': return [idc,t(r.name),t(r.policyClass),t(r.insurer),b(r.status),t(money(r.premium),'r','600')];
+      case 'specs': return [idc,t(r.name),t(r.policyClass),t(r.insurer),b(r.status),waitCell(r),t(money(r.premium),'r','600')];
       case 'quotations': return [idc,t(r.name),t(r.policyClass),t(r.status),b(r.stage),t(money(r.subtotal+r.tax),'r','600')];
       case 'cra': return [idc,t(r.name),t(r.policyClass),b(r.risk),b(r.status)];
       case 'prospects': return [idc,t(r.name),b(r.status),t(r.dsu),b(r.cif)];
@@ -3161,6 +3177,7 @@
       S.formVals[k] = vals[label];
       S.formPre[k] = true;
     });
+    if (S.cbIds) delete S.cbIds.Customer;
     specDefaults();
     formLog('Filled from opportunity ' + r.id);
   }
@@ -3177,8 +3194,25 @@
 
   /* ---- Type-or-pick lists (spec slip Customer and Opportunity) ----
      Click to scroll the whole list, or type a name or number to narrow it. */
-  var CB_FIELDS = { specs: { 'Customer': 1, 'Opportunity': 1 } };
+  var CB_FIELDS = { specs: { 'Customer': 1, 'Opportunity': 1, 'Insurer': 1 } };
   var CB_SHOW = 200;
+
+  /** Insurers SIB uses (live: from NetSuite's spec slips; demo: from the sample records). */
+  function specInsurers() {
+    if (S.specInsurers) return S.specInsurers;
+    if (!LIVE) {
+      var seen = {};
+      ['specs', 'placing', 'policies'].forEach(function (t) { (S.data[t] || []).forEach(function (r) { if (r.insurer && r.insurer !== '-') seen[r.insurer] = 1; }); });
+      S.specInsurers = Object.keys(seen).sort().map(function (n) { return { id: n, name: n }; });
+      return S.specInsurers;
+    }
+    if (!S.specInsurersLoading) {
+      S.specInsurersLoading = true;
+      post('specInsurers', {}).then(function (d) { S.specInsurers = Array.isArray(d) ? d : []; S.specInsurersLoading = false; render(); })
+        .catch(function () { S.specInsurers = []; S.specInsurersLoading = false; render(); });
+    }
+    return null;
+  }
 
   function cbState(label) { S.cb = S.cb || {}; return S.cb[label] || (S.cb[label] = { q: '', open: false }); }
 
@@ -3190,7 +3224,12 @@
       if (p.allError) return { error: p.allError };
       if (!p.all) return { loading: true };
       var seenC = {};
-      return { rows: p.all.filter(function (e) { if (seenC[e.name]) return false; seenC[e.name] = 1; return true; }).map(function (e) { return { id: e.name, title: e.name, sub: [e.code, e.stage].filter(Boolean).join(' · ') }; }) };
+      return { rows: p.all.filter(function (e) { if (seenC[e.name]) return false; seenC[e.name] = 1; return true; }).map(function (e) { return { id: e.name, title: e.name, sub: [e.code, e.stage].filter(Boolean).join(' · '), nsId: e.id }; }) };
+    }
+    if (label === 'Insurer') {
+      var ins = specInsurers();
+      if (!ins) return { loading: true };
+      return { rows: ins.map(function (o) { return { id: o.name, title: o.name, sub: '', nsId: o.id }; }) };
     }
     if (label === 'Opportunity') {
       var src = c.rows || (LIVE && liveT('opportunities') ? null : S.data.opportunities || []);
@@ -3482,6 +3521,11 @@
       f = [{ key: 'insurer', label: 'Insurer', type: 'select', options: function () { return filterOptionsFor('specs').insurer || []; } },
         { key: 'sumInsured', label: 'Sum insured', type: 'number' },
         { key: 'premium', label: 'Premium', type: 'number' }];
+    } else if (a.form === 'lost') {
+      f = [{ key: 'reason', label: 'Why was it lost?', type: 'select', required: true, options: function () {
+          return ['Client chose another broker', 'Premium too high', 'Insurer declined the risk', 'Client no longer needs cover', 'No answer from the client', 'Other']
+            .map(function (x) { return { id: x, name: x }; }); } },
+        { key: 'details', label: 'Details (optional)', type: 'textarea' }];
     } else if (a.form === 'reason') {
       f = [{ key: 'reason', label: 'Reason', type: 'textarea', required: true }];
     } else if (a.form === 'payment') {
@@ -3491,6 +3535,42 @@
     } else f = [];
     S.modal = { kind: 'action', type: type, id: r.id, key: a.key, title: a.label + ' — ' + r.id, desc: a.desc, fields: f, values: v, ok: a.label };
     render();
+  }
+
+  /** Edit a saved spec slip: insurer, amounts, period of insurance and memo, read from NetSuite first. */
+  function openSpecEdit() {
+    var r = rec(); if (!r) return;
+    var lists = { insurer: [] };
+    var fields = [{ key: 'insurer', label: 'Insurer', type: 'select', required: true, options: function () { return lists.insurer; } },
+      { key: 'premium', label: 'Premium', type: 'number' }, { key: 'sumInsured', label: 'Sum insured', type: 'number' },
+      { key: 'startDate', label: 'Period of insurance start', type: 'date' }, { key: 'endDate', label: 'Period of insurance end', type: 'date' },
+      { key: 'memo', label: 'Memo', type: 'textarea' }];
+    S.modal = { kind: 'specedit', type: 'specs', id: r.id, title: 'Edit — ' + r.id, ok: 'Save', fields: fields, values: {}, busy: true,
+      desc: 'Changes are saved on the slip in NetSuite.' };
+    render();
+    post('specEdit', { id: r.id }).then(function (d) {
+      if (!S.modal || S.modal.kind !== 'specedit') return;
+      if (!d) { closeModal(); render(); return; }
+      lists.insurer = (d.lists && d.lists.insurer) || [];
+      S.modal.values = d.values || {}; S.modal.busy = false; render();
+    });
+  }
+
+  function saveSpecEdit() {
+    var m = S.modal;
+    if (m.values.startDate && m.values.endDate && m.values.endDate < m.values.startDate) { say('The end date is before the start date'); return; }
+    m.busy = true; render();
+    postFull('specUpdate', { id: m.id, values: m.values }).then(function (res) {
+      if (!res || res.status !== 'ok') { if (S.modal) S.modal.busy = false; say((res && res.message) || 'Could not save'); render(); return; }
+      if (res.data) {
+        var list = S.data.specs || [];
+        for (var i = 0; i < list.length; i++) if (list[i].id === m.id) { list[i] = Object.assign({}, list[i], res.data); break; }
+      }
+      closeModal();
+      say(m.id + ' saved');
+      loadRecord('specs', m.id, true);
+      render();
+    });
   }
 
   function openEmail(type, r) {
@@ -3752,6 +3832,7 @@
     if (m.kind === 'dups') { m.busy = true; render(); m.onForce(); return; }
     if (m.kind === 'covers') { saveCovers(); return; }
     if (m.kind === 'fleet') { saveFleet(); return; }
+    if (m.kind === 'specedit') { saveSpecEdit(); return; }
     m.busy = true; render();
     var op = m.kind === 'email' ? 'sendEmail' : 'addActivity';
     var payload = { resource: m.type, id: m.id };
@@ -3825,6 +3906,7 @@
     (d.actions || []).slice(1).forEach(function (a) {
       h += '<button class="' + cls + '" ' + act('doact', a.key) + (S.busy ? ' disabled' : '') + '>' + esc(a.label) + '</button>';
     });
+    if (S.type === 'specs' && can('edit', 'specs')) h += '<button class="' + cls + '" ' + act('specedit') + (S.busy ? ' disabled' : '') + '>Edit</button>';
     if ((S.type === 'specs' || S.type === 'endorsements') && can('edit', S.type)) h += '<button class="' + cls + '" ' + act('covers') + '>Cover details</button>';
     if (S.type === 'endorsements' && can('edit', 'endorsements')) h += '<button class="' + cls + '" ' + act('fleet') + '>Fleet details</button>';
     if (d.canPrint) {
@@ -4231,7 +4313,7 @@
     S.formVariant = def.variants ? Object.keys(def.variants)[0] : null;
     S.formSaving = false;
     window.scrollTo(0, 0);
-    S.cb = {}; S.specMore = false;
+    S.cb = {}; S.cbIds = {}; S.specMore = false;
     if (type === 'opportunities') { oppCreateOpts(); applyOppDefaults(); }
     if (type === 'specs') specDefaults();
     render();
@@ -4493,7 +4575,7 @@
   }
   function linesTotal() { return (S.oppLines || []).reduce(function (t, l) { return t + lineCalc(l).amount; }, 0); }
 
-  function lineItemsCardHtml(v) {
+  function lineItemsCardHtml(v, title) {
     var lines = S.oppLines || [];
     var cell = function (i, k, cls, ph) {
       return '<input class="li-in' + (cls ? ' ' + cls : '') + '" data-bind="ol.' + i + '.' + k + '" value="' + esc(lines[i][k] || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>';
@@ -4526,7 +4608,7 @@
     }).join('') : '<tr><td colspan="' + head.length + '" class="li-empty">No items yet. Use Add item or Add multiple.</td></tr>';
     var total = linesTotal();
     return '<div class="card onf-card li-card">' +
-      '<div class="li-h"><div class="onf-h" style="margin:0">Line items</div><div class="li-acts">' +
+      '<div class="li-h"><div class="onf-h" style="margin:0">' + esc(title || 'Line items') + '</div><div class="li-acts">' +
         '<button class="btn-2 li-btn" ' + act('imopen', 'multi') + '>' + ICON.grid + 'Add multiple</button>' +
         '<button class="btn-2 li-btn" ' + act('imopen', 'one') + '>' + ICON.plus + 'Add item</button></div></div>' +
       (v.lineHeader && v.lineHeader.length ? '<div class="li-cur">' + v.lineHeader.map(fieldHtml).join('') + '</div>' : '') +
@@ -4895,6 +4977,74 @@
     }).catch(function () { S.oppSaving = false; say('Could not reach NetSuite to save'); render(); });
   }
 
+  /** New spec slip -> NetSuite (op specCreate), then open it. What NetSuite needs is checked first. */
+  function saveNewSpec() {
+    if (S.formSaving) return;
+    var pick = function (label) { var v = S.formVals[fKey(label)]; return v === undefined || v === null ? '' : String(v); };
+    var ids = S.cbIds || {};
+    var values = {
+      type: S.formVariant === 'Non-Motor' ? 'Non-Motor' : 'Motor', opportunity: pick('Opportunity'), customerId: ids.Customer || '',
+      insurer: ids.Insurer || '', date: pick('Date'), startDate: pick('Period of Insurance Start Date'),
+      endDate: pick('Period of Insurance End Date'), premium: pick('Premium'), sumInsured: pick('Sum Insured'), memo: pick('Memo')
+    };
+    var missing = [];
+    if (!values.opportunity) missing.push('Opportunity');
+    if (!pick('Customer')) missing.push('Customer');
+    if (!pick('Insurer')) missing.push('Insurer');
+    if (!values.date) missing.push('Date');
+    if (!values.startDate) missing.push('Period of Insurance Start Date');
+    if (!values.endDate) missing.push('Period of Insurance End Date');
+    if (values.startDate && values.endDate && values.endDate < values.startDate) missing.push('an end date after the start date');
+    if (missing.length) { S.formMissing = missing; say('Please fill in: ' + missing.join(', ')); render(); return; }
+    S.formMissing = null;
+    var lines = (S.oppLines || []).map(function (l) {
+      return { itemId: l.itemId, qty: l.qty, rate: l.rate, amount: l.amount, description: l.description, taxCode: l.tax };
+    });
+    var files = S.formFiles.slice();
+    var finish = function (tranid, row) {
+      S.formSaving = false;
+      if (row) {
+        S.data.specs = (S.data.specs || []).filter(function (r) { return r.id !== row.id; });
+        S.data.specs.unshift(row);
+      }
+      S.audit.unshift({ text: 'Specification slip ' + tranid + ' created', meta: tranid + ' · ' + user().name, time: 'Just now', dot: '#508223' });
+      go('record', 'specs', tranid);
+      render();
+    };
+    if (!LIVE || !liveT('specs')) {
+      var n = 6066;
+      (S.data.specs || []).forEach(function (r) { var m = String(r.id).match(/(\d+)$/); if (m) n = Math.max(n, Number(m[1])); });
+      var tranid = 'SPS/SIB/' + (n + 1);
+      var opp = (S.data.opportunities || []).filter(function (r) { return r.id === values.opportunity; })[0] || {};
+      var prem = numOf(values.premium) || linesTotal();
+      finish(tranid, { id: tranid, name: pick('Customer'), policyClass: opp.policyClass || pick('Class') || '-', insurer: pick('Insurer'),
+        status: 'Submitted', premium: prem, sumInsured: numOf(values.sumInsured), opportunity: values.opportunity, type: values.type,
+        created: values.date.split('-').reverse().join('/') });
+      say('Specification slip ' + tranid + ' saved (demo: not sent to NetSuite)');
+      return;
+    }
+    S.formSaving = true; render();
+    postFull('specCreate', { values: values, lines: lines }).then(function (res) {
+      if (!res || res.status !== 'ok' || !res.data) {
+        S.formSaving = false;
+        say((res && res.message) || 'Could not save the specification slip');
+        render();
+        return;
+      }
+      var tranid = res.data.tranid, chain = Promise.resolve(), failed = [];
+      files.forEach(function (f) {
+        chain = chain.then(function () { return readFileAsDataUri(f.file); })
+          .then(function (uri) { return postFull('uploadFile', { resource: 'specs', id: tranid, name: f.name, dataUri: uri }); })
+          .then(function (r) { if (!r || r.status !== 'ok') failed.push(f.name); })
+          .catch(function () { failed.push(f.name); });
+      });
+      chain.then(function () {
+        say('Specification slip ' + tranid + ' created in NetSuite' + (failed.length ? ' · could not attach ' + failed.join(', ') : ''));
+        finish(tranid, res.data.row);
+      });
+    }).catch(function () { S.formSaving = false; say('Could not reach NetSuite to save'); render(); });
+  }
+
   /* New opportunity: grouped fields on the left, a sticky summary with
      Save on the right, a compact Details box and a plain Items card. */
   function oppNewFormHtml(fd) {
@@ -5012,20 +5162,20 @@
         row('Cover', from ? dmyFromIso(from) + (to ? ' – ' + dmyFromIso(to) : '') : '') +
         '<div class="onf-sum-note">Document # is generated when you save.</div>' +
         (S.formMissing && S.formMissing.length ? '<div class="onf-miss">Please fill in: ' + esc(S.formMissing.join(', ')) + '</div>' : '') +
-        '<button class="btn onf-save" ' + act('save') + (S.formSaving ? ' disabled' : '') + '>' + (S.formSaving ? 'Saving…' : 'Save slip') + '</button>' +
+        '<button class="btn onf-save" ' + act('save') + (S.formSaving ? ' disabled' : '') + '>' + (S.formSaving ? 'Saving to NetSuite…' : 'Save slip') + '</button>' +
         (S.formFrom
           ? '<button class="btn-2 onf-save" ' + act('open', 'opportunities|' + S.formFrom) + '>Cancel</button>'
           : '<button class="btn-2 onf-save" ' + act('nav', 'list|specs') + '>Cancel</button>') +
-        '<div class="onf-sum-note" style="margin-bottom:0">Cover details and the slip\'s notes, emails and history are on the slip once it is saved.</div>' +
+        '<div class="onf-sum-note" style="margin-bottom:0">Saved to NetSuite: customer, opportunity, insurer, dates, premium, sum insured, memo and premium lines. ' +
+        'Department, class, location, type and vehicle come from the opportunity. Cover details, notes and emails are on the slip once it is saved.</div>' +
       '</div>';
-    return '<div class="onf"><div class="onf-main">' + main + '</div><div class="onf-side">' + side + formSideCardsHtml() + '</div></div>';
+    return '<div class="onf"><div class="onf-main">' + main + '</div><div class="onf-side">' + side + formSideCardsHtml() + '</div></div>' + itemModalHtml();
   }
 
-  /** The slip's premium lines: shown so staff know where they go; entry comes once spec slips save to NetSuite. */
+  /** The slip's premium lines: same editor and NetSuite item list as New opportunity. No lines = the opportunity's lines are copied. */
   function specLinesCardHtml() {
-    return '<div class="card onf-card"><div class="onf-h">Premium lines<span class="onf-sub">What is insured and what it costs, one line each</span></div>' +
-      '<div class="tbl-wrap"><table class="data"><thead><tr><th>Item</th><th>Description</th><th style="text-align:right">Amount</th></tr></thead>' +
-      '<tbody><tr><td colspan="3" class="onf-empty" style="padding:14px 16px">Coming soon: lines can be added here once spec slips save to NetSuite.</td></tr></tbody></table></div></div>';
+    return lineItemsCardHtml({ lineHeader: [] }, 'Premium lines') +
+      (S.oppLines && S.oppLines.length ? '' : '<div class="onf-sub" style="margin:-8px 4px 0">No lines added: the opportunity\'s lines are copied when you save.</div>');
   }
 
   function formHtmlGeneric() {
@@ -5119,19 +5269,7 @@
   function saveForm() {
     if (S.type === 'opportunities') { saveNewOpp(); return; }
     var type = S.type;
-    if (type === 'specs') {
-      var fds = formDef(), miss = [];
-      fds.v.sections.forEach(function (sec) {
-        (sec.fields || []).filter(fieldShown).forEach(function (f) {
-          if (f.type.slice(-1) !== '*' || f.type.charAt(0) === 'r') return;
-          var t0 = f.type.charAt(0), raw = S.formVals[fKey(f.label)];
-          var has = t0 === 's' && !(CB_FIELDS.specs[f.label]) ? !!selectState(f).val : !!String(raw === undefined ? '' : raw).trim();
-          if (!has && miss.indexOf(f.label) === -1) miss.push(f.label);
-        });
-      });
-      S.formMissing = miss.length ? miss : null;
-      if (miss.length) { render(); say('Please fill in: ' + miss.join(', ')); return; }
-    }
+    if (type === 'specs') { saveNewSpec(); return; }
     var pick = function (label) { return S.formVals[type + '|' + (S.formVariant || '-') + '|' + label] || ''; };
     if (type === 'leads') {
       var ltype = segVal('Type');
@@ -6215,6 +6353,7 @@
       return;
     }
     if (a === 'entopen') { openEntityList(); return; }
+    if (a === 'specedit') { if (!LIVE || !liveT('specs')) { say('Editing a slip runs in the live portal: it saves to NetSuite.'); return; } openSpecEdit(); return; }
     if (a === 'specmore') { S.specMore = !S.specMore; render(); return; }
     if (a === 'cbopen') { if (!cbState(arg).open) cbOpen(arg); return; }
     if (a === 'cbtoggle') { if (cbState(arg).open) { cbState(arg).open = false; render(); } else cbOpen(arg); return; }
@@ -6224,6 +6363,7 @@
       cbState(cbl).open = false; cbState(cbl).q = '';
       if (cbo) {
         S.formVals[fKey(cbl)] = cbo.id; delete S.formPre[fKey(cbl)];
+        S.cbIds = S.cbIds || {}; S.cbIds[cbl] = cbo.nsId || '';
         if (S.formMissing) S.formMissing = S.formMissing.filter(function (x) { return x !== cbl; });
         if (cbl === 'Opportunity' && cbo.row) { fillSpecFromOpp(cbo.row); say('Filled in from ' + cbo.row.id + '. Check the shaded fields.'); }
         else formLog(cbl + ' set to ' + cbo.title);

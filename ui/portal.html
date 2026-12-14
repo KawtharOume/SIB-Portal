@@ -3840,12 +3840,14 @@
     };
     var searchBox = '<label class="of-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
       '<input type="text" placeholder="Search ' + esc(String(TITLES[type] || '').toLowerCase()) + '…" aria-label="Search ' + esc(TITLES[type]) + '" value="' + esc(f.q || '') + '" data-bind="flt.q"></label>';
-    // Opportunities: no Date or Line pill - neither the created date nor
-    // Motor/Non-Motor is a column there (Policy class covers the line).
+    // No Line pill on lists that have Policy class: Policy class already
+    // says Motor or not, so both pills offered "Motor" and did the same.
+    // Opportunities: no Date pill either (the created date isn't a column).
     var opp = type === 'opportunities';
+    var hasPc = o.loading || !!(o.policyClass && o.policyClass.length) || !!f.policyClass;
     return '<div class="of-bar">' + searchBox +
       (opp ? '' : rangePill('date', 'Date', 'from', 'to')) +
-      (opp ? '' : pill('line', 'Line', o.line)) + pill('status', 'Status', o.status) + pill('rep', 'Sales rep', o.rep) +
+      (opp || (hasPc && !f.line) ? '' : pill('line', 'Line', o.line)) + pill('status', 'Status', o.status) + pill('rep', 'Sales rep', o.rep) +
       pill('insurer', 'Insurer', o.insurer) + pill('policyClass', 'Policy class', o.policyClass) + pill('dept', 'Department', o.dept) +
       (o.hasClose ? rangePill('close', 'Exp. close', 'closeFrom', 'closeTo') : '') +
       (filterActive(type) ? '<button class="of-clear" ' + act('fltclear') + '>Clear all</button>' : '') +
@@ -4086,10 +4088,11 @@
         }).join('') : '<option>Loading from NetSuite…</option>') + '</select>';
       return '<div style="min-width:0">' + lbl() + body + '</div>';
     }
-    if (S.screen === 'form' && t === 's' && f.label === 'Type' && S.type === 'opportunities' && FORMS.opportunities.variants) {
-      // Type chooses Motor or Non-Motor, which swaps the rest of the form.
+    if (S.screen === 'form' && t === 's' && f.label === 'Type' && FORMS[S.type] && FORMS[S.type].variants) {
+      // Type chooses Motor or Non-Motor, which swaps the rest of the form
+      // (same on every Motor/Non-Motor form, as on opportunities).
       body = '<select class="fld f-in" data-bind="formVariant">' +
-        Object.keys(FORMS.opportunities.variants).map(function (o) {
+        Object.keys(FORMS[S.type].variants).map(function (o) {
           return '<option' + (o === S.formVariant ? ' selected' : '') + '>' + esc(o) + '</option>';
         }).join('') + '</select>';
       return '<div style="min-width:0">' + lbl() + body + '</div>';
@@ -4742,12 +4745,7 @@
     if (S.type === 'opportunities' && fd.variants) return oppNewFormHtml(fd);
     var def = fd.def, v = fd.v;
     var html = '';
-    if (fd.variants) {
-      html += '<div class="lob-row"><span class="lob-label">LINE OF BUSINESS</span>' +
-        fd.variants.map(function (name) {
-          return '<button class="chip' + (S.formVariant === name ? ' on' : '') + '" ' + act('variant', name) + '>' + esc(name) + '</button>';
-        }).join('') + '</div>';
-    }
+    // Motor/Non-Motor is picked in the Type field (see fieldHtml), as on opportunities.
     if (def.note) html += '<div class="note">' + esc(def.note) + '</div>';
     var meta = 'New · Created by <b>' + esc(user().name) + '</b>';
     if (def.side) {
@@ -6026,7 +6024,7 @@
       return;
     }
     if (path === 'formVariant') {
-      if (ev.type === 'change' && v !== S.formVariant) { S.formVariant = v; applyOppDefaults(); formLog('Type changed to ' + v); render(); }
+      if (ev.type === 'change' && v !== S.formVariant) { S.formVariant = v; if (S.type === 'opportunities') applyOppDefaults(); formLog('Type changed to ' + v); render(); }
       return;
     }
     if (path === 'oppf.q') {

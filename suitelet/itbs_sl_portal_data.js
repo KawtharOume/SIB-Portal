@@ -33,7 +33,8 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
   const MODULE = {
     leads: 'Pipeline', prospects: 'Pipeline', opportunities: 'Pipeline', specs: 'Pipeline', quotations: 'Pipeline',
     cra: 'Compliance', placing: 'Placement', bills: 'Placement', policies: 'Placement',
-    invoices: 'Finance', payments: 'Finance', endorsements: 'Servicing', claims: 'Servicing'
+    invoices: 'Finance', payments: 'Finance', endorsements: 'Servicing', claims: 'Servicing',
+    vehicles: 'Pipeline'
   };
   const isTranType = r => ['leads', 'prospects', 'cra', 'endorsements', 'claims'].indexOf(r) === -1;
 
@@ -196,23 +197,26 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
 
   /* ---------------- Files (attachments) ---------------- */
 
+  // Vehicles Insured have no permission of their own: they follow opportunities.
+  const permFor = resource => (resource === 'vehicles' ? 'opportunities' : resource);
+
   function handleListFiles(res, body, p) {
     if (!body.resource || !body.id) { fail(res, 'Missing resource or record id.'); return; }
-    if (!perms.can(p, 'view', body.resource)) { fail(res, 'Your portal role does not include ' + body.resource + '.'); return; }
+    if (!perms.can(p, 'view', permFor(body.resource))) { fail(res, 'Your portal role does not include ' + body.resource + '.'); return; }
     try { ok(res, portalFiles.listAttachedFiles(body.resource, body.id)); }
     catch (err) { log.error({ title: 'itbs_sl_portal_data listFiles failed', details: err }); fail(res, 'Could not load attachments.'); }
   }
 
   function handleGetFile(res, body, p) {
     if (!body.resource || !body.id || !body.fileId) { fail(res, 'Missing resource, record id or file id.'); return; }
-    if (!perms.can(p, 'view', body.resource)) { fail(res, 'Your portal role does not include ' + body.resource + '.'); return; }
+    if (!perms.can(p, 'view', permFor(body.resource))) { fail(res, 'Your portal role does not include ' + body.resource + '.'); return; }
     try { ok(res, portalFiles.getFile(body.resource, body.id, body.fileId)); }
     catch (err) { log.error({ title: 'itbs_sl_portal_data getFile failed', details: err }); fail(res, err.message || 'Could not load file.'); }
   }
 
   function handleUploadFile(res, body, user, p) {
     if (!body.resource || !body.id || !body.name || !body.dataUri) { fail(res, 'Missing file data.'); return; }
-    if (!perms.can(p, 'edit', body.resource)) { fail(res, 'Your portal role cannot change ' + body.resource + '.'); return; }
+    if (!perms.can(p, 'edit', permFor(body.resource))) { fail(res, 'Your portal role cannot change ' + body.resource + '.'); return; }
     try {
       const saved = portalFiles.uploadFile(body.resource, body.id, body.name, body.dataUri);
       audit.write({ action: 'uploadFile', module: MODULE[body.resource] || 'Portal', ok: true,
@@ -390,6 +394,12 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'vehicleOptions': simple(res, () => { needView('opportunities'); return portalVehicle.options(body.list, body.parent); }, 'Could not load options.'); return;
       case 'listVehicles': simple(res, () => { findRow('opportunities', body.oppId, p); return portalVehicle.listForOpportunity(body.oppId); }, 'Could not load vehicles insured.'); return;
       case 'createVehicle': handleCreateVehicle(res, body, user, p); return;
+      case 'printVehicle': simple(res, () => {
+        needView('opportunities');
+        const doc = portalVehicle.printPdf(body.id);
+        audit.write({ action: 'print', module: 'Pipeline', ok: true, message: 'Vehicle ' + body.id + ' printed (' + doc.name + ')', user: who(user) });
+        return doc;
+      }, 'Could not print the vehicle.'); return;
       case 'getVehicle': simple(res, () => { needView('opportunities'); const v = portalVehicle.get(body.id); if (!v) throw new Error('Vehicle not found.'); return v; }, 'Could not load the vehicle.'); return;
       case 'oppEdit': simple(res, () => { findRow('opportunities', body.oppId, p); perms.require(p, 'edit', 'opportunities', 'edit opportunities'); return portalOpp.editData(body.oppId); }, 'Could not open the opportunity for editing.'); return;
       case 'oppUpdate': handleOppUpdate(res, body, user, p); return;

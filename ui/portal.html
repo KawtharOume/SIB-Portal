@@ -382,7 +382,7 @@
   .form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 22px; padding:18px 22px 22px; }
   @media (max-width:700px) { .form-grid { grid-template-columns:1fr; } }
   .form-l { font-size:13px; font-weight:700; color:#312d2a; margin-bottom:6px; }
-  .form-l .req { font-style:normal; color:#c74634; }
+  .req, .form-l .req { font-style:normal; color:#c74634; font-weight:600; }
   .form-card .fld.f-in { height:40px; font-size:14px; border-radius:8px; padding:0 12px; }
   .form-card select.fld.f-in { padding-right:34px; }
   .form-card .fld.f-area { font-size:14px; border-radius:8px; min-height:72px; }
@@ -2049,6 +2049,7 @@
     reader.onload = function () {
       if (!LIVE) {
         if (S.attachments.key !== key) return;
+        S.attachments.uploading = null;
         S.attachments.list.push({ id: 'demo-' + Date.now() + Math.random(), name: fileObj.name, size: fileObj.size,
           mime: fileObj.type || 'application/octet-stream', dataUri: reader.result });
         render();
@@ -2656,7 +2657,7 @@
     }
     return '<div style="min-width:0' + (kind === 'a' ? ';grid-column:1/-1' : '') + '">' +
       '<div class="f-l" style="margin-bottom:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
-        esc(label) + (req ? ' *' : '') + '</div>' +
+        esc(label) + (req ? REQ_STAR : '') + '</div>' +
       body + '</div>';
   }
 
@@ -2823,15 +2824,25 @@
       : (/^(xlsx?|csv)$/.test(ext) ? ['#edf6e6', '#508223'] : ['#f1efed', '#4a4542']));
     return '<span class="opp-fbadge" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(ext.slice(0, 4).toUpperCase()) + '</span>';
   }
-  function oppFiles(r) {
+  /** The attachments card for whichever record S.attachments belongs to. */
+  function filesFor(type, id) {
     var a = S.attachments;
-    return a.key === attachmentsKey('opportunities', r.id) ? a : null;
+    return a.key === attachmentsKey(type, id) ? a : null;
   }
 
-  /** Attachments for the opportunity: a full-width card at the bottom of the page. */
+  /** Attachments for the opportunity: files can be added only in Edit. */
   function oppFilesHtml(r) {
-    var a = oppFiles(r);
-    var arg = 'opportunities|' + r.id;
+    return filesCardHtml('opportunities', r.id, !!(S.oppEdit && S.oppEdit.id === r.id), 'No attachments yet. Press Edit to add files.');
+  }
+
+  /** Attachments for a Vehicle Insured: a full-width card under its details. */
+  function vehFilesHtml(id) {
+    return filesCardHtml('vehicles', id, true, 'No attachments yet.');
+  }
+
+  function filesCardHtml(type, id, canAdd, emptyText) {
+    var a = filesFor(type, id);
+    var arg = type + '|' + id;
     var input = '<input type="file" multiple class="attach-input" data-arg="' + esc(arg) + '" style="display:none">';
     var count = a && a.list ? a.list.length : 0;
     var body;
@@ -2840,20 +2851,21 @@
     } else if (a.error) {
       body = '<div class="err" style="margin:0">' + esc(a.error) + '</div>';
     } else {
-      // Files can be added only while the opportunity is in Edit; viewing just lists them.
-      var editing = S.oppEdit && S.oppEdit.id === r.id;
-      body = (a.list.length || editing ? '<div class="opp-files">' + a.list.map(function (f) {
-        return '<button class="opp-file" ' + act('viewfile', arg + '|' + f.id) + ' title="' + esc(f.name) + '">' + fileBadge(f.name) +
-          '<span style="min-width:0;text-align:left"><b>' + esc(f.name) + '</b><small>' + esc(fileSize(f.size) || 'View') + '</small></span></button>';
-      }).join('') +
-        (editing ? '<label class="opp-drop" data-drop="' + esc(arg) + '">' + ICON.up + '<span><b>Drop files here or <u>browse</u></b><small>PDF, images, Word or Excel · up to 8 MB</small></span>' + input + '</label>' : '') +
-      '</div>' : '<div class="opp-nofiles">No attachments yet. Press Edit to add files.</div>');
+      body = (a.list.length || canAdd || a.uploading ? '<div class="opp-files">' +
+        (a.uploading ? '<div class="opp-file">' + fileBadge(a.uploading) + '<span style="min-width:0;text-align:left"><b>' + esc(a.uploading) + '</b><small>Uploading…</small></span></div>' : '') +
+        a.list.map(function (f) {
+          return '<button class="opp-file" ' + act('viewfile', arg + '|' + f.id) + ' title="' + esc(f.name) + '">' + fileBadge(f.name) +
+            '<span style="min-width:0;text-align:left"><b>' + esc(f.name) + '</b><small>' + esc(fileSize(f.size) || 'View') + '</small></span></button>';
+        }).join('') +
+        (canAdd ? '<label class="opp-drop" data-drop="' + esc(arg) + '">' + ICON.up + '<span><b>Drop files here or <u>browse</u></b><small>PDF, images, Word or Excel · up to 8 MB</small></span>' + input + '</label>' : '') +
+      '</div>' : '<div class="opp-nofiles">' + esc(emptyText) + '</div>');
     }
     var parts = attachPreviewParts(S.attachments);
     return '<div class="card opp-filecard" id="opp-files"><div class="opp-filecard-h"><div class="opp-h2" style="border:0;margin:0;padding:0">Attachments' +
         '<span class="opp-count">' + count + '</span></div></div>' +
       body + (a ? parts.preview : '') + '</div>' + (a ? parts.overlay : '');
   }
+
 
   function oppRecordHtml(r) {
     var det = detail(r);
@@ -2881,7 +2893,7 @@
       (S.oppEdit && S.oppEdit.id === r.id ? '<span class="opp-h2-note">' + (S.oppEdit.loading ? 'Loading…' : 'Editing') + '</span>' : '') + '</div>' +
       '<div class="opp-grid">' + info.map(function (f) {
         var v = (f[1] === null || f[1] === undefined || f[1] === '' || f[1] === '-') ? '—' : f[1];
-        if (editing && f[3]) return '<div><label class="opp-l">' + esc(f[0]) + (f[3] === 'status' || f[3] === 'expClose' ? ' *' : '') + '</label>' + oppEditInputHtml(f[3]) + '</div>';
+        if (editing && f[3]) return '<div><label class="opp-l">' + esc(f[0]) + (f[3] === 'status' || f[3] === 'expClose' ? REQ_STAR : '') + '</label>' + oppEditInputHtml(f[3]) + '</div>';
         return '<div><div class="opp-l">' + esc(f[0]) + '</div>' +
           (f[2] ? '<a href="#" class="opp-v" ' + act('open', f[2]) + '>' + esc(v) + '</a>' : '<div class="opp-v">' + esc(v) + '</div>') + '</div>';
       }).join('') + '</div></div>' +
@@ -2903,7 +2915,7 @@
         det.subs.map(function (s, i) {
           return '<button class="opp-pill' + (i === tabIdx ? ' on' : '') + '" ' + act('tab', i) + '>' + esc(s.title) + '</button>';
         }).join('') + '</div><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">' + meta +
-        (active.action ? '<button class="opp-btn" ' + act(active.action.act) + '>' + ICON.car + esc(active.action.label) + '</button>' : '') +
+        (active.action && S.oppEdit && S.oppEdit.id === r.id ? '<button class="opp-btn" ' + act(active.action.act) + '>' + ICON.car + esc(active.action.label) + '</button>' : '') +
         '</div></div>';
       if (active.loading) {
         html += '<div class="opp-empty">Loading…</div>';
@@ -3069,6 +3081,12 @@
     S.screen = 'vehview'; S.query = '';
     S.navPush = true;  // its own browser history entry, so Back returns to the opportunity
     window.scrollTo(0, 0);
+    if (LIVE) loadAttachments('vehicles', id);
+    else {
+      var vk = attachmentsKey('vehicles', id);
+      if (S.attachments.preview) closePreview();
+      S.attachments = { key: vk, loading: false, list: S.demoFiles[vk] || (S.demoFiles[vk] = []), error: null, preview: null, maximized: false };
+    }
     render();
     if (!LIVE) {
       var v = (S.vehicles[oppId] || []).filter(function (x) { return String(x.id) === String(id); })[0];
@@ -3103,7 +3121,7 @@
           return '<div' + (f[2] === 'a' ? ' style="grid-column:1/-1"' : '') + '><div class="opp-l">' + esc(f[1]) + '</div>' +
             (link ? '<a href="#" class="opp-v" ' + link + '>' + esc(shown) + '</a>' : '<div class="opp-v">' + esc(shown) + '</div>') + '</div>';
         }).join('') + '</div></div>';
-    }).join('');
+    }).join('') + vehFilesHtml(vv.id);
   }
 
   /** Open a record that isn't on the loaded list page (a link from another record). */
@@ -3515,6 +3533,20 @@
     });
   }
 
+  /** A Vehicle Insured as a PDF: NetSuite's template if one is set (lib/constants.js), else the portal's layout. */
+  function printVehicle(id) {
+    if (S.busy || !id) return;
+    if (!LIVE) { say('Printing runs in the live portal: it builds the PDF in NetSuite.'); return; }
+    S.busy = 'print';
+    say('Preparing the PDF from NetSuite…');
+    post('printVehicle', { id: id }).then(function (d) {
+      S.busy = null;
+      if (!d || !d.base64) { render(); return; }
+      S.modal = { kind: 'pdf', title: d.name, name: d.name, url: dataUriToUrl('data:' + d.mime + ';base64,' + d.base64, d.mime), wide: true };
+      render();
+    });
+  }
+
   function closeModal() {
     if (S.modal && S.modal.url) { try { URL.revokeObjectURL(S.modal.url); } catch (e) { /* ignore */ } }
     S.modal = null;
@@ -3546,7 +3578,7 @@
   function modalFieldHtml(f, m) {
     var v = m.values[f.key];
     var bind = 'data-bind="modal.' + f.key + '"';
-    var lab = esc(f.label) + (f.required ? ' *' : '');
+    var lab = esc(f.label) + (f.required ? REQ_STAR : '');
     if (f.type === 'check') return '<label class="chk"><input type="checkbox" ' + bind + (v ? ' checked' : '') + '> ' + lab + '</label>';
     if (f.type === 'textarea') return '<label>' + lab + '<textarea class="fld" ' + bind + '>' + esc(v || '') + '</textarea></label>';
     if (f.type === 'select') {
@@ -3969,6 +4001,9 @@
   }
 
   function fKey(label) { return S.type + '|' + (S.formVariant || '-') + '|' + label; }
+
+  // The one way a required field is marked, on every form and popup.
+  var REQ_STAR = ' <i class="req" aria-label="required">*</i>';
 
   function fieldHtml(f) {
     var req = f.type.slice(-1) === '*';
@@ -5484,7 +5519,8 @@
       secondary = '<button class="btn" ' + act('new', S.type) + '>New ' + esc(SINGULAR[S.type]) + '</button>';
     }
     if (S.screen === 'vehview' && S.vehView && S.vehView.oppId) {
-      secondary = '<button class="btn-2" ' + act('open', 'opportunities|' + S.vehView.oppId) + '>Open ' + esc(S.vehView.oppId) + '</button>';
+      secondary = '<button class="btn-2" ' + act('open', 'opportunities|' + S.vehView.oppId) + '>Open ' + esc(S.vehView.oppId) + '</button>' +
+        (S.vehView.data ? '<button class="btn-2" ' + act('vehprint') + (S.busy ? ' disabled' : '') + '>Print</button>' : '');
     }
     if (S.screen === 'record' && S.type === 'leads' && S.edit) {
       var busy = S.edit.saving;
@@ -5686,6 +5722,7 @@
     if (a === 'advance') { advance(); return; }
     if (a === 'doact') { runAction(S.type, rec(), liveAction(arg)); return; }
     if (a === 'print') { printRecord(S.type, S.id); return; }
+    if (a === 'vehprint') { printVehicle(S.vehView && S.vehView.id); return; }
     if (a === 'email') { var re = rec(); if (re) openEmail(S.type, re); return; }
     if (a === 'activity') { openActivity(arg); return; }
     if (a === 'modalx') { closeModal(); render(); return; }

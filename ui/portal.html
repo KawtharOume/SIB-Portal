@@ -698,6 +698,9 @@
   .onf-side { flex:0 0 300px; position:sticky; top:20px; }
   .onf-card { padding:22px 24px; }
   .onf-h { font-size:17px; font-weight:700; margin-bottom:18px; }
+  .onf-more { display:flex; width:100%; align-items:center; justify-content:space-between; gap:16px; text-align:left; color:var(--ink); }
+  .onf-more b { display:block; font-size:17px; font-weight:700; }
+  .onf-more small { display:block; font-size:13px; color:#8a837c; margin-top:3px; }
   .onf-sub { display:block; font-size:13px; font-weight:400; color:#8a837c; margin-top:3px; }
   .onf-g { padding:0 0 16px; }
   .onf-gt { font-size:13px; font-weight:600; color:#8a837c; margin-bottom:12px; }
@@ -3094,8 +3097,13 @@
 
   /** New spec slip: Date is today; the period of insurance is filled once a start date is picked. */
   function specDefaults() {
-    var k = fKey('Date');
-    if (!S.formVals[k]) { S.formVals[k] = isoDay(new Date()); S.formPre[k] = true; }
+    var now = new Date();
+    var set = function (label, v) { var k = fKey(label); if (!S.formVals[k] && v) { S.formVals[k] = v; S.formPre[k] = true; } };
+    set('Date', isoDay(now));
+    // NetSuite's posting periods are named like "Dec 2026".
+    set('Posting Period', ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][now.getMonth()] + ' ' + now.getFullYear());
+    set('Subsidiary', 'Safelane Insurance Brokers Ltd');
+    set('Location', 'Port Louis');
   }
 
   /** Start date + 1 year - 1 day: the usual 12-month period of insurance (14/12/2026 to 13/12/2027). */
@@ -4206,7 +4214,7 @@
     S.formVariant = def.variants ? Object.keys(def.variants)[0] : null;
     S.formSaving = false;
     window.scrollTo(0, 0);
-    S.cb = {};
+    S.cb = {}; S.specMore = false;
     if (type === 'opportunities') { oppCreateOpts(); applyOppDefaults(); }
     if (type === 'specs') specDefaults();
     render();
@@ -4905,26 +4913,64 @@
     return html;
   }
 
-  /** New spec slip, laid out like New opportunity: grouped cards on the left, summary and Save on the right. */
+  /*
+   * New spec slip, laid out like New opportunity: grouped cards on the left,
+   * summary and Save on the right. Only what staff fill in on a new slip is
+   * shown up front:
+   *  - NetSuite's subtabs (Promotions, Shipping, Billing...) are left out:
+   *    they do nothing on a new slip in the portal.
+   *  - Fields filled in for the user or rarely needed sit in a closed
+   *    "More details" card (opened automatically if one of them is missing).
+   *  - Custom Form follows Type; Document # comes on save; fleet rates only
+   *    show for a fleet.
+   */
+  var SPEC_SKIP = { 'Custom Form': 1, 'Document #': 1, 'Created By': 1 };
+  var SPEC_MORE = { 'Memo': 1, 'Insurance Type': 1, 'Expiry Insurer Name': 1, 'Financial Institutions': 1, 'PO #': 1,
+    'Partner': 1, 'RTO Num': 1, 'Sales Rep': 1, 'Department': 1, 'Subsidiary': 1, 'Location': 1, 'Currency': 1,
+    'Posting Period': 1 };
+  var SPEC_AUTO = { 'Subsidiary': 1, 'Location': 1, 'Posting Period': 1 };
+  var SPEC_FLEET = { 'Fleet Rate': 1, 'Fleet Minimum Rate': 1 };
+
   function specNewFormHtml(fd) {
-    var v = fd.v, prim = (v.sections || [])[0] || { fields: [] };
-    var byLabel = {};
-    prim.fields.forEach(function (f) { byLabel[f.label] = f; });
+    var v = fd.v, secs = v.sections || [];
+    var all = {}, order = [];
+    secs.forEach(function (sec) {
+      (sec.fields || []).forEach(function (f) { if (!all[f.label]) { all[f.label] = { f: f, sec: sec.title }; order.push(f.label); } });
+    });
+    var fleet = !!S.formVals[fKey('Fleet')];
+    var show = function (l) {
+      var x = all[l];
+      if (!x || SPEC_SKIP[l] || !fieldShown(x.f)) return false;
+      if (SPEC_FLEET[l] && !fleet) return false;
+      return true;
+    };
+    // A required field stays up front unless the portal fills it in.
+    var isMore = function (l) { return SPEC_MORE[l] && (all[l].f.type.slice(-1) !== '*' || SPEC_AUTO[l]); };
     var used = {};
     var pick = function (labels) {
-      return labels.filter(function (l) { return byLabel[l] && fieldShown(byLabel[l]); }).map(function (l) { used[l] = 1; return fieldHtml(byLabel[l]); }).join('');
+      return labels.filter(function (l) { return !used[l] && show(l); }).map(function (l) { used[l] = 1; return fieldHtml(all[l].f); }).join('');
     };
     var card = function (title, inner, sub) {
       return inner ? '<div class="card onf-card"><div class="onf-h">' + esc(title) + (sub ? '<span class="onf-sub">' + esc(sub) + '</span>' : '') + '</div><div class="onf-grid">' + inner + '</div></div>' : '';
     };
-    used['Document #'] = 1;
     var main = card('Slip details', pick(['Type', 'Opportunity', 'Customer', 'Class', 'Insurer', 'Status', 'Fleet']), 'Pick the opportunity first: it fills the rest') +
-      card('Dates', pick(['Date', 'Period of Insurance Start Date', 'Period of Insurance End Date', 'Posting Period']), 'End date fills in one year from the start') +
-      card('More details', prim.fields.filter(function (f) { return !used[f.label] && fieldShown(f); }).map(fieldHtml).join(''));
-    (v.sections || []).slice(1).forEach(function (sec) {
-      main += card(sec.title, (sec.fields || []).filter(fieldShown).map(fieldHtml).join(''));
+      card('Dates', pick(['Date', 'Period of Insurance Start Date', 'Period of Insurance End Date']), 'End date fills in one year from the start');
+    // The other sections, in NetSuite's order, minus what is shown above or kept for More details.
+    secs.forEach(function (sec) {
+      var labels = (sec.fields || []).map(function (f) { return f.label; }).filter(function (l) { return all[l].sec === sec.title && !isMore(l); });
+      var title = sec.title === 'Primary Information' ? 'Cover' : sec.title === 'Placing Details' ? 'Cover and premium' : sec.title;
+      main += card(title, pick(labels));
     });
-    main += formSubtabCardHtml(v);
+    main += specLinesCardHtml();
+    var moreLabels = order.filter(function (l) { return !used[l] && show(l); });
+    var moreMissing = S.formMissing && moreLabels.some(function (l) { return S.formMissing.indexOf(l) !== -1; });
+    var moreOpen = S.specMore || moreMissing;
+    if (moreLabels.length) {
+      main += '<div class="card onf-card"><button class="onf-more" ' + act('specmore') + ' aria-expanded="' + !!moreOpen + '">' +
+        '<span><b>More details</b><small>' + moreLabels.length + ' fields filled in for you or rarely needed: ' + esc(moreLabels.slice(0, 4).join(', ')) + (moreLabels.length > 4 ? '…' : '') + '</small></span>' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="transform:rotate(' + (moreOpen ? 180 : 0) + 'deg)"><path d="M6 9l6 6 6-6"/></svg></button>' +
+        (moreOpen ? '<div class="onf-grid" style="margin-top:18px">' + pick(moreLabels) + '</div>' : '') + '</div>';
+    }
     var val = function (l) { return S.formVals[fKey(l)] || ''; };
     var num = function (x) { var n = parseFloat(String(x || '').replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; };
     var from = val('Period of Insurance Start Date'), to = val('Period of Insurance End Date');
@@ -4938,12 +4984,19 @@
         '<div class="onf-sum-note">Document # is generated when you save.</div>' +
         (S.formMissing && S.formMissing.length ? '<div class="onf-miss">Please fill in: ' + esc(S.formMissing.join(', ')) + '</div>' : '') +
         '<button class="btn onf-save" ' + act('save') + (S.formSaving ? ' disabled' : '') + '>' + (S.formSaving ? 'Saving…' : 'Save slip') + '</button>' +
-        (v.actions || []).map(function (label) { return '<button class="btn-2 onf-save" ' + act('formaction', label) + '>' + esc(label) + '</button>'; }).join('') +
         (S.formFrom
           ? '<button class="btn-2 onf-save" ' + act('open', 'opportunities|' + S.formFrom) + '>Cancel</button>'
           : '<button class="btn-2 onf-save" ' + act('nav', 'list|specs') + '>Cancel</button>') +
+        '<div class="onf-sum-note" style="margin-bottom:0">Cover details and the slip\'s notes, emails and history are on the slip once it is saved.</div>' +
       '</div>';
     return '<div class="onf"><div class="onf-main">' + main + '</div><div class="onf-side">' + side + formSideCardsHtml() + '</div></div>';
+  }
+
+  /** The slip's premium lines: shown so staff know where they go; entry comes once spec slips save to NetSuite. */
+  function specLinesCardHtml() {
+    return '<div class="card onf-card"><div class="onf-h">Premium lines<span class="onf-sub">What is insured and what it costs, one line each</span></div>' +
+      '<div class="tbl-wrap"><table class="data"><thead><tr><th>Item</th><th>Description</th><th style="text-align:right">Amount</th></tr></thead>' +
+      '<tbody><tr><td colspan="3" class="onf-empty" style="padding:14px 16px">Coming soon: lines can be added here once spec slips save to NetSuite.</td></tr></tbody></table></div></div>';
   }
 
   function formHtmlGeneric() {
@@ -6110,6 +6163,7 @@
       return;
     }
     if (a === 'entopen') { openEntityList(); return; }
+    if (a === 'specmore') { S.specMore = !S.specMore; render(); return; }
     if (a === 'cbopen') { if (!cbState(arg).open) cbOpen(arg); return; }
     if (a === 'cbtoggle') { if (cbState(arg).open) { cbState(arg).open = false; render(); } else cbOpen(arg); return; }
     if (a === 'cbpick') {
@@ -6452,7 +6506,7 @@
         var ek = fKey('Period of Insurance End Date');
         if (!S.formVals[ek] || S.formPre[ek]) { S.formVals[ek] = specEndFromStart(v); S.formPre[ek] = !!S.formVals[ek]; }
         render();
-      } else if (S.screen === 'form' && S.type === 'specs' && ev.type === 'change' && (S.formMissing || /\|(Premium|Insurer|Period of Insurance End Date)$/.test(path))) render();
+      } else if (S.screen === 'form' && S.type === 'specs' && ev.type === 'change' && (S.formMissing || /\|(Premium|Insurer|Period of Insurance End Date|Fleet)$/.test(path))) render();
       if (ev.type === 'change' && S.screen === 'form' && S.type === 'opportunities') {
         if (/\|Policy Class$/.test(path) && !S.formVals[fKey('Class')]) { S.formVals[fKey('Class')] = v; render(); }
         else if (/\|Status$/.test(path)) {

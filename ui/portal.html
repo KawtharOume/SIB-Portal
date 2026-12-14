@@ -233,6 +233,17 @@
     border-radius:var(--oj-radius); padding:12px 16px; font-size:14px; color:#6b3e07; margin-bottom:16px; }
   .feed-r { display:flex; gap:14px; padding:14px 20px; border-bottom:1px solid var(--line); align-items:flex-start; }
   .dot { flex:0 0 8px; height:8px; margin-top:6px; border-radius:50%; }
+  /* Spec slip History: the slip's story as a timeline, newest first */
+  .tl { padding:6px 24px 18px; }
+  .tl-i { position:relative; display:flex; gap:16px; padding:14px 0 0; }
+  .tl-i::before { content:''; position:absolute; left:6px; top:30px; bottom:-14px; width:2px; background:var(--line); }
+  .tl-i:last-child::before { display:none; }
+  .tl-dot { flex:0 0 14px; height:14px; margin-top:3px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1px var(--line); position:relative; z-index:1; }
+  .tl-b { flex:1; min-width:0; padding-bottom:4px; }
+  .tl-t { font-size:14px; font-weight:600; color:var(--oj-core-text-color-primary, #161513); }
+  .tl-c { font-size:13px; color:#4f4a46; margin-top:4px; line-height:1.5; }
+  .tl-c b { font-weight:600; }
+  .tl-m { font-size:12px; color:#8b8580; margin-top:4px; }
   .bars { padding:22px 20px 16px; display:flex; align-items:flex-end; gap:18px; height:230px; overflow-x:auto; }
   .bar { flex:1 0 62px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:8px; }
   .bar > i { width:100%; border-radius:4px 4px 0 0; display:block; }
@@ -578,6 +589,23 @@
   .cov-on { font-size:12.5px; color:#508223; font-weight:600; }
   .cov-sum { display:flex; gap:24px; font-size:13.5px; color:#48606f; }
   .md-pdf { width:100%; height:100%; min-height:60vh; border:0; background:#f6f4f2; }
+  .md-pdf-b { flex:1; padding:0; display:flex; min-height:0; }
+  .md-win { display:flex; align-items:center; gap:4px; }
+  .md-wb { width:34px; height:34px; display:grid; place-items:center; border-radius:10px; color:#5f5a55; font-size:22px; line-height:1; }
+  .md-wb:hover { background:#f2efeb; color:#1c1a18; }
+  .md-wx:hover { background:#c42b1c; color:#fff; }
+  .md-img { flex:1; display:flex; align-items:center; justify-content:center; background:#f6f4f2; overflow:auto; padding:16px; }
+  .md-img img { max-width:100%; max-height:100%; object-fit:contain; box-shadow:0 4px 18px rgba(0,0,0,.12); }
+  .md-nofile { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; color:#6f6862; font-size:14px; padding:30px; text-align:center; }
+  .md-nofile b { color:var(--ink); font-size:15px; }
+  .md-nofile a.btn, a.md-wb { text-decoration:none; }
+  .md.md-max { width:100vw; height:100vh; max-height:100vh; border-radius:0; }
+  .md-back:has(.md-max) { padding:0; }
+  .md-mini-wrap { position:fixed; right:20px; bottom:20px; z-index:600; }
+  .md.md-mini { width:340px; height:auto; max-height:none; border-radius:14px; overflow:hidden; }
+  .md.md-mini .md-h { border-bottom:0; padding:10px 10px 10px 16px; font-size:14px; }
+  .md.md-mini .md-h span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .md.md-mini .md-pdf-b { position:absolute; width:1px; height:1px; overflow:hidden; opacity:0; pointer-events:none; }
   .md-f { display:flex; justify-content:flex-end; gap:10px; padding:14px 20px; border-top:1px solid var(--hair); }
   .pager { display:flex; justify-content:center; align-items:center; gap:14px; padding:16px 0 12px; font-size:13px; color:var(--muted); }
   .aud-f { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); }
@@ -1127,6 +1155,7 @@
     'Nationality': 'custentity_itbs_nationality',
     'Category': 'category',
     'Lead Status': 'entitystatus',
+    'Prospect Status': 'entitystatus',
     'Lead Source': 'leadsource',
     'Sales Rep': 'salesrep',
     'Partner': 'partner',
@@ -1849,6 +1878,30 @@
     }
   };
 
+  // New prospect: the same fields as a new lead, created in NetSuite as a
+  // prospect on the SIB Prospect Form, with a Prospect-stage status.
+  FORMS.prospects = {
+    title: 'Prospect',
+    idLabel: 'Prospect ID',
+    actions: [],
+    intro: 'Fill in the prospect details and save. The prospect is created in NetSuite on the SIB Prospect Form as Prospect-02-In Discussion unless you pick another status. Fields marked * are required.',
+    side: [
+      { title: 'System information', rows: [['Custom form', 'SIB Prospect Form'], ['Prospect ID', 'To be generated'], ['Stage', 'Prospect']] },
+      { title: 'What happens next', steps: [
+        ['Prospect created in NetSuite', 'Saved under the primary subsidiary'],
+        ['Print the CIF', 'From the prospect record'],
+        ['Raise an opportunity', 'Pick the prospect on New opportunity']
+      ] }
+    ],
+    sections: FORMS.leads.sections.map(function (sec) {
+      return { title: sec.title.replace(/^Lead /, 'Prospect '), fields: sec.fields.map(function (f) {
+        if (f.label !== 'Lead Status') return f;
+        return D(T('Prospect Status', 's*', ['Prospect-02-In Discussion', 'Prospect-03-Proposal', 'Prospect-04-In Negotiation',
+          'Prospect-05-Purchasing', 'Prospect-07-Closed Lost']), 'Prospect-02-In Discussion');
+      }) };
+    })
+  };
+
   /* ============================================================
      State
      ============================================================ */
@@ -1883,7 +1936,7 @@
     // Lead edit mode: null, or { statusId, saving } while editing a lead's status.
     edit: null, editStatusId: '', leadStatuses: null,
     // New lead form: NetSuite option lists (op 'leadFormOptions') and save-in-progress flag.
-    leadFormOpts: null, formSaving: false,
+    leadFormOpts: null, prospectFormOpts: null, formSaving: false,
     // Live lead record subtabs: { key, loading, error, opportunities, activities }.
     leadRelated: null,
     veh: null,      // the Vehicle Insured form being filled (see openVehicleForm)
@@ -2007,9 +2060,9 @@
   }
   function go(screen, type, id) {
     S.screen = screen; S.type = type || null; S.id = id || null;
-    S.tab = 0; S.query = ''; S.edit = null; S.oppEdit = null; S.filterOpen = null;
+    S.tab = 0; S.query = ''; S.edit = null; S.oppEdit = null; S.qEdit = null; S.filterOpen = null;
     S.navPush = true;  // A10: each screen is its own browser history entry
-    if (S.modal) closeModal();
+    if (S.modal && !S.modal.min) closeModal();  // a minimised PDF stays open across pages
     if (screen === 'record') fetchRecordIfMissing(type, id);
     if (screen === 'record' && liveT(type)) loadRecord(type, id);
     if (screen === 'approvals') loadApprovals();
@@ -2021,7 +2074,7 @@
     if (screen === 'record' && liveT(type) && ATTACH_TYPES.indexOf(type) !== -1) {
       loadAttachments(type, id);
       if (type === 'leads') loadLeadRelated(id);
-    } else if (!liveT(type) && screen === 'record' && type === 'opportunities') {
+    } else if (!liveT(type) && screen === 'record' && (type === 'opportunities' || type === 'quotations')) {
       var dk = attachmentsKey(type, id);
       S.attachments = { key: dk, loading: false, list: S.demoFiles[dk] || (S.demoFiles[dk] = []), error: null, preview: null, maximized: false };
     } else {
@@ -2072,22 +2125,24 @@
     var key = attachmentsKey(type, id);
     S.attachments.opening = fileId;
     render();
+    // A file opens in the same window as Print: minimise, maximise, download and close.
+    var openWin = function (name, mime, dataUri) {
+      if (S.modal) closeModal();
+      S.modal = { kind: 'pdf', title: name, name: name, mime: mime || '', url: dataUri ? dataUriToUrl(dataUri, mime) : '', wide: true, max: !!maximize };
+      render();
+    };
     if (!LIVE) {
       var df = (S.attachments.list || []).filter(function (f) { return String(f.id) === String(fileId); })[0];
       S.attachments.opening = null;
-      if (df) { closePreview(); S.attachments.preview = { id: df.id, name: df.name, mime: df.mime, url: dataUriToUrl(df.dataUri, df.mime) };
-        S.attachments.maximized = !!maximize; render(); }
+      if (df) openWin(df.name, df.mime, df.dataUri); else render();
       return;
     }
     postFull('getFile', { resource: type, id: id, fileId: fileId }).then(function (res) {
       if (S.attachments.key !== key) return;
       S.attachments.opening = null;
       if (!res || !res.data) { render(); return; }
-      closePreview();
       var d = res.data; // {id, name, mime, dataUri}
-      S.attachments.preview = { id: d.id, name: d.name, mime: d.mime, url: dataUriToUrl(d.dataUri, d.mime) };
-      S.attachments.maximized = !!maximize;
-      render();
+      openWin(d.name, d.mime, d.dataUri);
     });
   }
 
@@ -2269,6 +2324,7 @@
   function fld(label, value) {
     return { label: label, value: (value === null || value === undefined || value === '') ? '—' : value };
   }
+  function withFid(f, fid) { f.fid = fid; return f; }
   function lnk(label, value, type, id) {
     if (!value) return fld(label, '—');
     return { label: label, value: value, link: { type: type, id: id || value } };
@@ -2420,27 +2476,47 @@
           links: by('quotations','opportunity',r.id).map(function (q) { return ['open', 'quotations|' + q.id]; }) }
       ]);
     } else if (type === 'specs') {
+      // Same sections as NetSuite's Specification Slip (and the live page).
+      var so = d.opportunities.filter(function (o) { return o.id === r.opportunity; })[0] || {};
       groups = [
-        g('Primary information', [fld('SPECIFICATION SLIP #', r.id), fld('CLIENT', r.name),
-          fld('POLICY CLASS', r.policyClass), fld('INSURER *', r.insurer), fld('STATUS', r.status),
-          lnk('OPPORTUNITY', r.opportunity,'opportunities'), fld('DATE', r.created), fld('PREMIUM', money(r.premium))]),
+        g('Primary information', [fld('TYPE', r.type || 'Motor'), fld('FLEET', 'No'), fld('DOCUMENT #', r.id), fld('CUSTOMER', r.name),
+          fld('CLASS', r.policyClass), lnk('OPPORTUNITY', r.opportunity, 'opportunities'), fld('INSURER', r.insurer), fld('STATUS', r.status),
+          fld('DATE', r.created), fld('PERIOD OF INSURANCE START DATE', '—'), fld('PERIOD OF INSURANCE END DATE', '—'), fld('POSTING PERIOD', '—'),
+          fld('MEMO', '—'), fld('INSURANCE TYPE', /non/i.test(r.type || '') ? '—' : 'Motor Insurance'), fld('EXPIRY INSURER NAME', '—'), fld('FINANCIAL INSTITUTIONS', '—')]),
+        g('Placing details', [fld('VEHICLE', '—'), fld('RTO NUM', '—'), fld('PLAN', '—'), fld('PREMIUM', r.premium ? money(r.premium) : '—'),
+          fld('SUM INSURED', r.sumInsured ? money(r.sumInsured) : '—'), fld('BROKERAGE COMMISSION', (CONFIG.brokerageRate * 100) + '%'),
+          fld('CLAIM HISTORY', '—'), fld('FLEET RATE', '—'), fld('FLEET MINIMUM RATE', '—')]),
+        g('Sales information', [fld('SALES REP', so.rep || '—'), fld('PARTNER', '—'), fld('SUBSIDIARY', 'Safelane Insurance Brokers Ltd'),
+          fld('DEPARTMENT', so.dept || '—'), fld('LOCATION', so.location || 'Port Louis')]),
+        g('Driver details', [fld('DRIVER NAME', '—'), fld('OCCUPATION', '—'), fld('DATE OF BIRTH', '—'), fld('DRIVER LICENCE NUMBER', '—'), fld('DATE OF ISSUE OF LICENCE', '—')])
       ];
       // Live, the slip's real lines come from NetSuite (op getRecord); the demo has none.
-      subs = [{ title:'Cover details', cols:['Cover','Sum Insured','Rate','Premium'], rows: [],
-        empty: 'Sample data has no cover lines. Live, the slip\'s lines are read from NetSuite.' }];
+      var dq = by('quotations', 'spec', r.id);
+      var dh = { audit: [], notes: [{ date: (r.created || '') + ' 09:00', user: r.rep || 'K. Dowlut', type: 'Create' }] };
+      if (/won/i.test(r.status)) dh.notes.push({ date: (r.created || '') + ' 15:30', user: r.rep || 'K. Dowlut', field: 'Status', from: 'Submitted', to: 'Won' });
+      subs = specTabs([
+        { title:'Items', cols:['Item','Description','Amount'], rows: [], empty: '' },
+        { title:'Cover details', cols:['Cover','Sum Insured','Rate','Premium'], rows: [],
+          empty: 'Sample data has no cover lines. Live, the slip\'s lines are read from NetSuite.' },
+        { title:'Quotations' + (dq.length ? ' (' + dq.length + ')' : ''), cols:['Estimate #','Stage','Total'],
+          rows: dq.map(function (q) { return [q.id, q.stage, money(q.subtotal + q.tax)]; }),
+          links: dq.map(function (q) { return ['open', 'quotations|' + q.id]; }), empty: 'None yet.' },
+        { title:'History', cols: [], rows: [] }
+      ], dh);
     } else if (type === 'quotations') {
       var opp = d.opportunities.filter(function (o) { return o.id === r.opportunity; })[0] || {};
       var pso = d.placing.filter(function (p) { return p.quotation === r.id; })[0];
       groups = [
-        g('Primary information', [fld('ESTIMATE #', r.id), fld('TYPE', r.type),
-          lnk('LEAD / PROSPECT', r.name,'leads',opp.lead), fld('POLICY CLASS', r.policyClass),
-          lnk('OPPORTUNITY', r.opportunity,'opportunities'), lnk('SPECIFICATION SLIP', r.spec,'specs'),
-          fld('STATUS', r.status), fld('DATE', r.created), fld('SALES REP', r.rep || '—'),
-          pso ? lnk('PLACING ORDER REF', pso.id,'placing') : fld('PLACING ORDER REF','—')]),
-        g('Sales information', [fld('EXPIRES', r.expires || '—'), fld('PROBABILITY', r.probability ? r.probability + '%' : '—')])
+        g('Primary information', [fld('Estimate #', r.id), fld('Type', r.type),
+          lnk('Lead / prospect', r.name,'leads',opp.lead), withFid(fld('Policy Class', r.policyClass), 'custbody_itbs_ins_policy_class'),
+          lnk('Opportunity', r.opportunity,'opportunities'), lnk('Specification Slip', r.spec,'specs'),
+          withFid(fld('Status', r.status), 'entitystatus'), fld('Date', r.created), withFid(fld('Sales Rep', r.rep || '—'), 'salesrep'),
+          pso ? lnk('Placing Order Ref', pso.id,'placing') : fld('Placing Order Ref','—')]),
+        g('Sales information', [withFid(fld('Expires', r.expires || '—'), 'duedate'), withFid(fld('Probability', r.probability ? r.probability + '%' : '—'), 'probability'),
+          withFid(fld('Memo', r.memo || '—'), 'memo')])
       ];
-      summary = [['SUBTOTAL', money(r.subtotal),'600'],['DISCOUNT ITEM','—','400'],
-                 ['TAX TOTAL', money(r.tax),'400'],['TOTAL', money(r.subtotal+r.tax),'800']];
+      summary = [['Subtotal', money(r.subtotal),'600'],['Discount', money(0),'400'],
+                 ['Tax total', money(r.tax),'400'],['Total', money(r.subtotal+r.tax),'800']];
       subs = [{ title:'Items', cols:['Item','Description','Amount'], rows: [],
         empty: 'Sample data has no item lines. Live, the quotation\'s lines are read from NetSuite.' }];
     } else if (type === 'cra') {
@@ -2969,7 +3045,9 @@
       actions = (!liveT('opportunities') || can('edit', 'opportunities') ? '<button class="opp-btn" ' + act('oppedit') + '>' + ICON.edit + 'Edit</button>' : '');
       if (isMotorOpp(r)) actions += '<button class="opp-btn" ' + act('newvehicle') + '>' + ICON.car + 'Vehicle Insured</button>';
       // Opportunity page keeps only Edit, Vehicle Insured and the next step (no Print).
-      if (ns) actions += '<button class="opp-btn opp-btn-dark" ' + act(liveT('opportunities') ? 'advance' : 'newspec') + (S.busy ? ' disabled' : '') + '>' + ICON.send + esc(ns.label) + '</button>';
+      // Create Specification opens the full Specification Slip form, filled in from this
+      // opportunity (not the quick pop-up); any other next step keeps its own action.
+      if (ns) actions += '<button class="opp-btn opp-btn-dark" ' + act(/specification/i.test(ns.label) || !liveT('opportunities') ? 'newspec' : 'advance') + (S.busy ? ' disabled' : '') + '>' + ICON.send + esc(ns.label) + '</button>';
     }
 
     return '<div class="opp-head">' +
@@ -3549,6 +3627,69 @@
     ];
   }
 
+  /* ---------- Spec slip tabs: named for the slip, History as a timeline ---------- */
+  var SPEC_AUDIT_WORDS = {
+    createSpecSlip: 'Slip created in the portal', updateSpecSlip: 'Slip edited', setWon: 'Set Won',
+    setLost: 'Set Lost', createQuotation: 'Quotation raised', sendEmail: 'Email sent', addnote: 'Note added',
+    addcall: 'Call logged', addtask: 'Task added', addevent: 'Event added', print: 'Slip printed', uploadFile: 'File attached'
+  };
+  // "14/12/2026 10:05" or "14/12/2026 10:05 am" -> sortable number (0 when unreadable).
+  function whenNum(v) {
+    var m = String(v || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})\s*([ap]m)?)?/i);
+    if (!m) return 0;
+    var h = Number(m[4] || 0);
+    if (m[6]) { h = h % 12; if (/pm/i.test(m[6])) h += 12; }
+    return Number(m[3]) * 1e8 + Number(m[2]) * 1e6 + Number(m[1]) * 1e4 + h * 100 + Number(m[5] || 0);
+  }
+  /** The slip's events in plain words: portal steps, and changes made in NetSuite grouped per save. */
+  function specTimeline(h) {
+    var ev = [];
+    (h.audit || []).forEach(function (a) {
+      var key = String(a.action || ''), failed = a.result === 'Failure';
+      var title = SPEC_AUDIT_WORDS[key] || SPEC_AUDIT_WORDS[key.toLowerCase()] || key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, function (c) { return c.toUpperCase(); });
+      ev.push({ when: a.date, who: a.user, title: title + (failed ? ' — did not go through' : ''),
+        lines: a.message ? [esc(a.message)] : [], color: failed ? '#c74634' : /won|created/i.test(title) ? '#508223' : /lost/i.test(title) ? '#c74634' : '#227e9e' });
+    });
+    var groups = {};
+    (h.notes || []).filter(function (n) { return n.date && (n.field || n.from || n.to || n.type); }).forEach(function (n) {
+      var k = n.date + '|' + (n.user || '');
+      var g = groups[k] || (groups[k] = { when: n.date, who: n.user, create: false, status: null, lines: [] });
+      if (!n.field && /create/i.test(n.type || '')) { g.create = true; return; }
+      if (!n.field) return;
+      if (/^status$/i.test(n.field)) { g.status = n; return; }
+      var from = String(n.from || '').trim(), to = String(n.to || '').trim();
+      g.lines.push('<b>' + esc(n.field) + '</b>: ' + (from ? esc(from) + ' → ' : 'set to ') + (to ? esc(to) : 'cleared'));
+    });
+    Object.keys(groups).forEach(function (k) {
+      var g = groups[k];
+      var title = g.create ? 'Slip created' : g.status ? 'Status changed' + (g.status.from ? ' from ' + g.status.from : '') + ' to ' + (g.status.to || '—') : 'Slip updated';
+      if (g.create && g.lines.length > 6) g.lines = [g.lines.length + ' fields filled in'];
+      ev.push({ when: g.when, who: g.who, title: title, lines: g.create ? [] : g.lines,
+        color: g.create || /won/i.test(title) ? '#508223' : /lost/i.test(title) ? '#c74634' : '#8b8580' });
+    });
+    return ev.sort(function (a, b) { return whenNum(b.when) - whenNum(a.when); });
+  }
+  function specTabs(subs, h) {
+    var out = [], hist = null;
+    subs.forEach(function (s) {
+      if (/^Items\b/.test(s.title)) out.push(Object.assign({}, s, { title: s.title.replace(/^Items/, 'Premium lines'), empty: 'No premium lines on this slip.' }));
+      else if (/^History\b/.test(s.title)) {
+        var ev = specTimeline(h || {});
+        hist = { title: 'History' + (ev.length ? ' (' + ev.length + ')' : ''), cols: [], rows: [], timeline: ev,
+          empty: (h && h.notesError) || 'Nothing has happened on this slip yet.' };
+      } else out.push(s);
+    });
+    return hist ? out.concat(hist) : out;
+  }
+  function timelineHtml(ev) {
+    return '<div class="tl">' + ev.map(function (e) {
+      return '<div class="tl-i"><span class="tl-dot" style="background:' + e.color + '"></span><div class="tl-b">' +
+        '<div class="tl-t">' + esc(e.title) + '</div>' +
+        e.lines.map(function (l) { return '<div class="tl-c">' + l + '</div>'; }).join('') +
+        '<div class="tl-m">' + esc([e.who, e.when].filter(Boolean).join(' · ')) + '</div></div></div>';
+    }).join('') + '</div>';
+  }
+
   function liveSubs(d) {
     return (d.subs || []).map(function (s) {
       return { title: s.title, cols: s.cols, rows: (s.rows || []).map(function (row) { return row.map(liveVal); }), links: s.links, empty: s.empty };
@@ -3562,13 +3703,15 @@
     var d = rd.data;
     var groups = (d.groups || []).map(function (g) {
       return { title: g.title, fields: g.fields.map(function (f) {
-        var o = { label: f.label, value: f.kind === 'money' ? (f.value === '' || f.value === null ? '—' : money(f.value)) : liveVal(f.value) };
+        var o = { label: f.label, value: f.kind === 'money' ? (f.value === '' || f.value === null ? '—' : money(f.value)) : liveVal(f.value), fid: f.fid };
         if (f.link && f.link.type && TITLES[f.link.type]) o.link = f.link;
         return o;
       }) };
     });
     var summary = d.summary && d.summary.length ? d.summary.map(function (s) { return [s[0], liveVal(s[1]), s[2]]; }) : null;
-    return { groups: groups, summary: summary, subs: liveSubs(d).concat(liveExtraSubs(d)) };
+    var subs = liveSubs(d).concat(liveExtraSubs(d));
+    if (type === 'specs') subs = specTabs(subs, d.history);
+    return { groups: groups, summary: summary, subs: subs };
   }
 
   /* ---------------- Actions, dialogs, print, email (A1/A9) ---------------- */
@@ -3693,7 +3836,9 @@
         { key: 'cc', label: 'Cc', type: 'text' },
         { key: 'subject', label: 'Subject', type: 'text', required: true },
         { key: 'body', label: 'Message', type: 'textarea' }].concat(canPdf ? [{ key: 'attachPdf', label: 'Attach the ' + SINGULAR[type].toLowerCase() + ' PDF', type: 'check' }] : []),
-      values: { subject: SINGULAR[type] + ' ' + r.id + (r.name ? ' — ' + r.name : ''), attachPdf: canPdf } };
+      // To is filled in as NetSuite does: the record's Email field, else its customer's email.
+      values: { to: (rd && rd.data && rd.data.emailTo) || (!LIVE ? (r.email || '') : ''),
+        subject: SINGULAR[type] + ' ' + r.id + (r.name ? ' — ' + r.name : ''), attachPdf: canPdf } };
     render();
   }
 
@@ -3980,9 +4125,31 @@
     if (!m) return '';
     var body, foot;
     if (m.kind === 'pdf') {
-      body = '<iframe class="md-pdf" src="' + esc(m.url) + '" title="' + esc(m.name) + '"></iframe>';
-      foot = '<a class="btn-2" href="' + esc(m.url) + '" download="' + esc(m.name) + '">Download</a>' +
-        '<button class="btn" ' + act('modalx') + '>Close</button>';
+      // The PDF viewer has its own download and print; the window has
+      // minimise, maximise and close at the top, and no buttons below.
+      // Window buttons drawn like Windows': download, then – ❐ ×.
+      var ico = function (d) { return '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="square" aria-hidden="true">' + d + '</svg>'; };
+      var dlIco = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
+      var winBtns = '<div class="md-win">' +
+        (m.url ? '<a class="md-wb" href="' + esc(m.url) + '" download="' + esc(m.name) + '" title="Download" aria-label="Download">' + dlIco + '</a>' : '') +
+        '<button class="md-wb" ' + act('pdfmin') + ' title="' + (m.min ? 'Restore' : 'Minimise') + '" aria-label="Minimise">' + ico('<path d="M3 8.5h10"/>') + '</button>' +
+        (m.min ? '' : '<button class="md-wb" ' + act('pdfmax') + ' title="' + (m.max ? 'Restore down' : 'Maximise') + '" aria-label="' + (m.max ? 'Restore down' : 'Maximise') + '">' +
+          ico(m.max ? '<rect x="3" y="5" width="8" height="8"/><path d="M5 5V3h8v8h-2"/>' : '<rect x="3.5" y="3.5" width="9" height="9"/>') + '</button>') +
+        '<button class="md-wb md-wx" ' + act('modalx') + ' title="Close" aria-label="Close">' + ico('<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>') + '</button></div>';
+      var mime = String(m.mime || (/\.pdf$/i.test(m.name) ? 'application/pdf' : ''));
+      var view = !m.url
+        ? '<div class="md-nofile">This file has no preview here.</div>'
+        : /^image\//.test(mime)
+          ? '<div class="md-img"><img src="' + esc(m.url) + '" alt="' + esc(m.name) + '"></div>'
+          : (!mime || /pdf|^text\//.test(mime))
+            ? '<iframe class="md-pdf" src="' + esc(m.url) + '" title="' + esc(m.name) + '"></iframe>'
+            : '<div class="md-nofile">' + fileBadge(m.name) + '<b>' + esc(m.name) + '</b><span>Your browser can\'t show this kind of file. Download it to open it.</span>' +
+                '<a class="btn" href="' + esc(m.url) + '" download="' + esc(m.name) + '">Download</a></div>';
+      // The iframe stays in the page while minimised, so the PDF isn't reloaded on restore.
+      return '<div class="' + (m.min ? 'md-mini-wrap' : 'md-back') + '"' + (m.min ? '' : ' data-md-back="1"') + '>' +
+        '<div class="md wide' + (m.max ? ' md-max' : '') + (m.min ? ' md-mini' : '') + '" role="dialog" aria-modal="' + (m.min ? 'false' : 'true') + '" aria-label="' + esc(m.title) + '">' +
+        '<div class="md-h"' + (m.min ? ' ' + act('pdfmin') + ' style="cursor:pointer" title="Restore"' : '') + '><span>' + esc(m.title) + '</span>' + winBtns + '</div>' +
+        '<div class="md-b md-pdf-b">' + view + '</div></div></div>';
     } else if (m.kind === 'dups') {
       body = '<div class="md-txt">NetSuite already has ' + (m.rows.length === 1 ? 'a record' : m.rows.length + ' records') + ' that look like this lead:</div>' +
         '<div class="tbl-wrap"><table class="data"><thead><tr><th>Record</th><th>Name</th><th>Stage</th><th>Why</th></tr></thead><tbody>' +
@@ -4018,6 +4185,11 @@
     (d.actions || []).slice(1).forEach(function (a) {
       h += '<button class="' + cls + '" ' + act('doact', a.key) + (S.busy ? ' disabled' : '') + '>' + esc(a.label) + '</button>';
     });
+    if (S.type === 'quotations' && S.qEdit && S.qEdit.id === S.id) {
+      return '<button class="' + cls + '" ' + act('quotecancel') + (S.qEdit.saving ? ' disabled' : '') + '>Cancel</button>' +
+        '<button class="btn" ' + act('quotesave') + (S.qEdit.saving || S.qEdit.loading ? ' disabled' : '') + '>' + (S.qEdit.saving ? 'Saving to NetSuite…' : 'Save') + '</button>';
+    }
+    if (S.type === 'quotations' && (d.canEdit || can('edit', 'quotations'))) h += '<button class="' + cls + '" ' + act('quoteedit') + (S.busy ? ' disabled' : '') + '>Edit</button>';
     if (S.type === 'specs' && can('edit', 'specs')) h += '<button class="' + cls + '" ' + act('specedit') + (S.busy ? ' disabled' : '') + '>Edit</button>';
     if ((S.type === 'specs' || S.type === 'endorsements') && can('edit', S.type)) h += '<button class="' + cls + '" ' + act('covers') + '>Cover details</button>';
     if (S.type === 'endorsements' && can('edit', 'endorsements')) h += '<button class="' + cls + '" ' + act('fleet') + '>Fleet details</button>';
@@ -4158,7 +4330,7 @@
      filters that apply to it. Live: applied in NetSuite as SuiteQL bind
      parameters, one page at a time; demo: applied to the sample rows.
      ============================================================ */
-  var FILTER_KEYS = ['q', 'from', 'to', 'status', 'rep', 'insurer', 'policyClass', 'dept', 'line', 'closeFrom', 'closeTo'];
+  var FILTER_KEYS = ['q', 'from', 'to', 'status', 'stage', 'rep', 'insurer', 'policyClass', 'dept', 'line', 'closeFrom', 'closeTo'];
 
   function isoDay(d) {
     return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
@@ -4200,6 +4372,7 @@
       rows.forEach(function (r) { if (r[k] && r[k] !== '-' && r[k] !== '—') seen[r[k]] = 1; });
       return Object.keys(seen).sort().map(function (n) { return { id: n, name: n }; });
     };
+    if (type === 'quotations') return { status: uniq('stage'), stage: uniq('status'), policyClass: uniq('policyClass') };
     return { status: uniq('status'), rep: uniq('rep'), insurer: uniq('insurer'), policyClass: uniq('policyClass'),
       dept: type === 'opportunities' ? uniq('dept') : [],
       line: ['leads', 'opportunities', 'quotations'].indexOf(type) !== -1 ? [{ id: 'Motor', name: 'Motor' }, { id: 'Non-Motor', name: 'Non-Motor' }] : [],
@@ -4216,6 +4389,9 @@
       if (q && !Object.keys(r).some(function (k) { return String(r[k]).toLowerCase().indexOf(q) >= 0; })) return false;
       if (f.line && r.type !== f.line && r.line !== f.line) return false;
       var eq = function (k) { return !f[k] || r[k] === f[k]; };
+      // Quotations: the Stage column shows r.status and the Status column r.stage.
+      if (type === 'quotations') return (!f.stage || r.status === f.stage) && (!f.status || r.stage === f.status) && eq('policyClass') &&
+        (!q || Object.keys(r).some(function (k) { return String(r[k]).toLowerCase().indexOf(q) >= 0; }));
       if (!eq('status') || !eq('rep') || !eq('insurer') || !eq('policyClass') || !eq('dept')) return false;
       var d = isoFromDmy(r[ROW_DATE[type] || 'created']);
       if (f.from && (!d || d < f.from)) return false;
@@ -4273,6 +4449,11 @@
     // Opportunities: no Date pill either (the created date isn't a column).
     var opp = type === 'opportunities';
     var hasPc = o.loading || !!(o.policyClass && o.policyClass.length) || !!f.policyClass;
+    // Quotations keep just Policy Class, Stage and Status (as the columns are named).
+    if (type === 'quotations') return '<div class="of-bar">' + searchBox +
+      pill('policyClass', 'Policy Class', o.policyClass) + pill('stage', 'Stage', o.stage) + pill('status', 'Status', o.status) +
+      (filterActive(type) ? '<button class="of-clear" ' + act('fltclear') + '>Clear all</button>' : '') +
+    '</div>';
     // Opportunities keep just Policy class, Status and Exp. close.
     if (opp) return '<div class="of-bar">' + searchBox +
       pill('policyClass', 'Policy class', o.policyClass) + pill('status', 'Status', o.status) +
@@ -4481,12 +4662,17 @@
     if (type === 'opportunities') { oppCreateOpts(); applyOppDefaults(); }
     if (type === 'specs') specDefaults();
     render();
-    if (type === 'leads' && LIVE && !S.leadFormOpts) {
-      post('leadFormOptions').then(function (opts) {
-        if (opts && typeof opts === 'object') S.leadFormOpts = opts;
-        if (S.screen === 'form' && S.type === 'leads') render();
+    if ((type === 'leads' || type === 'prospects') && LIVE && !entityFormOpts(type)) {
+      post(type === 'leads' ? 'leadFormOptions' : 'prospectFormOptions').then(function (opts) {
+        if (opts && typeof opts === 'object') S[type === 'leads' ? 'leadFormOpts' : 'prospectFormOpts'] = opts;
+        if (S.screen === 'form' && S.type === type) render();
       });
     }
+  }
+
+  /** NetSuite's lists for the New lead / New prospect form (null until loaded). */
+  function entityFormOpts(type) {
+    return type === 'prospects' ? S.prospectFormOpts : type === 'leads' ? S.leadFormOpts : null;
   }
 
   function formDef() {
@@ -4584,12 +4770,13 @@
    * their only option, else their D() default (matched by name).
    */
   function selectState(f) {
-    var nsId = S.type === 'leads' ? LEAD_NS[f.label] : null;
+    var nsId = (S.type === 'leads' || S.type === 'prospects') ? LEAD_NS[f.label] : null;
     var opts, loading = false, live = false;
     if (LIVE && nsId && f.label !== 'Mr./Ms.') {
       live = true;
-      loading = !S.leadFormOpts;
-      opts = (S.leadFormOpts && S.leadFormOpts[nsId]) || [];
+      var fo = entityFormOpts(S.type);
+      loading = !fo;
+      opts = (fo && fo[nsId]) || [];
     } else {
       opts = (Array.isArray(f.extra) ? f.extra : []).map(function (o) { return { id: o, name: o }; });
     }
@@ -5392,41 +5579,42 @@
     if (ltype === 'Individual' && segVal('Identification Type') === 'Passport') {
       values.custentity_itbs_passportnumber = values.custentity_itbs_customer_nic_passport_id;
     }
-    var sub = FORMS.leads.sections[0].fields.filter(function (f) { return f.label === 'Primary Subsidiary'; })[0];
+    var sub = FORMS[S.type].sections[0].fields.filter(function (f) { return f.label === 'Primary Subsidiary'; })[0];
     return { isPerson: ltype === 'Individual', subsidiary: selectState(sub).val, values: values, address: address };
   }
 
   function createLeadLive(ltype) {
     if (S.formSaving) return;
-    if (!S.leadFormOpts) { say('Still loading the form lists from NetSuite'); return; }
+    if (!entityFormOpts(S.type)) { say('Still loading the form lists from NetSuite'); return; }
     var lead = leadPayload(ltype);
-    var missing = [['category', 'Category'], ['entitystatus', 'Lead status'], ['currency', 'Currency']]
+    var missing = [['category', 'Category'], ['entitystatus', S.type === 'prospects' ? 'Prospect status' : 'Lead status'], ['currency', 'Currency']]
       .filter(function (m) { return !lead.values[m[0]]; }).map(function (m) { return m[1]; });
     if (!lead.subsidiary) missing.push('Primary subsidiary');
     if (missing.length) { say(missing.join(', ') + (missing.length > 1 ? ' are' : ' is') + ' required'); return; }
     S.formSaving = true;
     render();
-    saveLeadLive(lead, false);
+    saveLeadLive(lead, false, S.type);
   }
 
   /** A5: NetSuite checks for duplicates first; the user can still save after seeing them. */
-  function saveLeadLive(lead, force) {
-    postFull('createLead', { lead: lead, force: force }).then(function (full) {
+  function saveLeadLive(lead, force, type) {
+    var word = type === 'prospects' ? 'Prospect' : 'Lead';
+    postFull(type === 'prospects' ? 'createProspect' : 'createLead', { lead: lead, force: force }).then(function (full) {
       S.formSaving = false;
       if (full && full.duplicates && full.duplicates.length) {
         S.modal = { kind: 'dups', title: 'Possible duplicate', rows: full.duplicates, values: {},
-          onForce: function () { S.formSaving = true; saveLeadLive(lead, true); } };
+          onForce: function () { S.formSaving = true; saveLeadLive(lead, true, type); } };
         render(); return;
       }
       var res = full && full.data;
       if (S.modal && S.modal.kind === 'dups') closeModal();
       if (!res || !res.id) { render(); return; }  // postFull() already showed NetSuite's message
       // The Suitelet already wrote the audit log entry - only the local feed here.
-      S.audit.unshift({ text: 'Lead ' + res.id + ' created', meta: res.id + ' · ' + user().name, time: 'Just now', dot: '#508223' });
-      say('Lead ' + res.id + ' created in NetSuite');
+      S.audit.unshift({ text: word + ' ' + res.id + ' created', meta: res.id + ' · ' + user().name, time: 'Just now', dot: '#508223' });
+      say(word + ' ' + res.id + ' created in NetSuite');
       S.formVals = {};
-      go('list', 'leads');
-      refresh('leads', 1);
+      go('list', type);
+      refresh(type, 1);
     });
   }
 
@@ -5435,7 +5623,7 @@
     var type = S.type;
     if (type === 'specs') { saveNewSpec(); return; }
     var pick = function (label) { return S.formVals[type + '|' + (S.formVariant || '-') + '|' + label] || ''; };
-    if (type === 'leads') {
+    if (type === 'leads' || type === 'prospects') {
       var ltype = segVal('Type');
       var name, nic = '';
       if (ltype === 'Company') {
@@ -5451,6 +5639,15 @@
         if (!nic) { say(idType + ' number is required'); return; }
       }
       if (LIVE) { createLeadLive(ltype); return; }
+      if (type === 'prospects') {
+        var pid = 'PRO/SIB/' + (3569 + S.data.prospects.length);
+        S.data.prospects.push({ id: pid, name: name, status: pick('Prospect Status') || 'Prospect-02-In Discussion',
+          type: ltype, address: pick('City') || '—', dsu: '—', cif: 'Pending', created: '09/09/2026' });
+        logAudit('Prospect ' + pid + ' created', pid + ' · ' + user().name, '#508223');
+        say('Prospect ' + pid + ' saved');
+        go('record', 'prospects', pid);
+        return;
+      }
       var id = 'LEAD/SIB/' + (3568 + S.data.leads.length - 8);
       S.data.leads.push({
         id: id, name: name, type: ltype,
@@ -5970,8 +6167,8 @@
       : '') + (unwired
       ? '<div class="note">Sample data — ' + esc(unwired) + ' is not wired to live NetSuite in the standalone demo.</div>'
       : '') +
-      (type === 'opportunities' ? '' : listViewsHtml(type, rows)) +
-      '<div class="card">' + filterBarHtml(type) + (rows.length && type !== 'opportunities' ? listTotalsHtml(type, rows) : '') +
+      (type === 'opportunities' || type === 'quotations' ? '' : listViewsHtml(type, rows)) +
+      '<div class="card">' + filterBarHtml(type) + (rows.length && type !== 'opportunities' && type !== 'quotations' ? listTotalsHtml(type, rows) : '') +
       (S.listLoading === type && !rows.length
         ? '<div class="empty"><b>Loading from NetSuite…</b></div>'
         : rows.length
@@ -5998,6 +6195,7 @@
       '<span>It may have been deleted, or the identifier is wrong.</span></div></div>';
     if (S.type === 'opportunities') return oppRecordHtml(r);
     var det = liveT(S.type) ? liveDetail(S.type, r) : detail(r);
+    if (S.type === 'quotations') return quoteRecordHtml(r, det);
     var tabIdx = Math.min(S.tab, Math.max(0, det.subs.length - 1));
     var active = det.subs[tabIdx];
 
@@ -6013,31 +6211,34 @@
     }).join('');
 
     if (active) {
-      main += '<div class="card"><div class="tabs">' +
+      // Same subtab card as the opportunity page (oppRecordHtml), so every record looks alike.
+      main += '<div class="card opp-rel"><div class="opp-rel-h"><div class="opp-pills">' +
         det.subs.map(function (s, i) {
-          return '<button class="tab' + (i === tabIdx ? ' on' : '') + '" ' + act('tab', i) + '>' + esc(s.title) + '</button>';
-        }).join('') + '</div>';
-      if (active.action || active.actions) {
-        main += '<div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding:14px 18px 4px">' +
-          (active.action ? '<button class="btn-2" ' + act(active.action.act) + '>' + esc(active.action.label) + '</button>' : '') +
-          (active.actions || []).map(function (b) { return '<button class="btn-2" ' + act(b.act, b.arg) + '>' + esc(b.label) + '</button>'; }).join('') +
-          '</div>';
-      }
+          return '<button class="opp-pill' + (i === tabIdx ? ' on' : '') + '" ' + act('tab', i) + '>' + esc(s.title) + '</button>';
+        }).join('') + '</div>' +
+        ((active.action || active.actions) ? '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
+          (active.action ? '<button class="opp-btn" ' + act(active.action.act) + '>' + esc(active.action.label) + '</button>' : '') +
+          (active.actions || []).map(function (b) { return '<button class="opp-btn" ' + act(b.act, b.arg) + '>' + esc(b.label) + '</button>'; }).join('') +
+          '</div>' : '') +
+        '</div>';
       if (active.loading) {
-        main += '<div style="padding:34px;text-align:center;font-size:13.5px;color:var(--muted)">Loading…</div>';
+        main += '<div class="opp-empty">Loading…</div>';
+      } else if (active.timeline) {
+        main += active.timeline.length ? timelineHtml(active.timeline) : '<div class="opp-empty"><div>' + esc(active.empty) + '</div></div>';
       } else if (active.rows.length) {
-        main += '<div class="tbl-wrap"><table class="data" style="min-width:560px"><thead><tr>' +
+        main += '<div class="tbl-wrap opp-scroll"><table class="opp-tbl"><thead><tr>' +
           active.cols.map(function (c, i) {
             return '<th' + (i === active.cols.length - 1 ? ' style="text-align:right"' : '') + '>' + esc(c) + '</th>';
           }).join('') + '</tr></thead><tbody>' +
           active.rows.map(function (row, ri) {
             var ln = active.links && active.links[ri];
-            return '<tr' + (ln ? ' ' + act(ln[0], ln[1]) : ' style="cursor:default"') + '>' + row.map(function (c, i) {
-              return '<td' + (i === row.length - 1 ? ' style="text-align:right"' : '') + '>' + esc(c) + '</td>';
+            return '<tr>' + row.map(function (c, i) {
+              var cell = (i === 0 && ln) ? '<a href="#" class="opp-rowlink" ' + act(ln[0], ln[1]) + '>' + esc(c) + '</a>' : esc(c);
+              return '<td' + (i === 0 ? ' class="opp-key"' : '') + (i === row.length - 1 ? ' style="text-align:right"' : '') + '>' + cell + '</td>';
             }).join('') + '</tr>';
           }).join('') + '</tbody></table></div>';
       } else {
-        main += '<div style="padding:34px;text-align:center;font-size:13.5px;color:var(--muted)">' + esc(active.empty || 'No lines on this subtab.') + '</div>';
+        main += '<div class="opp-empty"><div>' + esc(active.empty || 'No lines on this subtab.') + '</div></div>';
       }
       main += '</div>';
     }
@@ -6055,6 +6256,132 @@
     return '<div class="rec"><div class="rec-main">' + main + '</div>' +
       '<div style="flex:0 0 320px;display:flex;flex-direction:column;gap:16px;min-width:280px">' + sum + attach + '</div>' +
     '</div>';
+  }
+
+  /* ---------------- Quotation page: laid out like the opportunity page ---------------- */
+  // Quotation fields the Edit button makes editable: NetSuite field id -> edit key.
+  var QE_MAP = { entitystatus: 'status', duedate: 'expires', probability: 'probability', salesrep: 'rep',
+    custbody_itbs_ins_policy_class: 'policyClass', department: 'dept', location: 'location', memo: 'memo' };
+
+  function quoteEditing(r) { return !!(S.qEdit && S.qEdit.id === r.id && !S.qEdit.loading); }
+
+  function quoteInputHtml(key) {
+    var ed = S.qEdit, v = ed.values[key];
+    v = v === undefined || v === null ? '' : String(v);
+    var bind = 'data-bind="qe.' + key + '"';
+    if (key === 'probability') return '<input class="fld f-in" type="number" min="0" max="100" step="1" value="' + esc(v) + '" ' + bind + '>';
+    if (key === 'expires') return '<input class="fld f-in" type="date" value="' + esc(v) + '" ' + bind + '>';
+    if (key === 'memo') return '<input class="fld f-in" type="text" value="' + esc(v) + '" ' + bind + '>';
+    var opts = ed.lists[key] || [];
+    return '<select class="fld f-in" ' + bind + '>' + (key === 'status' ? '' : '<option value=""></option>') +
+      opts.map(function (o) {
+        return '<option value="' + esc(o.id) + '"' + (String(o.id) === v ? ' selected' : '') + '>' + esc(o.name) + '</option>';
+      }).join('') + '</select>';
+  }
+
+  function quoteRecordHtml(r, det) {
+    var editing = quoteEditing(r);
+    var groupsHtml = det.groups.map(function (g, gi) {
+      return '<div class="opp-h2"' + (gi ? ' style="margin-top:22px"' : '') + '>' + esc(g.title) +
+          (gi === 0 && S.qEdit && S.qEdit.id === r.id ? '<span class="opp-h2-note">' + (S.qEdit.loading ? 'Loading…' : 'Editing') + '</span>' : '') + '</div>' +
+        '<div class="opp-grid">' + g.fields.map(function (f) {
+          var key = f.fid && QE_MAP[f.fid];
+          if (editing && key) return '<div><label class="opp-l">' + esc(f.label) + (key === 'status' ? REQ_STAR : '') + '</label>' + quoteInputHtml(key) + '</div>';
+          var v = f.value === null || f.value === undefined || f.value === '' || f.value === '-' ? '—' : f.value;
+          return '<div><div class="opp-l">' + esc(f.label) + '</div>' +
+            (f.html ? f.html : f.link ? '<a href="#" class="opp-v" ' + act('open', f.link.type + '|' + f.link.id) + '>' + esc(v) + '</a>' : '<div class="opp-v">' + esc(v) + '</div>') + '</div>';
+        }).join('') + '</div>';
+    }).join('');
+    // Summary like the opportunity's: the total large, then how it adds up.
+    var sumRows = det.summary || [];
+    var total = sumRows.filter(function (s) { return /^total$/i.test(s[0]); })[0] || sumRows[sumRows.length - 1];
+    var sum = sumRows.length ? '<div class="opp-sum"><div class="opp-sum-k">' + esc(total ? total[0] : 'Total') + '</div>' +
+        '<div class="opp-sum-big">' + esc(total ? total[1] : '—') + '</div>' +
+        sumRows.filter(function (s) { return s !== total; }).map(function (s) {
+          return '<div class="opp-sum-r2"><span>' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b></div>';
+        }).join('') + '</div>' : '';
+    var html = '<div class="card opp-main' + (editing ? ' opp-editing' : '') + '"><div class="opp-main-l">' + groupsHtml + '</div>' + sum + '</div>';
+
+    var tabIdx = Math.min(S.tab, Math.max(0, det.subs.length - 1));
+    var active = det.subs[tabIdx];
+    if (active) {
+      html += '<div class="card opp-rel"><div class="opp-rel-h"><div class="opp-pills">' +
+        det.subs.map(function (s, i) {
+          return '<button class="opp-pill' + (i === tabIdx ? ' on' : '') + '" ' + act('tab', i) + '>' + esc(s.title) + '</button>';
+        }).join('') + '</div>' +
+        ((active.action || active.actions) ? '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
+          (active.action ? '<button class="opp-btn" ' + act(active.action.act) + '>' + esc(active.action.label) + '</button>' : '') +
+          (active.actions || []).map(function (b) { return '<button class="opp-btn" ' + act(b.act, b.arg) + '>' + esc(b.label) + '</button>'; }).join('') +
+          '</div>' : '') + '</div>';
+      if (active.loading) html += '<div class="opp-empty">Loading…</div>';
+      else if (active.timeline) html += active.timeline.length ? timelineHtml(active.timeline) : '<div class="opp-empty"><div>' + esc(active.empty) + '</div></div>';
+      else if (active.rows.length) {
+        html += '<div class="tbl-wrap opp-scroll"><table class="opp-tbl"><thead><tr>' +
+          active.cols.map(function (c, i) { return '<th' + (i === active.cols.length - 1 ? ' style="text-align:right"' : '') + '>' + esc(c) + '</th>'; }).join('') +
+          '</tr></thead><tbody>' + active.rows.map(function (row, ri) {
+            var ln = active.links && active.links[ri];
+            return '<tr>' + row.map(function (c, i) {
+              var cell = (i === 0 && ln) ? '<a href="#" class="opp-rowlink" ' + act(ln[0], ln[1]) + '>' + esc(c) + '</a>' : esc(c);
+              return '<td' + (i === 0 ? ' class="opp-key"' : '') + (i === row.length - 1 ? ' style="text-align:right"' : '') + '>' + cell + '</td>';
+            }).join('') + '</tr>';
+          }).join('') + '</tbody></table></div>';
+      } else html += '<div class="opp-empty"><div>' + esc(active.empty || 'No lines on this subtab.') + '</div></div>';
+      html += '</div>';
+    }
+    // Attachments as on the opportunity: files are added only while editing.
+    return html + filesCardHtml('quotations', r.id, editing, 'No attachments yet. Press Edit to add files.');
+  }
+
+  function quoteEditStart() {
+    var r = rec();
+    if (!r || S.type !== 'quotations') return;
+    S.qEdit = { id: r.id, loading: true, saving: false, values: {}, lists: {} };
+    render();
+    if (!LIVE) {
+      var o = oppCreateOpts() || {};
+      var idOf = function (list, name) { var x = (list || []).filter(function (i) { return i.name === name; })[0]; return x ? x.id : ''; };
+      var dmy = String(r.expires || '').split('/');
+      S.qEdit.lists = { status: o.status || [], rep: o.rep || [], policyClass: o.policyClass || [], dept: o.dept || [], location: o.location || [] };
+      S.qEdit.values = { status: idOf(o.status, r.status) || ((o.status || [])[0] || {}).id || '', rep: idOf(o.rep, r.rep), policyClass: idOf(o.policyClass, r.policyClass),
+        expires: dmy.length === 3 ? dmy[2] + '-' + ('0' + dmy[1]).slice(-2) + '-' + ('0' + dmy[0]).slice(-2) : '',
+        probability: r.probability ? String(r.probability) : '', memo: r.memo || '' };
+      S.qEdit.loading = false; render();
+      return;
+    }
+    var ed = S.qEdit;
+    postFull('quoteEdit', { id: r.id }).then(function (res) {
+      if (S.qEdit !== ed) return;
+      if (!res || !res.data) { S.qEdit = null; render(); return; }
+      ed.values = res.data.values || {}; ed.lists = res.data.lists || {}; ed.loading = false;
+      render();
+    });
+  }
+
+  function quoteEditSave() {
+    var ed = S.qEdit, r = rec();
+    if (!ed || ed.saving || ed.loading || !r) return;
+    if (!ed.values.status) { say('Stage is required'); return; }
+    if (!LIVE) {
+      var nm = function (list, id) { var x = (ed.lists[list] || []).filter(function (i) { return String(i.id) === String(id); })[0]; return x ? x.name : ''; };
+      r.status = nm('status', ed.values.status) || r.status;
+      r.rep = nm('rep', ed.values.rep) || '';
+      r.policyClass = nm('policyClass', ed.values.policyClass) || r.policyClass;
+      r.probability = ed.values.probability ? Number(ed.values.probability) : '';
+      r.expires = ed.values.expires ? ed.values.expires.split('-').reverse().join('/') : '';
+      r.memo = ed.values.memo || '';
+      S.qEdit = null; say('Quotation ' + r.id + ' saved'); render();
+      return;
+    }
+    ed.saving = true; render();
+    postFull('quoteUpdate', { id: r.id, values: ed.values }).then(function (res) {
+      if (S.qEdit !== ed) return;
+      ed.saving = false;
+      if (!res || res.status !== 'ok') { render(); return; }  // postFull already showed the error
+      S.qEdit = null;
+      say('Quotation ' + r.id + ' saved to NetSuite');
+      loadRecord('quotations', r.id, true);
+      render();
+    });
   }
 
   function attachmentsHtml(type, id) {
@@ -6373,7 +6700,7 @@
     if (S.screen === 'vehicles' && can('view', 'opportunities')) {
       secondary = '<button class="btn" ' + act('vehnewlist') + '>New Vehicle Insured</button>';
     }
-    if (S.screen === 'list' && S.type === 'opportunities' && filtered('opportunities').length) {
+    if (S.screen === 'list' && (S.type === 'opportunities' || S.type === 'quotations') && filtered(S.type).length) {
       secondary = '<button class="btn-2 hd-export" ' + act('lexport') + ' title="Download the rows shown as a file Excel opens">' +
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export to Excel</button>' + secondary;
     }
@@ -6390,9 +6717,11 @@
       secondary = (S.type === 'leads' && can('edit', 'leads') ? '<button class="btn-2" ' + act('editlead') + '>Edit</button>' : '') +
         liveRecordButtons(r, false);
     } else if (S.screen === 'record') {
-      secondary = '<button class="btn-2" ' + act(S.type === 'leads' ? 'editlead' : 'noop') + '>Edit</button>';
+      secondary = S.type === 'quotations' ? '' : '<button class="btn-2" ' + act(S.type === 'leads' ? 'editlead' : 'noop') + '>Edit</button>';
       if (S.type === 'prospects') secondary += '<button class="btn-2" ' + act('printcif') + '>Print CIF</button>';
-      if (S.type === 'quotations') secondary += '<button class="btn-2" ' + act('printquote') + '>Print Quotation</button>';
+      if (S.type === 'quotations') secondary += S.qEdit && S.qEdit.id === S.id
+        ? '<button class="btn-2" ' + act('quotecancel') + '>Cancel</button><button class="btn" ' + act('quotesave') + '>Save</button>'
+        : '<button class="btn-2" ' + act('quoteedit') + '>Edit</button><button class="btn-2" ' + act('printquote') + '>Print</button><button class="btn-2" ' + act('email') + '>Email</button>';
       if (S.type === 'specs' || S.type === 'endorsements') secondary += '<button class="btn-2" ' + act('covers') + '>Cover details</button>';
       if (S.type === 'endorsements') secondary += '<button class="btn-2" ' + act('fleet') + '>Fleet details</button>';
       if (S.type === 'opportunities' && isMotorOpp(r)) secondary += '<button class="btn" ' + act('newvehicle') + '>Vehicle Insured</button>';
@@ -6620,8 +6949,7 @@
     }
     if (a === 'maxview') {
       var mv = String(arg).split('|');
-      if (S.attachments.preview && String(S.attachments.preview.id) === mv[2]) { S.attachments.maximized = true; render(); }
-      else viewAttachment(mv[0], mv[1], mv[2], true);
+      viewAttachment(mv[0], mv[1], mv[2], true);
       return;
     }
     if (a === 'closefile') { closePreview(); render(); return; }
@@ -6631,8 +6959,13 @@
     if (a === 'print') { printRecord(S.type, S.id); return; }
     if (a === 'vehprint') { printVehicle(S.vehView && S.vehView.id); return; }
     if (a === 'email') { var re = rec(); if (re) openEmail(S.type, re); return; }
+    if (a === 'quoteedit') { quoteEditStart(); return; }
+    if (a === 'quotesave') { quoteEditSave(); return; }
+    if (a === 'quotecancel') { S.qEdit = null; render(); return; }
     if (a === 'activity') { openActivity(arg); return; }
     if (a === 'modalx') { closeModal(); render(); return; }
+    if (a === 'pdfmin') { if (S.modal) { S.modal.min = !S.modal.min; if (S.modal.min) S.modal.max = false; render(); } return; }
+    if (a === 'pdfmax') { if (S.modal) { S.modal.max = !S.modal.max; render(); } return; }
     if (a === 'modalok') { modalOk(); return; }
     if (a === 'covers') { openCovers(S.type, rec()); return; }
     if (a === 'fleet') { openFleet(rec()); return; }
@@ -6741,7 +7074,13 @@
       logAudit('CIF printed for ' + pr.id, pr.id + ' · ' + user().name, '#6f6a66');
       say('CIF generated for ' + pr.name); return;
     }
-    if (a === 'printquote') { say('Quotation PDF generated'); return; }
+    if (a === 'printquote') {
+      // Demo: a stand-in PDF in the same window the live Print opens.
+      var pq = rec();
+      S.modal = { kind: 'pdf', title: (pq ? pq.id : 'Quotation').replace(/\//g, '_') + '.pdf', name: 'quotation.pdf',
+        url: dataUriToUrl('data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgNTk1IDg0Ml0vQ29udGVudHMgNCAwIFIvUmVzb3VyY2VzPDwvRm9udDw8L0YxIDUgMCBSPj4+Pj4+ZW5kb2JqCjQgMCBvYmo8PC9MZW5ndGggNTg+PnN0cmVhbQpCVCAvRjEgMjAgVGYgNzIgNzYwIFRkIChTYW1wbGUgcXVvdGF0aW9uIC0gZGVtbykgVGogRVQKZW5kc3RyZWFtIGVuZG9iago1IDAgb2JqPDwvVHlwZS9Gb250L1N1YnR5cGUvVHlwZTEvQmFzZUZvbnQvSGVsdmV0aWNhPj5lbmRvYmoKdHJhaWxlcjw8L1Jvb3QgMSAwIFI+PgolJUVPRg==', 'application/pdf'), wide: true };
+      render(); return;
+    }
     if (a === 'noop') { say('Edit mode — not in this build'); return; }
     if (a === 'editlead') { startLeadEdit(); return; }
     if (a === 'editsave') { saveLeadEdit(); return; }
@@ -6804,6 +7143,17 @@
         clearTimeout(S.searchTimer);
         S.searchTimer = setTimeout(function () { loadAudit(1); }, 400);
       } else if (ev.type === 'change') loadAudit(1);
+      return;
+    }
+    if (path.indexOf('qe.') === 0) {
+      if (!S.qEdit) return;
+      var qk = path.slice(3);
+      S.qEdit.values[qk] = v;
+      // As in NetSuite: a new stage brings its default probability.
+      if (qk === 'status' && ev.type === 'change') {
+        var qs = (S.qEdit.lists.status || []).filter(function (o) { return String(o.id) === String(v); })[0];
+        if (qs && qs.probability !== undefined && qs.probability !== '') { S.qEdit.values.probability = String(Number(qs.probability)); render(); }
+      }
       return;
     }
     if (path.indexOf('oppe.') === 0) {

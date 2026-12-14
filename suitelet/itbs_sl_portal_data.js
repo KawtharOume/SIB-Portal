@@ -94,7 +94,7 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       const hist = history.forRecord(det.nsType, row.nsid, row.id, isTranType(body.resource));
       const activity = docs.listActivity(det.nsType, row.nsid);
       ok(res, {
-        row, groups: det.groups, summary: det.summary, subs: det.subs, nsUrl: det.nsUrl,
+        row, groups: det.groups, summary: det.summary, subs: det.subs, nsUrl: det.nsUrl, emailTo: det.emailTo,
         next: steps.next, actions: steps.actions, history: hist, activity,
         canPrint: body.resource !== 'leads' && ['cra', 'endorsements', 'claims'].indexOf(body.resource) === -1,
         canEdit: perms.can(p, 'edit', body.resource)
@@ -246,25 +246,29 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
     }
   }
 
-  function handleCreateLead(res, body, user, p) {
-    if (!body.lead || typeof body.lead !== 'object') { fail(res, 'Missing lead details.'); return; }
+  /** New lead, or (stage 'PROSPECT', op createProspect) new prospect on the SIB Prospect Form. */
+  function handleCreateLead(res, body, user, p, stage) {
+    const isPro = stage === 'PROSPECT';
+    const word = isPro ? 'prospect' : 'lead';
+    const action = isPro ? 'createProspect' : 'createLead';
+    if (!body.lead || typeof body.lead !== 'object') { fail(res, 'Missing ' + word + ' details.'); return; }
     try {
-      perms.require(p, 'create', 'leads', 'create leads');
+      perms.require(p, 'create', isPro ? 'prospects' : 'leads', 'create ' + word + 's');
       // A5: NetSuite's duplicate check, before saving. The portal asks the
       // user, then sends force: true to save anyway.
       if (!body.force) {
         const dups = valid.leadDuplicates(body.lead);
         if (dups.length) { ok(res, null, { duplicates: dups }); return; }
       }
-      const result = portalLeads.createLead(body.lead);
-      audit.write({ action: 'createLead', module: 'Pipeline', ok: true,
+      const result = portalLeads.createLead(body.lead, isPro ? 'PROSPECT' : 'LEAD');
+      audit.write({ action, module: 'Pipeline', ok: true,
         message: result.id + ' created (' + result.name + ')' + (body.force ? ' - possible duplicate confirmed' : ''),
-        recordType: 'lead', recordId: result.internalId, user: who(user) });
+        recordType: word, recordId: result.internalId, user: who(user) });
       ok(res, result);
     } catch (err) {
-      log.error({ title: 'itbs_sl_portal_data createLead failed', details: err });
-      audit.write({ action: 'createLead', module: 'Pipeline', ok: false, message: 'Create lead: ' + (err.message || err), user: who(user) });
-      fail(res, err.message || 'Could not create the lead.');
+      log.error({ title: 'itbs_sl_portal_data ' + action + ' failed', details: err });
+      audit.write({ action, module: 'Pipeline', ok: false, message: 'Create ' + word + ': ' + (err.message || err), user: who(user) });
+      fail(res, err.message || 'Could not create the ' + word + '.');
     }
   }
 
@@ -285,6 +289,23 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       audit.write({ action: 'createVehicleInsured', module: 'Pipeline', ok: false,
         message: (err.message || String(err)) + ' (' + body.oppId + ')', user: who(user) });
       fail(res, err.message || 'Could not save the vehicle.');
+    }
+  }
+
+  function handleQuoteUpdate(res, body, user, p) {
+    if (!body.id || !body.values) { fail(res, 'Missing quotation data.'); return; }
+    try {
+      const row = findRow('quotations', body.id, p);
+      perms.require(p, 'edit', 'quotations', 'edit quotations');
+      portalOpp.quoteUpdate(row.nsid, body.values);
+      audit.write({ action: 'updateQuotation', module: MODULE.quotations, ok: true,
+        message: 'Quotation ' + body.id + ' updated', recordType: 'estimate', recordId: row.nsid, user: who(user) });
+      ok(res, { saved: true });
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data quoteUpdate failed', details: err });
+      audit.write({ action: 'updateQuotation', module: MODULE.quotations || 'Pipeline', ok: false,
+        message: (err.message || String(err)) + ' (' + body.id + ')', user: who(user) });
+      fail(res, err.message || 'Could not save the quotation.');
     }
   }
 
@@ -424,6 +445,8 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'updateLeadStatus': handleUpdateLeadStatus(res, body, user, p); return;
       case 'leadFormOptions': simple(res, () => { needView('leads'); return portalLeads.formOptions(); }, 'Could not load the lead form lists from NetSuite.'); return;
       case 'createLead': handleCreateLead(res, body, user, p); return;
+      case 'prospectFormOptions': simple(res, () => { needView('prospects'); return portalLeads.formOptions('PROSPECT'); }, 'Could not load the prospect form lists from NetSuite.'); return;
+      case 'createProspect': handleCreateLead(res, body, user, p, 'PROSPECT'); return;
       case 'leadRelated': simple(res, () => { findRow('leads', body.id, p); return portalLeads.related(body.id); }, "Could not load the lead's opportunities and activities."); return;
       case 'vehiclePrefill': simple(res, () => { findRow('opportunities', body.oppId, p); return portalVehicle.prefill(body.oppId); }, 'Could not load the opportunity.'); return;
       case 'allVehicles': simple(res, () => { needView('opportunities'); return portalVehicle.listAll(body.q, body.page, body.pageSize, { make: body.make, model: body.model }); }, 'Could not load the vehicles from NetSuite.'); return;
@@ -441,6 +464,8 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'getVehicle': simple(res, () => { needView('opportunities'); const v = portalVehicle.get(body.id); if (!v) throw new Error('Vehicle not found.'); return v; }, 'Could not load the vehicle.'); return;
       case 'oppEdit': simple(res, () => { findRow('opportunities', body.oppId, p); perms.require(p, 'edit', 'opportunities', 'edit opportunities'); return portalOpp.editData(body.oppId); }, 'Could not open the opportunity for editing.'); return;
       case 'oppUpdate': handleOppUpdate(res, body, user, p); return;
+      case 'quoteEdit': simple(res, () => { const row = findRow('quotations', body.id, p); perms.require(p, 'edit', 'quotations', 'edit quotations'); return portalOpp.quoteEditData(row.nsid); }, 'Could not open the quotation for editing.'); return;
+      case 'quoteUpdate': handleQuoteUpdate(res, body, user, p); return;
       case 'oppCreateOptions': simple(res, () => { perms.require(p, 'create', 'opportunities', 'create opportunities'); return portalOpp.createOptions(); }, 'Could not load the form lists.'); return;
       case 'entityOptions': simple(res, () => { needView('opportunities'); return portalOpp.listEntities(); }, 'Could not load the leads and prospects.'); return;
       case 'searchEntities': simple(res, () => { needView('opportunities'); return portalOpp.searchEntities(body.q); }, 'Could not search leads.'); return;

@@ -773,6 +773,16 @@
   .im-l { display:block; font-size:14px; font-weight:600; margin:14px 0 7px; }
   .im-b > .im-l:first-child { margin-top:0; }
   .im-search { position:relative; }
+  .ent-combo .ent-in { padding-right:38px; cursor:pointer; }
+  .ent-arrow { position:absolute; right:6px; top:50%; transform:translateY(-50%); width:28px; height:28px; display:grid; place-items:center; color:#6f6a64; border-radius:8px; }
+  .ent-arrow:hover { background:#f2efeb; }
+  .ent-dd { max-height:360px; min-width:380px; right:auto; z-index:30; }
+  .ent-dd .im-opt { display:flex; align-items:baseline; justify-content:space-between; gap:14px; padding:8px 12px; }
+  .ent-dd .im-opt b { font-size:13.5px; }
+  .ent-dd .im-opt small { display:inline; flex:none; font-size:11.5px; white-space:nowrap; }
+  .im-opt.on { background:#f2efeb; }
+  .onf-card { overflow:visible; position:relative; }
+  .onf-card:has(.ent-dd) { z-index:20; }
   .im-dd { position:absolute; left:0; right:0; top:46px; z-index:5; background:#fff; border-radius:14px; box-shadow:0 14px 34px rgba(28,26,24,.18); padding:6px; max-height:300px; overflow:auto; }
   .im-opt { display:block; width:100%; text-align:left; padding:9px 12px; border-radius:10px; }
   .im-opt:hover { background:#f6f4f1; }
@@ -1965,6 +1975,7 @@
     if (screen === 'approvals') loadApprovals();
     if (screen === 'audit' && LIVE) loadAudit(1);
     if (screen === 'admin') loadRoles();
+    if (screen === 'vehicles') loadVehList(1);
     window.scrollTo(0, 0);
     if (screen === 'record' && type === 'opportunities' && S.vehicles[id] === undefined) loadVehicles(id);
     if (screen === 'record' && liveT(type) && ATTACH_TYPES.indexOf(type) !== -1) {
@@ -2791,9 +2802,7 @@
     } else {
       actions = (!liveT('opportunities') || can('edit', 'opportunities') ? '<button class="opp-btn" ' + act('oppedit') + '>' + ICON.edit + 'Edit</button>' : '');
       if (isMotorOpp(r)) actions += '<button class="opp-btn" ' + act('newvehicle') + '>' + ICON.car + 'Vehicle Insured</button>';
-      // Opportunity page keeps only Edit, Vehicle Insured, Print and the next step.
-      var rdP = liveT('opportunities') ? recDetFor('opportunities', r.id) : null;
-      if (rdP && rdP.data && rdP.data.canPrint) actions += '<button class="opp-btn" ' + act('print') + (S.busy ? ' disabled' : '') + '>Print</button>';
+      // Opportunity page keeps only Edit, Vehicle Insured and the next step.
       if (ns) actions += '<button class="opp-btn opp-btn-dark" ' + act(liveT('opportunities') ? 'advance' : 'newspec') + (S.busy ? ' disabled' : '') + '>' + ICON.send + esc(ns.label) + '</button>';
     }
 
@@ -3076,9 +3085,10 @@
     render();
   }
 
-  function openVehicleView(id) {
-    var oppId = S.type === 'opportunities' ? S.id : (S.vehView && S.vehView.oppId);
-    S.vehView = { id: id, oppId: oppId, loading: true, data: null };
+  function openVehicleView(id, fromOppId) {
+    var fromList = fromOppId !== undefined;
+    var oppId = fromList ? (fromOppId || null) : S.type === 'opportunities' ? S.id : (S.vehView && S.vehView.oppId);
+    S.vehView = { id: id, oppId: oppId, loading: true, data: null, fromList: fromList };
     S.screen = 'vehview'; S.query = '';
     S.navPush = true;  // its own browser history entry, so Back returns to the opportunity
     window.scrollTo(0, 0);
@@ -3091,6 +3101,9 @@
     render();
     if (!LIVE) {
       var v = (S.vehicles[oppId] || []).filter(function (x) { return String(x.id) === String(id); })[0];
+      if (!v) Object.keys(S.vehicles).forEach(function (k) {
+        (S.vehicles[k] || []).forEach(function (x) { if (!v && String(x.id) === String(id)) { v = x; oppId = k; S.vehView.oppId = k; } });
+      });
       S.vehView.loading = false;
       S.vehView.data = v ? { id: v.id, name: v.reg, values: v.values || { reg: v.reg, opportunity: oppId, sumInsured: String(v.sumInsured) }, hasHorsepower: true } : null;
       render();
@@ -3537,20 +3550,6 @@
     });
   }
 
-  /** A Vehicle Insured as a PDF: NetSuite's template if one is set (lib/constants.js), else the portal's layout. */
-  function printVehicle(id) {
-    if (S.busy || !id) return;
-    if (!LIVE) { say('Printing runs in the live portal: it builds the PDF in NetSuite.'); return; }
-    S.busy = 'print';
-    say('Preparing the PDF from NetSuite…');
-    post('printVehicle', { id: id }).then(function (d) {
-      S.busy = null;
-      if (!d || !d.base64) { render(); return; }
-      S.modal = { kind: 'pdf', title: d.name, name: d.name, url: dataUriToUrl('data:' + d.mime + ';base64,' + d.base64, d.mime), wide: true };
-      render();
-    });
-  }
-
   function closeModal() {
     if (S.modal && S.modal.url) { try { URL.revokeObjectURL(S.modal.url); } catch (e) { /* ignore */ } }
     S.modal = null;
@@ -3665,6 +3664,60 @@
       if (res) { a.rows = res.data || []; a.page = res.page || 1; a.hasMore = !!res.hasMore; if (res.modules) a.modules = res.modules; }
       if (S.screen === 'audit') render();
     });
+  }
+
+  /** The Vehicles Insured page: one page of every vehicle, newest first. */
+  function loadVehList(page) {
+    var l = S.vehList || (S.vehList = { q: '', rows: [], page: 1, hasMore: false });
+    l.loading = true; l.error = null;
+    if (!LIVE) {
+      var term = l.q.trim().toLowerCase(), all = [];
+      Object.keys(S.vehicles).forEach(function (opp) {
+        (S.vehicles[opp] || []).forEach(function (x) {
+          var vals = x.values || {};
+          all.push({ id: String(x.id), reg: x.reg, opportunity: opp, insuredName: vals.insuredName || '', customer: vals.customer || '',
+            make: x.make || vals.make || '', model: x.model || vals.model || '', year: vals.year || '', chassis: vals.chassis || '', sumInsured: x.sumInsured || 0 });
+        });
+      });
+      if (term) all = all.filter(function (r) { return [r.reg, r.opportunity, r.insuredName, r.customer, r.chassis].join(' ').toLowerCase().indexOf(term) !== -1; });
+      l.rows = all; l.page = 1; l.hasMore = false; l.loading = false;
+      if (S.screen === 'vehicles') render();
+      return;
+    }
+    var mine = l;
+    if (S.screen === 'vehicles') render();
+    postFull('allVehicles', { q: l.q, page: page || 1, pageSize: 25 }).then(function (res) {
+      if (S.vehList !== mine) return;
+      mine.loading = false;
+      if (res && res.data) { mine.rows = res.data.rows || []; mine.page = res.data.page || 1; mine.hasMore = !!res.data.hasMore; }
+      else mine.error = (res && res.error) || 'Could not load the vehicles from NetSuite.';
+      if (S.screen === 'vehicles') render();
+    });
+  }
+
+  function vehListHtml() {
+    var l = S.vehList || { q: '', rows: [], page: 1, hasMore: false, loading: true };
+    var bar = '<div class="of-bar">' +
+      '<label class="of-search"><input type="text" placeholder="Search registration, chassis, insured name, customer or opportunity…" value="' + esc(l.q) + '" data-bind="vl.q"></label>' +
+      (l.q ? '<button class="of-clear" ' + act('vehlistclear') + '>Clear</button>' : '') + '</div>';
+    var body;
+    if (l.loading && !l.rows.length) body = '<div class="empty"><b>Loading from NetSuite…</b></div>';
+    else if (l.error) body = '<div class="empty"><b>Could not load the vehicles</b><span>' + esc(l.error) + '</span></div>';
+    else if (!l.rows.length) body = '<div class="empty"><b>' + (l.q ? 'No vehicles match' : 'No vehicles insured yet') + '</b><span>' +
+      (l.q ? 'Try a different registration or name.' : 'Add one from a Motor opportunity with the Vehicle Insured button.') + '</span></div>';
+    else body = '<div class="tbl-wrap"><table class="data"><thead><tr><th>Registration</th><th>Opportunity</th><th>Insured name</th>' +
+      '<th>Make / model</th><th>Year</th><th>Chassis number</th><th style="text-align:right">Sum insured</th></tr></thead><tbody>' +
+      l.rows.map(function (r) {
+        return '<tr ' + act('vehlistopen', r.id + '|' + (r.opportunity || '')) + '><td><b>' + esc(r.reg || '—') + '</b></td>' +
+          '<td>' + esc(r.opportunity || '—') + '</td><td>' + esc(r.insuredName || r.customer || '—') + '</td>' +
+          '<td>' + esc([r.make, r.model].filter(Boolean).join(' ') || '—') + '</td><td>' + esc(r.year || '—') + '</td>' +
+          '<td>' + esc(r.chassis || '—') + '</td><td style="text-align:right;white-space:nowrap">' + esc(money(r.sumInsured)) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    var pager = (l.page > 1 || l.hasMore)
+      ? '<div class="pager"><button class="btn-2" ' + act('vehlistpage', l.page - 1) + (l.page > 1 ? '' : ' disabled') + '>Previous</button>' +
+        '<span>Page ' + l.page + '</span><button class="btn-2" ' + act('vehlistpage', l.page + 1) + (l.hasMore ? '' : ' disabled') + '>Next</button></div>'
+      : '';
+    return '<div class="card">' + bar + body + pager + '</div>';
   }
 
   function loadRoles() {
@@ -4474,16 +4527,60 @@
   }
 
   // The opportunity's customer: a search box, since SIB has thousands.
+  // Lead/Prospect: a dropdown like NetSuite's. Open it to see every lead,
+  // prospect and customer (loaded once, then cached); type to narrow it.
+  var ENT_SHOW = 200;
+  function entityMatches() {
+    var p = S.entityPick, all = p.all || [];
+    var q = String(p.q || '').trim().toLowerCase();
+    if (!q || (p.chosen && p.q === p.chosen.name)) return all;
+    var words = q.split(/\s+/);
+    return all.filter(function (e) {
+      var hay = (e.code + ' ' + e.name).toLowerCase();
+      return words.every(function (w) { return hay.indexOf(w) !== -1; });
+    });
+  }
   function entityPickerHtml(label, labelHtml) {
     var p = S.entityPick;
     var dd = '';
-    if (p.open && String(p.q || '').trim().length >= 2) {
-      dd = '<div class="im-dd">' + (p.loading ? '<div class="im-none">Searching…</div>' : p.hits.length ? p.hits.map(function (e) {
-        return '<button class="im-opt" ' + act('entpick', e.id) + '><b>' + esc(e.name) + '</b><small>' + esc(e.code) + (e.stage ? ' · ' + esc(e.stage) : '') + '</small></button>';
-      }).join('') : '<div class="im-none">No lead, prospect or customer matches “' + esc(p.q) + '”.</div>') + '</div>';
+    if (p.open) {
+      var body;
+      if (p.allError) body = '<div class="im-none">' + esc(p.allError) + '</div>';
+      else if (!p.all) body = '<div class="im-none">Loading leads and prospects from NetSuite…</div>';
+      else {
+        var hits = entityMatches();
+        body = hits.length ? hits.slice(0, ENT_SHOW).map(function (e) {
+          return '<button class="im-opt' + (p.chosen && p.chosen.id === e.id ? ' on' : '') + '" ' + act('entpick', e.id) + '><b>' + esc(e.name) + '</b><small>' + esc(e.code) + (e.stage ? ' · ' + esc(e.stage) : '') + '</small></button>';
+        }).join('') + (hits.length > ENT_SHOW ? '<div class="im-none">Showing ' + ENT_SHOW + ' of ' + hits.length + '. Type a name or number to narrow the list.</div>' : '')
+          : '<div class="im-none">No lead, prospect or customer matches “' + esc(p.q) + '”.</div>';
+      }
+      dd = '<div class="im-dd ent-dd">' + body + '</div>';
     }
+    var miss = S.formMissing && !p.chosen && S.formMissing.indexOf('Lead/Prospect') !== -1;
     return '<div style="min-width:0">' + (labelHtml || '<div class="f-l form-l">' + esc(label) + '</div>') +
-      '<div class="im-search"><input class="fld f-in' + (p.chosen ? ' ent-on' : '') + (S.formMissing && !p.chosen && S.formMissing.indexOf('Lead/Prospect') !== -1 ? ' f-miss' : '') + '" data-bind="ent.q" placeholder="Search name or number…" value="' + esc(p.q) + '" autocomplete="off">' + dd + '</div></div>';
+      '<div class="im-search ent-combo"><input class="fld f-in ent-in' + (p.chosen ? ' ent-on' : '') + (miss ? ' f-miss' : '') + '" data-bind="ent.q" ' + act('entopen') +
+        ' placeholder="Select or type…" value="' + esc(p.q) + '" autocomplete="off">' +
+        '<button type="button" class="ent-arrow" tabindex="-1" aria-label="Show the list" ' + act('enttoggle') + '>' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>' +
+        dd + '</div></div>';
+  }
+  function loadEntityList() {
+    var p = S.entityPick;
+    if (p.all || p.allLoading) return;
+    if (!LIVE) { p.all = DEMO_ENTITIES.slice(); return; }
+    p.allLoading = true; p.allError = null;
+    post('entityOptions', {}).then(function (d) {
+      p.allLoading = false;
+      if (Array.isArray(d)) p.all = d; else p.allError = 'Could not load the leads and prospects from NetSuite.';
+      if (S.entityPick === p) render();
+    }).catch(function () { p.allLoading = false; p.allError = 'Could not load the leads and prospects from NetSuite.'; if (S.entityPick === p) render(); });
+  }
+  function openEntityList() {
+    var p = S.entityPick;
+    if (p.open) return;
+    p.open = true; loadEntityList(); render();
+    var inp = document.querySelector('.ent-in');
+    if (inp) { inp.focus(); if (p.chosen) inp.select(); }
   }
   function searchEntitiesNow() {
     var p = S.entityPick, q = String(p.q || '').trim();
@@ -4497,7 +4594,9 @@
     var asked = q;
     post('searchEntities', { q: q }).then(function (d) {
       if (String(S.entityPick.q || '').trim() !== asked) return;
-      S.entityPick.hits = d || []; S.entityPick.loading = false; render();
+      S.entityPick.hits = d || []; S.entityPick.loading = false;
+      if (S.entityPick.allError) { S.entityPick.all = S.entityPick.hits; S.entityPick.allError = null; }
+      render();
     }).catch(function () { S.entityPick.loading = false; S.entityPick.hits = []; render(); });
   }
 
@@ -4931,6 +5030,7 @@
     'Approvals': 'M22 11.08V12a10 10 0 1 1-5.93-9.14 M22 4 12 14.01l-3-3',
     'Leads': 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M19 8v6 M22 11h-6',
     'Opportunities': 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+    'Vehicles Insured': 'M5 17H3v-5l2.2-5.2A2 2 0 0 1 7 5.6h10a2 2 0 0 1 1.8 1.2L21 12v5h-2 M9 17h6 M3 12h18 M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
     'Specification Slips': 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M16 13H8 M16 17H8 M10 9H8',
     'Quotations': 'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1Z M16 8H8 M16 12H8 M13 16H8',
     'Risk Assessment': 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M12 8v4 M12 16h.01',
@@ -4957,7 +5057,7 @@
     var item = function (label, screen, type, n) {
       if (type && !can('view', type)) return '';
       if (screen === 'reports' && !can('reports')) return '';
-      var on = type ? (S.type === type && (S.screen === 'list' || S.screen === 'record')) : S.screen === screen;
+      var on = type ? (S.type === type && (S.screen === 'list' || S.screen === 'record')) : (S.screen === screen || (screen === 'vehicles' && S.screen === 'vehview' && S.vehView && S.vehView.fromList));
       return '<button class="side-item' + (on ? ' on' : '') + '" ' +
         act('nav', (type ? 'list|' + type : screen)) + '>' + navIcon(NAV_ICONS[label]) +
         '<span class="si-t">' + esc(label) + '</span>' +
@@ -4966,6 +5066,7 @@
     var groups = [
       ['OVERVIEW', [item('Dashboard','home'), item('Notifications','notifications'), item('Approvals','approvals',null,pending)]],
       ['PIPELINE', [item('Leads',null,'leads'), item('Opportunities',null,'opportunities'),
+        (can('view', 'opportunities') ? item('Vehicles Insured','vehicles') : ''),
         item('Specification Slips',null,'specs'), item('Quotations',null,'quotations'),
         item('Risk Assessment',null,'cra'), item('Prospects / CIF',null,'prospects')]],
       ['PLACEMENT', [item('Placing Orders',null,'placing'), item('Vendor Bills',null,'bills'), item('Policies',null,'policies')]],
@@ -5043,6 +5144,7 @@
       case 'audit': return { title:'Audit trail', heading:'Audit trail', sub: LIVE ? 'Every action taken through the portal, from the audit log in NetSuite. Newest first.' : 'Every status change, newest first.' };
       case 'notifications': return { title:'Notifications', heading:'Notifications', sub:'What changed since you last signed in.' };
       case 'reports': return { title:'Reports', heading:'Reports', sub:'Placement and receivables performance.' };
+      case 'vehicles': return { title:'Vehicles Insured', heading:'Vehicles Insured', sub:'Every vehicle insured on an opportunity. Open one to see its details and files.' };
       case 'admin': return { title:'Roles & permissions', heading:'Roles & permissions', sub:'Who can do what across the operations flow.' };
       default: return { title:'Dashboard', heading:'Operations dashboard', sub:'Everything waiting on the team today.' };
     }
@@ -5513,6 +5615,7 @@
       case 'notifications': body = notifications().length ? feedHtml(notifications())
         : '<div class="card"><div class="empty"><b>Nothing new</b><span>No placing orders are waiting on you.</span></div></div>'; break;
       case 'reports': body = reportsHtml(); break;
+      case 'vehicles': body = vehListHtml(); break;
       case 'admin': body = adminHtml(); break;
       case 'form': body = formHtmlGeneric(); break;
       case 'vehicle': body = vehicleFormHtml(); break;
@@ -5526,8 +5629,7 @@
       secondary = '<button class="btn" ' + act('new', S.type) + '>New ' + esc(SINGULAR[S.type]) + '</button>';
     }
     if (S.screen === 'vehview' && S.vehView && S.vehView.oppId) {
-      secondary = '<button class="btn-2" ' + act('open', 'opportunities|' + S.vehView.oppId) + '>Open ' + esc(S.vehView.oppId) + '</button>' +
-        (S.vehView.data ? '<button class="btn-2" ' + act('vehprint') + (S.busy ? ' disabled' : '') + '>Print</button>' : '');
+      secondary = '<button class="btn-2" ' + act('open', 'opportunities|' + S.vehView.oppId) + '>Open ' + esc(S.vehView.oppId) + '</button>';
     }
     if (S.screen === 'record' && S.type === 'leads' && S.edit) {
       var busy = S.edit.saving;
@@ -5642,6 +5744,14 @@
      ============================================================ */
   document.addEventListener('click', function (ev) {
     if (S.filterOpen && !ev.target.closest('.of-wrap')) { S.filterOpen = null; render(); }
+    // The Lead/Prospect list closes on a click anywhere else, keeping the
+    // chosen name (or the name of whoever was chosen before).
+    if (S.entityPick && S.entityPick.open && !ev.target.closest('.ent-combo')) {
+      var epc = S.entityPick;
+      epc.open = false;
+      if (epc.chosen) epc.q = epc.chosen.name;
+      render();
+    }
     if (S.modal && ev.target.getAttribute && ev.target.getAttribute('data-md-back') && !S.modal.busy) { closeModal(); render(); return; }
     var el = ev.target.closest('[data-act]');
     if (!el) return;
@@ -5651,7 +5761,7 @@
 
     if (a === 'back') { goBack(); return; }
     if (a === 'entpick') {
-      var ep = S.entityPick, eh = ep.hits.filter(function (x) { return String(x.id) === String(arg); })[0];
+      var ep = S.entityPick, eh = (ep.all || ep.hits).filter(function (x) { return String(x.id) === String(arg); })[0];
       if (eh) {
         ep.chosen = eh; ep.q = eh.name; ep.open = false;
         // NetSuite takes the sales rep and currency from the customer.
@@ -5662,6 +5772,8 @@
       }
       return;
     }
+    if (a === 'entopen') { openEntityList(); return; }
+    if (a === 'enttoggle') { if (S.entityPick.open) { S.entityPick.open = false; render(); } else openEntityList(); return; }
     if (a === 'imopen') { openItemModal(arg); return; }
     if (a === 'imclose') { S.itemModal = null; render(); return; }
     if (a === 'impick') {
@@ -5729,7 +5841,6 @@
     if (a === 'advance') { advance(); return; }
     if (a === 'doact') { runAction(S.type, rec(), liveAction(arg)); return; }
     if (a === 'print') { printRecord(S.type, S.id); return; }
-    if (a === 'vehprint') { printVehicle(S.vehView && S.vehView.id); return; }
     if (a === 'email') { var re = rec(); if (re) openEmail(S.type, re); return; }
     if (a === 'activity') { openActivity(arg); return; }
     if (a === 'modalx') { closeModal(); render(); return; }
@@ -5792,6 +5903,9 @@
     if (a === 'oppcancel') { S.oppEdit = null; render(); return; }
     if (a === 'newspec') { openSpecFromOpp(); return; }
     if (a === 'vehopen') { openVehicleView(arg); return; }
+    if (a === 'vehlistopen') { var vo = String(arg).split('|'); S.type = null; S.id = null; openVehicleView(vo[0], vo[1] || ''); return; }
+    if (a === 'vehlistpage') { loadVehList(Number(arg)); return; }
+    if (a === 'vehlistclear') { if (S.vehList) S.vehList.q = ''; loadVehList(1); return; }
     if (a === 'vehsave') { saveVehicle(); return; }
     if (a === 'vehcancel') { var vo = S.veh ? S.veh.oppId : S.id; S.veh = null; go('record', 'opportunities', vo); return; }
     if (a === 'lineinfo') { say('Line entry arrives with the data Suitelet'); return; }
@@ -5840,6 +5954,13 @@
       }
       return;
     }
+    if (path === 'vl.q') {
+      if (!S.vehList || ev.type !== 'input') return;
+      S.vehList.q = v;
+      clearTimeout(S.searchTimer);
+      S.searchTimer = setTimeout(function () { loadVehList(1); }, 400);
+      return;
+    }
     if (path.indexOf('aud.') === 0) {
       var af = S.auditLive && S.auditLive.filters;
       if (!af) return;
@@ -5874,8 +5995,8 @@
       var ep2 = S.entityPick;
       ep2.q = v; ep2.open = true;
       if (ep2.chosen && v !== ep2.chosen.name) ep2.chosen = null;
-      clearTimeout(S.entTimer);
-      S.entTimer = setTimeout(searchEntitiesNow, LIVE ? 300 : 60);
+      loadEntityList();
+      if (ep2.allError) { clearTimeout(S.entTimer); S.entTimer = setTimeout(searchEntitiesNow, LIVE ? 300 : 60); }
       render();
       return;
     }
@@ -6115,7 +6236,7 @@
     }
     else if (known(p[0]) && p[1]) { go('record', p[0], restId(1)); }
     else if (known(p[0])) { go('list', p[0]); refresh(p[0]); }
-    else if (['home', 'approvals', 'audit', 'notifications', 'reports', 'admin'].indexOf(p[0]) !== -1) { go(p[0]); }
+    else if (['home', 'approvals', 'audit', 'notifications', 'reports', 'admin', 'vehicles'].indexOf(p[0]) !== -1) { go(p[0]); }
     else go('home');
     S.navPush = false;
     saveLocation();
@@ -6164,7 +6285,14 @@
     if (navSliding() && e.target.closest && e.target.closest('aside [data-act]')) navClose(0);
   }, true);
   document.documentElement.addEventListener('mouseleave', function () { if (navSliding()) navClose(400); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') navClose(0); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && S.entityPick && S.entityPick.open) {
+      S.entityPick.open = false;
+      if (S.entityPick.chosen) S.entityPick.q = S.entityPick.chosen.name;
+      render(); return;
+    }
+    if (e.key === 'Escape') navClose(0);
+  });
   window.addEventListener('resize', navApply);
   navApply();
 

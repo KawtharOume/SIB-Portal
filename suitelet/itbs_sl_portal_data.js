@@ -391,6 +391,7 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'createLead': handleCreateLead(res, body, user, p); return;
       case 'leadRelated': simple(res, () => { findRow('leads', body.id, p); return portalLeads.related(body.id); }, "Could not load the lead's opportunities and activities."); return;
       case 'vehiclePrefill': simple(res, () => { findRow('opportunities', body.oppId, p); return portalVehicle.prefill(body.oppId); }, 'Could not load the opportunity.'); return;
+      case 'allVehicles': simple(res, () => { needView('opportunities'); return portalVehicle.listAll(body.q, body.page, body.pageSize); }, 'Could not load the vehicles from NetSuite.'); return;
       case 'vehicleOptions': simple(res, () => { needView('opportunities'); return portalVehicle.options(body.list, body.parent); }, 'Could not load options.'); return;
       case 'listVehicles': simple(res, () => { findRow('opportunities', body.oppId, p); return portalVehicle.listForOpportunity(body.oppId); }, 'Could not load vehicles insured.'); return;
       case 'createVehicle': handleCreateVehicle(res, body, user, p); return;
@@ -404,6 +405,7 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'oppEdit': simple(res, () => { findRow('opportunities', body.oppId, p); perms.require(p, 'edit', 'opportunities', 'edit opportunities'); return portalOpp.editData(body.oppId); }, 'Could not open the opportunity for editing.'); return;
       case 'oppUpdate': handleOppUpdate(res, body, user, p); return;
       case 'oppCreateOptions': simple(res, () => { perms.require(p, 'create', 'opportunities', 'create opportunities'); return portalOpp.createOptions(); }, 'Could not load the form lists.'); return;
+      case 'entityOptions': simple(res, () => { needView('opportunities'); return portalOpp.listEntities(); }, 'Could not load the leads and prospects.'); return;
       case 'searchEntities': simple(res, () => { needView('opportunities'); return portalOpp.searchEntities(body.q); }, 'Could not search leads.'); return;
       case 'itemOptions': simple(res, () => { needView('opportunities'); return portalOpp.itemOptions(); }, 'Could not load items.'); return;
       case 'oppCreate': handleOppCreate(res, body, user, p); return;

@@ -2456,10 +2456,19 @@
           links: by('quotations','opportunity',r.id).map(function (q) { return ['open', 'quotations|' + q.id]; }) }
       ]);
     } else if (type === 'specs') {
+      // Same sections as NetSuite's Specification Slip (and the live page).
+      var so = d.opportunities.filter(function (o) { return o.id === r.opportunity; })[0] || {};
       groups = [
-        g('Primary information', [fld('SPECIFICATION SLIP #', r.id), fld('CLIENT', r.name),
-          fld('POLICY CLASS', r.policyClass), fld('INSURER *', r.insurer), fld('STATUS', r.status),
-          lnk('OPPORTUNITY', r.opportunity,'opportunities'), fld('DATE', r.created), fld('PREMIUM', money(r.premium))]),
+        g('Primary information', [fld('TYPE', r.type || 'Motor'), fld('FLEET', 'No'), fld('DOCUMENT #', r.id), fld('CUSTOMER', r.name),
+          fld('CLASS', r.policyClass), lnk('OPPORTUNITY', r.opportunity, 'opportunities'), fld('INSURER', r.insurer), fld('STATUS', r.status),
+          fld('DATE', r.created), fld('PERIOD OF INSURANCE START DATE', '—'), fld('PERIOD OF INSURANCE END DATE', '—'), fld('POSTING PERIOD', '—'),
+          fld('MEMO', '—'), fld('INSURANCE TYPE', /non/i.test(r.type || '') ? '—' : 'Motor Insurance'), fld('EXPIRY INSURER NAME', '—'), fld('FINANCIAL INSTITUTIONS', '—')]),
+        g('Placing details', [fld('VEHICLE', '—'), fld('RTO NUM', '—'), fld('PLAN', '—'), fld('PREMIUM', r.premium ? money(r.premium) : '—'),
+          fld('SUM INSURED', r.sumInsured ? money(r.sumInsured) : '—'), fld('BROKERAGE COMMISSION', (CONFIG.brokerageRate * 100) + '%'),
+          fld('CLAIM HISTORY', '—'), fld('FLEET RATE', '—'), fld('FLEET MINIMUM RATE', '—')]),
+        g('Sales information', [fld('SALES REP', so.rep || '—'), fld('PARTNER', '—'), fld('SUBSIDIARY', 'Safelane Insurance Brokers Ltd'),
+          fld('DEPARTMENT', so.dept || '—'), fld('LOCATION', so.location || 'Port Louis')]),
+        g('Driver details', [fld('DRIVER NAME', '—'), fld('OCCUPATION', '—'), fld('DATE OF BIRTH', '—'), fld('DRIVER LICENCE NUMBER', '—'), fld('DATE OF ISSUE OF LICENCE', '—')])
       ];
       // Live, the slip's real lines come from NetSuite (op getRecord); the demo has none.
       var dq = by('quotations', 'spec', r.id);

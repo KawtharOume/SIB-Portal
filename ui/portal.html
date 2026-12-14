@@ -797,6 +797,7 @@
   .ent-combo .ent-in { padding-right:38px; cursor:pointer; }
   .im-item-dd { right:0; min-width:0; }
   .bell-wrap { position:relative; }
+  .hd-export { display:inline-flex; align-items:center; gap:8px; margin-right:10px; }
   .bell { position:relative; width:40px; height:40px; display:grid; place-items:center; border-radius:12px; color:#3d3a36; }
   .bell:hover, .bell.on { background:#efece8; }
   .bell-n { position:absolute; top:3px; right:2px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--danger-solid); color:#fff;
@@ -2013,7 +2014,7 @@
     if (screen === 'approvals') loadApprovals();
     if (screen === 'audit' && LIVE) loadAudit(1);
     if (screen === 'admin') loadRoles();
-    if (screen === 'vehicles') loadVehList(1);
+    if (screen === 'vehicles') { if (S.vehList) S.vehList.optsKey = null; loadVehList(1); }
     window.scrollTo(0, 0);
     if (screen === 'record' && type === 'opportunities' && S.vehicles[id] === undefined) loadVehicles(id);
     if (screen === 'record' && liveT(type) && ATTACH_TYPES.indexOf(type) !== -1) {
@@ -2612,6 +2613,7 @@
     if (!r || S.type !== 'opportunities') return;
     S.veh = { oppId: r.id, name: r.name, loading: true, saving: false, values: {}, lists: {},
       prefilled: {}, required: VEH_REQUIRED, hasHorsepower: !LIVE, display: { opportunity: r.id, customer: r.name } };
+    S.formFiles = []; S.formLog = [];  // files picked here are attached when the vehicle is saved
     S.screen = 'vehicle'; S.query = '';
     window.scrollTo(0, 0);
     render();
@@ -2752,6 +2754,14 @@
           .map(vehFieldHtml).join('') + '</div></div>';
     }).join('');
 
+    html += '<div class="card fs-card"><div class="fs-h">' + ICON.clip + 'Attachments</div>' +
+        '<div class="fs-s">Logbook, registration certificate, photos and other documents. They are attached when you save.</div>' +
+        (S.formFiles.length ? '<div class="fs-files">' + S.formFiles.map(function (f, i) {
+          return '<div class="fs-file">' + fileBadge(f.name) + '<div style="min-width:0;flex:1"><b>' + esc(f.name) + '</b><small>' + sizeText(f.size) + ' · attached on save</small></div>' +
+            '<button class="li-rm" ' + act('ffrm', String(i)) + ' aria-label="Remove ' + esc(f.name) + '">&times;</button></div>';
+        }).join('') + '</div>' : '') +
+        '<label class="fs-drop" data-formdrop="1">' + ICON.up + '<b>Drop files here or <u>browse</u></b><small>PDF, images, Word, Excel · max 8 MB</small>' +
+          '<input type="file" multiple class="form-file-input" hidden></label></div>';
     html += '<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">' +
       '<button class="btn" ' + act('vehsave') + (veh.saving ? ' disabled' : '') + '>' + (veh.saving ? 'Saving…' : 'Save') + '</button>' +
       '<button class="btn-2" ' + act('vehcancel') + '>Cancel</button></div>';
@@ -2769,12 +2779,13 @@
 
     var oppId = veh.oppId;
     var reg = String(v.reg).trim().toUpperCase();
-    var done = function () {
-      S.veh = null;
+    var files = S.formFiles.slice();
+    var done = function (note) {
+      S.veh = null; S.formFiles = [];
       go('record', 'opportunities', oppId);
       S.tab = 0; // Vehicles insured is the first subtab
       render();
-      say('Vehicle Insured ' + reg + ' created from ' + oppId);
+      say('Vehicle Insured ' + reg + ' created from ' + oppId + (note || ''));
     };
 
     if (!LIVE) {
@@ -2786,7 +2797,11 @@
         shown[k] = o ? o.name : v[k];
       });
       shown.reg = reg; shown.opportunity = oppId; shown.customer = veh.display.customer;
-      (S.vehicles[oppId] = S.vehicles[oppId] || []).unshift({ id: 'demo-' + Date.now(), reg: reg, values: shown,
+      var demoId = 'demo-' + Date.now();
+      S.demoFiles[attachmentsKey('vehicles', demoId)] = files.map(function (f) {
+        return { id: 'demo-' + Math.random(), name: f.name, size: f.size, mime: f.file.type || 'application/octet-stream', dataUri: '' };
+      });
+      (S.vehicles[oppId] = S.vehicles[oppId] || []).unshift({ id: demoId, reg: reg, values: shown,
         make: mk ? mk.name : '', model: md ? md.name : '', cc: v.cc || '', horsepower: v.horsepower || '',
         sumInsured: Number(String(v.sumInsured).replace(/,/g, '')) || 0 });
       logAudit('Vehicle Insured ' + reg + ' created from ' + oppId, oppId + ' · ' + user().name, '#508223');
@@ -2801,8 +2816,18 @@
       veh.saving = false;
       if (!res || !res.data) { render(); return; } // postFull already showed the error
       S.audit.unshift({ text: 'Vehicle Insured ' + reg + ' created from ' + oppId, meta: oppId + ' · ' + user().name, time: 'Just now', dot: '#508223' });
-      loadVehicles(oppId);
-      done();
+      // Attach the waiting files now that the vehicle exists.
+      var newId = res.data.id, chain = Promise.resolve(), failed = [];
+      files.forEach(function (f) {
+        chain = chain.then(function () { return readFileAsDataUri(f.file); })
+          .then(function (uri) { return postFull('uploadFile', { resource: 'vehicles', id: newId, name: f.name, dataUri: uri }); })
+          .then(function (r) { if (!r || r.status !== 'ok') failed.push(f.name); })
+          .catch(function () { failed.push(f.name); });
+      });
+      chain.then(function () {
+        loadVehicles(oppId);
+        done(files.length ? (failed.length ? ' · could not attach ' + failed.join(', ') : ' · ' + files.length + ' file' + (files.length === 1 ? '' : 's') + ' attached') : '');
+      });
     });
   }
 
@@ -2856,9 +2881,7 @@
     } else {
       actions = (!liveT('opportunities') || can('edit', 'opportunities') ? '<button class="opp-btn" ' + act('oppedit') + '>' + ICON.edit + 'Edit</button>' : '');
       if (isMotorOpp(r)) actions += '<button class="opp-btn" ' + act('newvehicle') + '>' + ICON.car + 'Vehicle Insured</button>';
-      // Opportunity page keeps only Edit, Vehicle Insured, Print and the next step.
-      var rdP = liveT('opportunities') ? recDetFor('opportunities', r.id) : null;
-      if (rdP && rdP.data && rdP.data.canPrint) actions += '<button class="opp-btn" ' + act('print') + (S.busy ? ' disabled' : '') + '>Print</button>';
+      // Opportunity page keeps only Edit, Vehicle Insured and the next step (no Print).
       if (ns) actions += '<button class="opp-btn opp-btn-dark" ' + act(liveT('opportunities') ? 'advance' : 'newspec') + (S.busy ? ' disabled' : '') + '>' + ICON.send + esc(ns.label) + '</button>';
     }
 
@@ -2901,8 +2924,10 @@
   }
 
   /** Attachments for a Vehicle Insured: a full-width card under its details. */
+  // A Vehicle Insured page is view only: its files are listed, not added.
+  // Files are added on the New Vehicle Insured form and attached on save.
   function vehFilesHtml(id) {
-    return filesCardHtml('vehicles', id, true, 'No attachments yet.');
+    return filesCardHtml('vehicles', id, false, 'No attachments on this vehicle.');
   }
 
   function filesCardHtml(type, id, canAdd, emptyText) {
@@ -3938,8 +3963,9 @@
 
   /** The Vehicles Insured page: one page of every vehicle, newest first. */
   function loadVehList(page) {
-    var l = S.vehList || (S.vehList = { q: '', rows: [], page: 1, hasMore: false });
+    var l = S.vehList || (S.vehList = { q: '', make: '', model: '', rows: [], page: 1, hasMore: false });
     l.loading = true; l.error = null;
+    loadVehFilterOpts();
     if (!LIVE) {
       var term = l.q.trim().toLowerCase(), all = [];
       Object.keys(S.vehicles).forEach(function (opp) {
@@ -3950,13 +3976,16 @@
         });
       });
       if (term) all = all.filter(function (r) { return [r.reg, r.opportunity, r.insuredName, r.customer, r.chassis].join(' ').toLowerCase().indexOf(term) !== -1; });
+      var fo = l.opts || {}, nm = function (list, id) { var o = (list || []).filter(function (x) { return x.id === id; })[0]; return o ? o.name : null; };
+      if (l.make) all = all.filter(function (r) { return r.make === nm(fo.make, l.make); });
+      if (l.model) all = all.filter(function (r) { return r.model === nm(fo.model, l.model); });
       l.rows = all; l.page = 1; l.hasMore = false; l.loading = false;
       if (S.screen === 'vehicles') render();
       return;
     }
     var mine = l;
     if (S.screen === 'vehicles') render();
-    postFull('allVehicles', { q: l.q, page: page || 1, pageSize: 25 }).then(function (res) {
+    postFull('allVehicles', { q: l.q, make: l.make, model: l.model, page: page || 1, pageSize: 25 }).then(function (res) {
       if (S.vehList !== mine) return;
       mine.loading = false;
       if (res && res.data) { mine.rows = res.data.rows || []; mine.page = res.data.page || 1; mine.hasMore = !!res.data.hasMore; }
@@ -3965,11 +3994,53 @@
     });
   }
 
+  /** Make / Model lists for the filters: only values some vehicle has; Model follows the chosen Make. */
+  function loadVehFilterOpts() {
+    var l = S.vehList;
+    if (!l) return;
+    var key = l.make || '';
+    if (l.optsKey === key) return;
+    l.optsKey = key;
+    if (!LIVE) {
+      var mk = {}, md = {};
+      Object.keys(S.vehicles).forEach(function (opp) {
+        (S.vehicles[opp] || []).forEach(function (x) {
+          var vals = x.values || {}, make = x.make || vals.make, model = x.model || vals.model;
+          if (make) mk[make] = true;
+          if (model && (!l.make || l.make === make)) md[model] = true;
+        });
+      });
+      var asOpts = function (o) { return Object.keys(o).sort().map(function (n) { return { id: n, name: n }; }); };
+      l.opts = { make: asOpts(mk), model: asOpts(md) };
+      return;
+    }
+    post('vehicleFilterOptions', { make: l.make }).then(function (d) {
+      if (S.vehList !== l || l.optsKey !== key) return;
+      l.opts = d || { make: [], model: [] };
+      if (S.screen === 'vehicles') render();
+    });
+  }
+
   function vehListHtml() {
-    var l = S.vehList || { q: '', rows: [], page: 1, hasMore: false, loading: true };
+    var l = S.vehList || { q: '', make: '', model: '', rows: [], page: 1, hasMore: false, loading: true };
+    var o = l.opts || {};
+    var chev = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    var pill = function (key, label, list) {
+      var set = !!l[key], cur = (list || []).filter(function (x) { return x.id === l[key]; })[0];
+      var html = '<div class="of-wrap"><button class="of-pill' + (set ? ' on' : '') + '" ' + act('vlfopen', key) + '>' +
+          esc(label) + (set ? ': ' + esc(cur ? cur.name : l[key]) : chev) + '</button>' +
+        (set ? '<button class="of-x" ' + act('vlfx', key) + ' aria-label="Remove ' + esc(label) + ' filter">×</button>' : '');
+      if (S.filterOpen === 'vl.' + key) {
+        html += '<div class="of-pop">' + (list && list.length ? list.map(function (x) {
+          return '<button class="of-opt' + (x.id === l[key] ? ' on' : '') + '" ' + act('vlfset', key + '|' + x.id) + '>' + esc(x.name) + '</button>';
+        }).join('') : '<div class="of-none">' + (l.opts ? 'No options' : 'Loading…') + '</div>') + '</div>';
+      }
+      return html + '</div>';
+    };
     var bar = '<div class="of-bar">' +
       '<label class="of-search"><input type="text" placeholder="Search registration, chassis, insured name, customer or opportunity…" value="' + esc(l.q) + '" data-bind="vl.q"></label>' +
-      (l.q ? '<button class="of-clear" ' + act('vehlistclear') + '>Clear</button>' : '') + '</div>';
+      pill('make', 'Make', o.make) + pill('model', 'Model', o.model) +
+      (l.q || l.make || l.model ? '<button class="of-clear" ' + act('vehlistclear') + '>Clear all</button>' : '') + '</div>';
     var body;
     if (l.loading && !l.rows.length) body = '<div class="empty"><b>Loading from NetSuite…</b></div>';
     else if (l.error) body = '<div class="empty"><b>Could not load the vehicles</b><span>' + esc(l.error) + '</span></div>';
@@ -4115,6 +4186,12 @@
     // Opportunities: no Date pill either (the created date isn't a column).
     var opp = type === 'opportunities';
     var hasPc = o.loading || !!(o.policyClass && o.policyClass.length) || !!f.policyClass;
+    // Opportunities keep just Policy class, Status and Exp. close.
+    if (opp) return '<div class="of-bar">' + searchBox +
+      pill('policyClass', 'Policy class', o.policyClass) + pill('status', 'Status', o.status) +
+      (o.hasClose ? rangePill('close', 'Exp. close', 'closeFrom', 'closeTo') : '') +
+      (filterActive(type) ? '<button class="of-clear" ' + act('fltclear') + '>Clear all</button>' : '') +
+    '</div>';
     return '<div class="of-bar">' + searchBox +
       (opp ? '' : rangePill('date', 'Date', 'from', 'to')) +
       (opp || (hasPc && !f.line) ? '' : pill('line', 'Line', o.line)) + pill('status', 'Status', o.status) + pill('rep', 'Sales rep', o.rep) +
@@ -5800,8 +5877,8 @@
       : '') + (unwired
       ? '<div class="note">Sample data — ' + esc(unwired) + ' is not wired to live NetSuite in the standalone demo.</div>'
       : '') +
-      listViewsHtml(type, rows) +
-      '<div class="card">' + filterBarHtml(type) + (rows.length ? listTotalsHtml(type, rows) : '') +
+      (type === 'opportunities' ? '' : listViewsHtml(type, rows)) +
+      '<div class="card">' + filterBarHtml(type) + (rows.length && type !== 'opportunities' ? listTotalsHtml(type, rows) : '') +
       (S.listLoading === type && !rows.length
         ? '<div class="empty"><b>Loading from NetSuite…</b></div>'
         : rows.length
@@ -6193,9 +6270,9 @@
     if (S.screen === 'list' && can('create', S.type)) {
       secondary = '<button class="btn" ' + act('new', S.type) + '>New ' + esc(SINGULAR[S.type]) + '</button>';
     }
-    if (S.screen === 'vehview' && S.vehView && S.vehView.oppId) {
-      secondary = '<button class="btn-2" ' + act('open', 'opportunities|' + S.vehView.oppId) + '>Open ' + esc(S.vehView.oppId) + '</button>' +
-        (S.vehView.data ? '<button class="btn-2" ' + act('vehprint') + (S.busy ? ' disabled' : '') + '>Print</button>' : '');
+    if (S.screen === 'list' && S.type === 'opportunities' && filtered('opportunities').length) {
+      secondary = '<button class="btn-2 hd-export" ' + act('lexport') + ' title="Download the rows shown as a file Excel opens">' +
+        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export to Excel</button>' + secondary;
     }
     if (S.screen === 'record' && S.type === 'leads' && S.edit) {
       var busy = S.edit.saving;
@@ -6529,7 +6606,17 @@
     if (a === 'vehopen') { openVehicleView(arg); return; }
     if (a === 'vehlistopen') { var vo = String(arg).split('|'); S.type = null; S.id = null; openVehicleView(vo[0], vo[1] || ''); return; }
     if (a === 'vehlistpage') { loadVehList(Number(arg)); return; }
-    if (a === 'vehlistclear') { if (S.vehList) S.vehList.q = ''; loadVehList(1); return; }
+    if (a === 'vehlistclear') { if (S.vehList) { S.vehList.q = ''; S.vehList.make = ''; S.vehList.model = ''; } loadVehList(1); return; }
+    if (a === 'vlfopen') { S.filterOpen = S.filterOpen === 'vl.' + arg ? null : 'vl.' + arg; render(); return; }
+    if (a === 'vlfset' || a === 'vlfx') {
+      var vlp = String(arg).split('|'), vl = S.vehList;
+      if (!vl) return;
+      vl[vlp[0]] = a === 'vlfset' ? vlp[1] : '';
+      if (vlp[0] === 'make') vl.model = '';  // a new make means its own models
+      S.filterOpen = null;
+      loadVehList(1);
+      return;
+    }
     if (a === 'vehsave') { saveVehicle(); return; }
     if (a === 'vehcancel') { var vo = S.veh ? S.veh.oppId : S.id; S.veh = null; go('record', 'opportunities', vo); return; }
     if (a === 'lineinfo') { say('Line entry arrives with the data Suitelet'); return; }

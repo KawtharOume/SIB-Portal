@@ -5682,7 +5682,7 @@
   var VIEW_PRESETS = {
     leads: [['Qualified', /^(?!.*unqual).*qualified/i]],
     opportunities: [['In discussion', /discussion/i], ['Won', /won/i], ['Lost', /lost/i]],
-    specs: [['Waiting on insurer', /submit|pending|sent/i], ['Won', /won/i]],
+    // Spec slips: no status views - the Status filter already does Submitted / Won.
     quotations: [['Proposal', /proposal/i], ['Won', /won/i]],
     placing: [['Pending approval', /pending/i]],
     bills: [['Pending approval', /pending/i]],

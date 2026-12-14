@@ -233,6 +233,17 @@
     border-radius:var(--oj-radius); padding:12px 16px; font-size:14px; color:#6b3e07; margin-bottom:16px; }
   .feed-r { display:flex; gap:14px; padding:14px 20px; border-bottom:1px solid var(--line); align-items:flex-start; }
   .dot { flex:0 0 8px; height:8px; margin-top:6px; border-radius:50%; }
+  /* Spec slip History: the slip's story as a timeline, newest first */
+  .tl { padding:6px 24px 18px; }
+  .tl-i { position:relative; display:flex; gap:16px; padding:14px 0 0; }
+  .tl-i::before { content:''; position:absolute; left:6px; top:30px; bottom:-14px; width:2px; background:var(--line); }
+  .tl-i:last-child::before { display:none; }
+  .tl-dot { flex:0 0 14px; height:14px; margin-top:3px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1px var(--line); position:relative; z-index:1; }
+  .tl-b { flex:1; min-width:0; padding-bottom:4px; }
+  .tl-t { font-size:14px; font-weight:600; color:var(--oj-core-text-color-primary, #161513); }
+  .tl-c { font-size:13px; color:#4f4a46; margin-top:4px; line-height:1.5; }
+  .tl-c b { font-weight:600; }
+  .tl-m { font-size:12px; color:#8b8580; margin-top:4px; }
   .bars { padding:22px 20px 16px; display:flex; align-items:flex-end; gap:18px; height:230px; overflow-x:auto; }
   .bar { flex:1 0 62px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:8px; }
   .bar > i { width:100%; border-radius:4px 4px 0 0; display:block; }
@@ -2451,8 +2462,18 @@
           lnk('OPPORTUNITY', r.opportunity,'opportunities'), fld('DATE', r.created), fld('PREMIUM', money(r.premium))]),
       ];
       // Live, the slip's real lines come from NetSuite (op getRecord); the demo has none.
-      subs = [{ title:'Cover details', cols:['Cover','Sum Insured','Rate','Premium'], rows: [],
-        empty: 'Sample data has no cover lines. Live, the slip\'s lines are read from NetSuite.' }];
+      var dq = by('quotations', 'spec', r.id);
+      var dh = { audit: [], notes: [{ date: (r.created || '') + ' 09:00', user: r.rep || 'K. Dowlut', type: 'Create' }] };
+      if (/won/i.test(r.status)) dh.notes.push({ date: (r.created || '') + ' 15:30', user: r.rep || 'K. Dowlut', field: 'Status', from: 'Submitted', to: 'Won' });
+      subs = specTabs([
+        { title:'Items', cols:['Item','Description','Amount'], rows: [], empty: '' },
+        { title:'Cover details', cols:['Cover','Sum Insured','Rate','Premium'], rows: [],
+          empty: 'Sample data has no cover lines. Live, the slip\'s lines are read from NetSuite.' },
+        { title:'Quotations' + (dq.length ? ' (' + dq.length + ')' : ''), cols:['Estimate #','Stage','Total'],
+          rows: dq.map(function (q) { return [q.id, q.stage, money(q.subtotal + q.tax)]; }),
+          links: dq.map(function (q) { return ['open', 'quotations|' + q.id]; }), empty: 'None yet.' },
+        { title:'History', cols: [], rows: [] }
+      ], dh);
     } else if (type === 'quotations') {
       var opp = d.opportunities.filter(function (o) { return o.id === r.opportunity; })[0] || {};
       var pso = d.placing.filter(function (p) { return p.quotation === r.id; })[0];
@@ -3574,6 +3595,69 @@
     ];
   }
 
+  /* ---------- Spec slip tabs: named for the slip, History as a timeline ---------- */
+  var SPEC_AUDIT_WORDS = {
+    createSpecSlip: 'Slip created in the portal', updateSpecSlip: 'Slip edited', setWon: 'Set Won',
+    setLost: 'Set Lost', createQuotation: 'Quotation raised', sendEmail: 'Email sent', addnote: 'Note added',
+    addcall: 'Call logged', addtask: 'Task added', addevent: 'Event added', print: 'Slip printed', uploadFile: 'File attached'
+  };
+  // "14/12/2026 10:05" or "14/12/2026 10:05 am" -> sortable number (0 when unreadable).
+  function whenNum(v) {
+    var m = String(v || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})\s*([ap]m)?)?/i);
+    if (!m) return 0;
+    var h = Number(m[4] || 0);
+    if (m[6]) { h = h % 12; if (/pm/i.test(m[6])) h += 12; }
+    return Number(m[3]) * 1e8 + Number(m[2]) * 1e6 + Number(m[1]) * 1e4 + h * 100 + Number(m[5] || 0);
+  }
+  /** The slip's events in plain words: portal steps, and changes made in NetSuite grouped per save. */
+  function specTimeline(h) {
+    var ev = [];
+    (h.audit || []).forEach(function (a) {
+      var key = String(a.action || ''), failed = a.result === 'Failure';
+      var title = SPEC_AUDIT_WORDS[key] || SPEC_AUDIT_WORDS[key.toLowerCase()] || key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, function (c) { return c.toUpperCase(); });
+      ev.push({ when: a.date, who: a.user, title: title + (failed ? ' — did not go through' : ''),
+        lines: a.message ? [esc(a.message)] : [], color: failed ? '#c74634' : /won|created/i.test(title) ? '#508223' : /lost/i.test(title) ? '#c74634' : '#227e9e' });
+    });
+    var groups = {};
+    (h.notes || []).filter(function (n) { return n.date && (n.field || n.from || n.to || n.type); }).forEach(function (n) {
+      var k = n.date + '|' + (n.user || '');
+      var g = groups[k] || (groups[k] = { when: n.date, who: n.user, create: false, status: null, lines: [] });
+      if (!n.field && /create/i.test(n.type || '')) { g.create = true; return; }
+      if (!n.field) return;
+      if (/^status$/i.test(n.field)) { g.status = n; return; }
+      var from = String(n.from || '').trim(), to = String(n.to || '').trim();
+      g.lines.push('<b>' + esc(n.field) + '</b>: ' + (from ? esc(from) + ' → ' : 'set to ') + (to ? esc(to) : 'cleared'));
+    });
+    Object.keys(groups).forEach(function (k) {
+      var g = groups[k];
+      var title = g.create ? 'Slip created' : g.status ? 'Status changed' + (g.status.from ? ' from ' + g.status.from : '') + ' to ' + (g.status.to || '—') : 'Slip updated';
+      if (g.create && g.lines.length > 6) g.lines = [g.lines.length + ' fields filled in'];
+      ev.push({ when: g.when, who: g.who, title: title, lines: g.create ? [] : g.lines,
+        color: g.create || /won/i.test(title) ? '#508223' : /lost/i.test(title) ? '#c74634' : '#8b8580' });
+    });
+    return ev.sort(function (a, b) { return whenNum(b.when) - whenNum(a.when); });
+  }
+  function specTabs(subs, h) {
+    var out = [], hist = null;
+    subs.forEach(function (s) {
+      if (/^Items\b/.test(s.title)) out.push(Object.assign({}, s, { title: s.title.replace(/^Items/, 'Premium lines'), empty: 'No premium lines on this slip.' }));
+      else if (/^History\b/.test(s.title)) {
+        var ev = specTimeline(h || {});
+        hist = { title: 'History' + (ev.length ? ' (' + ev.length + ')' : ''), cols: [], rows: [], timeline: ev,
+          empty: (h && h.notesError) || 'Nothing has happened on this slip yet.' };
+      } else out.push(s);
+    });
+    return hist ? out.concat(hist) : out;
+  }
+  function timelineHtml(ev) {
+    return '<div class="tl">' + ev.map(function (e) {
+      return '<div class="tl-i"><span class="tl-dot" style="background:' + e.color + '"></span><div class="tl-b">' +
+        '<div class="tl-t">' + esc(e.title) + '</div>' +
+        e.lines.map(function (l) { return '<div class="tl-c">' + l + '</div>'; }).join('') +
+        '<div class="tl-m">' + esc([e.who, e.when].filter(Boolean).join(' · ')) + '</div></div></div>';
+    }).join('') + '</div>';
+  }
+
   function liveSubs(d) {
     return (d.subs || []).map(function (s) {
       return { title: s.title, cols: s.cols, rows: (s.rows || []).map(function (row) { return row.map(liveVal); }), links: s.links, empty: s.empty };
@@ -3593,7 +3677,9 @@
       }) };
     });
     var summary = d.summary && d.summary.length ? d.summary.map(function (s) { return [s[0], liveVal(s[1]), s[2]]; }) : null;
-    return { groups: groups, summary: summary, subs: liveSubs(d).concat(liveExtraSubs(d)) };
+    var subs = liveSubs(d).concat(liveExtraSubs(d));
+    if (type === 'specs') subs = specTabs(subs, d.history);
+    return { groups: groups, summary: summary, subs: subs };
   }
 
   /* ---------------- Actions, dialogs, print, email (A1/A9) ---------------- */
@@ -6066,6 +6152,8 @@
         '</div>';
       if (active.loading) {
         main += '<div class="opp-empty">Loading…</div>';
+      } else if (active.timeline) {
+        main += active.timeline.length ? timelineHtml(active.timeline) : '<div class="opp-empty"><div>' + esc(active.empty) + '</div></div>';
       } else if (active.rows.length) {
         main += '<div class="tbl-wrap opp-scroll"><table class="opp-tbl"><thead><tr>' +
           active.cols.map(function (c, i) {

@@ -769,6 +769,9 @@
   .onf-side { display:flex; flex-direction:column; gap:16px; position:static; }
   .fs-card { padding:18px 20px; }
   .fs-sticky { position:sticky; top:84px; align-self:start; }
+  .form-side { display:flex; flex-direction:column; gap:16px; min-width:0; }
+  .form-side > .card { margin:0; }
+  .form-side .fs-card { box-shadow:none; border:1px solid #ece8e4; }
   .fs-card .fs-h { margin-bottom:12px; }
   .fs-card .fs-drop { padding:14px 12px; border-radius:12px; }
   .fs-card .fs-drop b { font-size:14px; }
@@ -6052,7 +6055,7 @@
       // The Suitelet already wrote the audit log entry - only the local feed here.
       S.audit.unshift({ text: word + ' ' + res.id + ' created', meta: res.id + ' · ' + user().name, time: 'Just now', dot: '#508223' });
       var contactNote = res.contactSaved === false ? ' - the contact person could not be added, add it in NetSuite' : '';
-      if (type === 'customers') { afterCustomerSave(res.id); return; }
+      if (type === 'customers') { afterCustomerSave(res.id, res.stage === 'PROSPECT' ? 'prospects' : 'customers', res.warning); return; }
       // Lead / prospect: attach the waiting files now that the record exists in NetSuite.
       var files = S.formFiles.slice(), failed = [], chain = Promise.resolve();
       files.forEach(function (f) {
@@ -6144,13 +6147,16 @@
    * The customer is saved: now its attachments, then the Compliance subtab
    * (each line's Document is uploaded first, so the line can point at it).
    */
-  function afterCustomerSave(id) {
-    var files = S.formFiles.slice(), lines = S.compLines.slice(), cols = cusComplianceCols() || [];
+  function afterCustomerSave(id, resource, warning) {
+    resource = resource || 'customers';
+    // NetSuite kept it as a prospect (it would not convert it yet): the files
+    // still attach; compliance items need a customer, so they wait.
+    var files = S.formFiles.slice(), lines = resource === 'customers' ? S.compLines.slice() : [], cols = cusComplianceCols() || [];
     var fileCol = cols.filter(function (c) { return c.type === 'file'; })[0];
     var failed = [], chain = Promise.resolve();
     S.formSaving = true; render();
     var upload = function (f) {
-      return readFileAsDataUri(f).then(function (uri) { return postFull('uploadFile', { resource: 'customers', id: id, name: f.name, dataUri: uri }); });
+      return readFileAsDataUri(f).then(function (uri) { return postFull('uploadFile', { resource: resource, id: id, name: f.name, dataUri: uri }); });
     };
     files.forEach(function (f) {
       chain = chain.then(function () { return upload(f.file); }).then(function (r) { if (!r || r.status !== 'ok') failed.push(f.name); })
@@ -6171,10 +6177,10 @@
     }
     chain.then(function () {
       S.formSaving = false;
-      say('Customer ' + id + ' saved in NetSuite' + (failed.length ? ' - could not save: ' + failed.join(', ') : ''));
+      say(warning ? warning + ' (' + id + ')' : 'Customer ' + id + ' saved in NetSuite' + (failed.length ? ' - could not save: ' + failed.join(', ') : ''));
       S.custEdit = null; S.formVals = {}; S.formFiles = []; S.compLines = [];
       S.recDet = null;
-      go('record', 'customers', id);
+      go('record', resource, id);
     });
   }
 

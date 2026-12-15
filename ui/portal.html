@@ -1020,11 +1020,11 @@
   .fld:focus, .li-in:focus, .fld.f-in:focus { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(28,26,24,.06); }
   .search:focus { box-shadow:0 0 0 3px rgba(28,26,24,.06), 0 1px 2px rgba(28,26,24,.06); }
   .of-search:focus-within { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(28,26,24,.06); }
-  /* InsurIQ mark (see iqMark / iqWord / iqLoader). --t scales the timing (1 = loading screen,
+  /* InsurIQ mark (see iqMark / iqWord / iqLoader), in Itelligence red and grey. --t scales the timing (1 = loading screen,
      .45 = sidebar), --el skips ahead so a re-render mid-intro carries on instead of restarting. */
-  .iq { --c1:#2A88C8; --c2:#4FC1B5; --cw:#1F2A33; --bg:#fff; --c3:#E3EEF5; --t:1; --el:0s;
+  .iq { --c1:#EC1F27; --c2:#8E8E92; --cw:#1F2A33; --bg:#fff; --c3:#F3E3E4; --t:1; --el:0s;
     display:flex; align-items:center; gap:14px; font-family:'Titillium Web', var(--oj-font), sans-serif; }
-  .iq.dk { --cw:#fff; --bg:var(--side-bg, #312d2a); --c3:rgba(255,255,255,.14); }
+  .iq.dk { --cw:#fff; --bg:var(--side-bg, #312d2a); --c3:#4a3d3e; }
   .iq-mk { overflow:visible; flex:none; }
   .iq-tx { display:flex; flex-direction:column; }
   .iq-ring { fill:none; stroke:var(--c2); stroke-width:2.5; opacity:0; transform-box:fill-box; transform-origin:center; }
@@ -1064,7 +1064,7 @@
   .iq.done .iq-nd { animation:iqTw 2.6s ease-in-out calc(var(--k)*-.37s - var(--el)) infinite; }
   .iq.done .iq-g { animation:iqShine2 6s ease-in-out calc(1.5s - var(--el)) infinite; }
   /* Loader */
-  .iq-ldr { --c1:#2A88C8; --c2:#4FC1B5; --c3:#E3EEF5; flex:none; }
+  .iq-ldr { --c1:#EC1F27; --c2:#8E8E92; --c3:#F3E3E4; flex:none; }
   .iq-lt { fill:none; stroke:var(--c3); stroke-width:8; stroke-linejoin:round; }
   .iq-lc, .iq-lh { fill:none; stroke-width:8; stroke-linecap:round; stroke-linejoin:round; animation:iqRun 1.3s linear infinite; }
   .iq-lc { stroke:var(--c1); stroke-dasharray:30 70; }

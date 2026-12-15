@@ -826,8 +826,8 @@
   .im-item-dd { right:0; min-width:0; }
   .vop-dd { right:0; min-width:0; }
   .bell-wrap { position:relative; }
-  .fs-view { display:flex; align-items:center; gap:12px; flex:1; min-width:0; text-align:left; border-radius:10px; padding:0; }
-  .fs-view:hover b { text-decoration:underline; }
+  .fs-eye { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:8px; color:#6b645d; flex:none; }
+  .fs-eye:hover { background:#efebe6; color:#1f1b17; }
   .stepper.stepper-in { margin:16px 0 0; }
   .step-s { font-size:11.5px; color:var(--oj-core-text-color-secondary); text-align:center; line-height:1.35; margin-top:-4px; max-width:140px; white-space:pre-line; }
   .hd-export { display:inline-flex; align-items:center; gap:8px; margin-right:10px; }
@@ -2942,7 +2942,8 @@
     html += '<div class="card fs-card"><div class="fs-h">' + ICON.clip + 'Attachments</div>' +
         '<div class="fs-s">Logbook, registration certificate, photos and other documents. They are attached when you save.</div>' +
         (S.formFiles.length ? '<div class="fs-files">' + S.formFiles.map(function (f, i) {
-          return '<div class="fs-file"><button type="button" class="fs-view" ' + act('ffview', String(i)) + ' title="View ' + esc(f.name) + '">' + fileBadge(f.name) + '<div style="min-width:0;flex:1"><b>' + esc(f.name) + '</b><small>' + sizeText(f.size) + ' · attached on save · View</small></div></button>' +
+          return '<div class="fs-file">' + fileBadge(f.name) + '<div style="min-width:0;flex:1"><b>' + esc(f.name) + '</b><small>' + sizeText(f.size) + ' · attached on save</small></div>' +
+            '<button type="button" class="fs-eye" ' + act('ffview', String(i)) + ' title="Preview" aria-label="Preview ' + esc(f.name) + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
             '<button class="li-rm" ' + act('ffrm', String(i)) + ' aria-label="Remove ' + esc(f.name) + '">&times;</button></div>';
         }).join('') + '</div>' : '') +
         '<label class="fs-drop" data-formdrop="1">' + ICON.up + '<b>Drop files here or <u>browse</u></b><small>PDF, images, Word, Excel · max 8 MB</small>' +
@@ -5076,7 +5077,8 @@
 
   function formSideCardsHtml() {
     var files = S.formFiles.length ? '<div class="fs-files">' + S.formFiles.map(function (f, i) {
-      return '<div class="fs-file"><button type="button" class="fs-view" ' + act('ffview', String(i)) + ' title="View ' + esc(f.name) + '">' + fileBadge(f.name) + '<div style="min-width:0;flex:1"><b>' + esc(f.name) + '</b><small>' + sizeText(f.size) + ' · attached on save · View</small></div></button>' +
+      return '<div class="fs-file">' + fileBadge(f.name) + '<div style="min-width:0;flex:1"><b>' + esc(f.name) + '</b><small>' + sizeText(f.size) + ' · attached on save</small></div>' +
+            '<button type="button" class="fs-eye" ' + act('ffview', String(i)) + ' title="Preview" aria-label="Preview ' + esc(f.name) + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
         '<button class="li-rm" ' + act('ffrm', String(i)) + ' aria-label="Remove ' + esc(f.name) + '">&times;</button></div>';
     }).join('') + '</div>' : '';
     var log = S.formLog.map(function (e) {

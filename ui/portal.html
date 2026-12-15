@@ -1232,7 +1232,8 @@
   var LEAD_ONLY_NS = {
     'Title': 'salutation',
     'Business Activity': 'custentity46',          // "BUSINESS ACTIVITY" list (customlist_itbs_ins_busi_act)
-    'Office Number': 'altphone'
+    'Office Number': 'altphone',
+    'WhatsApp Number': 'custentity_itbs_whatsapp_number'   // ENH-027
   };
   // Customer-only label -> field id (the customer's office number is NetSuite's Alt. Phone).
   var CUSTOMER_ONLY_NS = { 'Office Number': 'altphone' };
@@ -1331,6 +1332,7 @@
           T('Office Number', 't*', 'e.g. 208 1234', 'Type=Company'),
           T('Phone', 't*', 'e.g. 5711 3451'),                                  // ENH-009/024: mandatory
           T('Mobile Phone', 't'),
+          T('WhatsApp Number', 't', 'Optional'),                              // ENH-027
           T('Email', 't', 'name@example.com'),                                // ENH-008/023: optional
           // Home Phone / Fax removed (ENH-010/028)
           // NetSuite stores the address as a structured subrecord

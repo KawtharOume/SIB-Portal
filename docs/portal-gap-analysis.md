@@ -1,6 +1,6 @@
 # SIB Portal: what to build on each screen
 
-_Version 3.2, updated 15 Dec 2026 (3.2: InsurIQ colours on the sidebar and dashboard, Ask AI renamed AskIQ; 3.1: header buttons on every screen sit side by side). Version 2 was written on 10 Dec. This version records what has been built since then (commits `f7b08e9` → `2c77998`, by Haya and Nusayhah) and what is still left. Based on SIB's own NetSuite setup in SIB SB (8332859-sb1, subsidiary 11, **Safelane Insurance Brokers Ltd**). The Omnicane portal is used only as the benchmark for how complete a screen should feel._
+_Version 3.2, updated 15 Dec 2026 (3.2: Ask AI renamed AskIQ; InsurIQ logo merged from the sandbox; 3.1: header buttons on every screen sit side by side). Version 2 was written on 10 Dec. This version records what has been built since then (commits `f7b08e9` → `2c77998`, by Haya and Nusayhah) and what is still left. Based on SIB's own NetSuite setup in SIB SB (8332859-sb1, subsidiary 11, **Safelane Insurance Brokers Ltd**). The Omnicane portal is used only as the benchmark for how complete a screen should feel._
 
 ## The idea in one paragraph
 
@@ -36,7 +36,7 @@ Then:
 9. **Print, Email, notes, calls, tasks.** Print and Email sit in the record header (only when there is a printout). Notes, calls, tasks and emails are on the **Communication** tab, as in Omnicane.
 10. **Web addresses per screen** (`#/policies/POL/SIB/512`), so Back / Forward and shared links work, plus a breadcrumb.
 11. **Screens rebuilt in depth:** Leads (enhancement register ENH-001…036, WhatsApp, attachments), Opportunities (ENH-038…061, edit, lost reason, print), Vehicles Insured (new), Specification Slips (create, edit, insurer list, waiting days, Set Lost, every NetSuite section), Quotations (edit), Prospects (create on the SIB Prospect Form), Customers (new: create, edit, print client form).
-12. **Look:** sidebar that slides in like the Procurement portal, top bar with Back and breadcrumb. The "design F" restyle was tried and rolled back. **New in 3.1:** on every list, **Export to Excel** now sits next to the **+ New …** button in the page header (it used to sit on a separate row below it), and all header buttons on every screen share one row, one height and one rounded style. **New in 3.2 (InsurIQ look):** the product is now called **InsurIQ**. The sidebar is the InsurIQ dark slate (#1C2126) instead of near-black, and the selected menu icon is InsurIQ blue. Dashboard charts use the InsurIQ blue-to-teal range instead of browns and greys. The assistant is renamed **AskIQ** (button, panel title, messages and the AI's own name) and uses the same slate and gradient. The InsurIQ logo and its animations are still being chosen (prototypes in `Claude outputs/InsurIQ prototypes/`). The Safelane logo and the ProcureIQ name on the sign-in screen are unchanged for now.
+12. **Look:** sidebar that slides in like the Procurement portal, top bar with Back and breadcrumb. The "design F" restyle was tried and rolled back. **New in 3.1:** on every list, **Export to Excel** now sits next to the **+ New …** button in the page header (it used to sit on a separate row below it), and all header buttons on every screen share one row, one height and one rounded style. **New in 3.2:** the assistant is renamed **AskIQ** (button, panel title, messages and the AI's own name). The InsurIQ logo and intro that were uploaded to the sandbox are now in git too. Colours are unchanged: a new InsurIQ colour scheme was tried on 15 Dec and rolled back, because the portal's look is being redesigned separately.
 
 One thing to know: when a list comes back empty from NetSuite (even without the 30-day limit), it **shows sample records with a note** so it can still be tested (`277fdc2`). Remember to remove this before SIB uses the portal for real, or users may mistake sample rows for real ones.
 
@@ -100,8 +100,6 @@ One thing to know: when a list comes back empty from NetSuite (even without the 
 2. **Every number opens its list already filtered**, using the filters that already exist (A3).
 3. **"Needs your attention" from real rules:** placing orders waiting more than 2 days, slips Submitted 7+ days (the slip list already counts *waiting days*), overdue invoices on my clients, CRAs waiting for me, policies ending this month with no renewal started.
 4. **Target from NetSuite** (sales quota or a small custom record) instead of the fixed number.
-
-**Look (3.2):** the Pipeline bars run from deep blue (Leads) to soft teal (Policies Issued). The "Premium placed" gauge fills with the InsurIQ blue-to-teal gradient, with a white marker. The Premium placed tile is InsurIQ blue and the Open claims tile is teal. Awaiting approval (amber or green) and Receivables (red) keep their warning colours.
 
 **Nice to have:** this year vs last year, Team Leader view by rep.
 

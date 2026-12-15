@@ -1390,8 +1390,9 @@
           T('WhatsApp Number', 't', 'Optional'),                              // ENH-027
           T('Email', 't', 'name@example.com'),                                // ENH-008/023: optional
           // Home Phone / Fax removed (ENH-010/028)
-          // NetSuite stores the address as a structured subrecord
-          T('Address Line 1', 't'), T('Address Line 2', 't'),
+          // NetSuite stores the address as a structured subrecord; one line is
+          // enough for leads, so it is saved as Address 1 (no Address Line 2).
+          T('Address', 't', 'e.g. 12 Royal Road, Floor 2'),
           T('City', 't', 'e.g. Port Louis'), D(T('Country', 's', ['Mauritius', 'Other']), 'Mauritius')
         ] },
         { title: 'Tax & compliance', fields: [
@@ -5971,7 +5972,7 @@
         var t = f.type.replace('*', '');
         var raw = S.formVals[fKey(f.label)];
         var v = t === 's' ? selectState(f).val : t === 'c' ? raw === true : (raw === undefined ? '' : String(raw).trim());
-        if (f.label === 'Address Line 1') address.addr1 = v;
+        if (f.label === 'Address Line 1' || (f.label === 'Address' && t === 't')) address.addr1 = v;
         else if (f.label === 'Address Line 2') address.addr2 = v;
         else if (f.label === 'City') address.city = v;
         else if (f.label === 'Country') address.country = v;

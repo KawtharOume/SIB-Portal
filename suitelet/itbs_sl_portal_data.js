@@ -429,11 +429,11 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
     try {
       const out = portalAi.ask(body, p, user);
       audit.write({ action: 'askAi', module: 'Portal', ok: true,
-        message: 'Ask AI (' + out.source + '): ' + String(body.question || '').slice(0, 250), user: who(user) });
+        message: 'AskIQ (' + out.source + '): ' + String(body.question || '').slice(0, 250), user: who(user) });
       ok(res, out);
     } catch (err) {
       log.error({ title: 'itbs_sl_portal_data askAi failed', details: err });
-      fail(res, err.message || 'Ask AI could not answer right now.');
+      fail(res, err.message || 'AskIQ could not answer right now.');
     }
   }
 

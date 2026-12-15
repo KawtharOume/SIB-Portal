@@ -1024,6 +1024,23 @@
   @keyframes spB { 0%,100% { transform:none; } 50% { transform:translate(-12px,-12px); } }
   @keyframes spT { 0%,100% { transform:none; } 50% { transform:translate(12px,12px); } }
   @media (prefers-reduced-motion: reduce) { #sib-splash .sp-b, #sib-splash .sp-t { animation:none; } }
+  /* ============================================================
+     InsurIQ colours (from the InsurIQ logo, v3): dark slate sidebar,
+     blue #2A88C8 to teal #4FC1B5 for charts and the AskIQ assistant.
+     ============================================================ */
+  :root {
+    --iq-slate:#1C2126; --iq-slate-2:#262D33; --iq-blue:#2A88C8; --iq-teal:#4FC1B5; --iq-deep:#1F5F8B;
+    --iq-grad:linear-gradient(90deg,#2A88C8,#4FC1B5);
+    --side-bg:var(--iq-slate); --side-solid:var(--iq-slate); --side-ink:#C9CCD0; --side-muted:#7F8A93;
+    --side-hover:rgba(255,255,255,.06); --side-on-bg:#fff; --side-on-ink:var(--iq-slate);
+    /* chart series, deep blue through to soft teal */
+    --c1:#1F5F8B; --c2:#2A88C8; --c3:#3FA5C3; --c4:#4FC1B5; --c5:#A8DDD6; --c6:#E3EEF5;
+  }
+  .side-item.on, .side-item.on:hover { color:var(--iq-slate); }
+  .side-item.on svg { color:var(--iq-blue); }
+  .side-foot { border-top-color:rgba(255,255,255,.07); }
+  .side-user .av { background:var(--iq-slate-2); }
+  html.sib-nav-slide.sib-nav-open aside { box-shadow:0 0 48px rgba(28,33,38,.35); }
 </style>
 </head>
 <body>
@@ -6456,8 +6473,10 @@
     };
     var a = Math.PI * (1 - pct);
     return '<svg width="164" height="92" viewBox="0 0 164 92" role="img" aria-label="Premium placed against target">' +
-      arc(1, 'var(--track)') + arc(pct, 'var(--primary)') +
-      '<circle cx="' + (cx + r * Math.cos(a)) + '" cy="' + (cy - r * Math.sin(a)) + '" r="4.5" style="fill:rgb(var(--n))"/>' +
+      '<defs><linearGradient id="iqGauge" gradientUnits="userSpaceOnUse" x1="' + (cx - r) + '" y1="0" x2="' + (cx + r) + '" y2="0">' +
+        '<stop offset="0" stop-color="#2A88C8"/><stop offset="1" stop-color="#4FC1B5"/></linearGradient></defs>' +
+      arc(1, 'var(--track)') + arc(pct, 'url(#iqGauge)') +
+      '<circle cx="' + (cx + r * Math.cos(a)) + '" cy="' + (cy - r * Math.sin(a)) + '" r="5" style="fill:#fff;stroke:var(--iq-blue);stroke-width:2.5"/>' +
       '<text x="' + cx + '" y="' + (cy - 6) + '" text-anchor="middle" font-size="22" font-weight="600" style="fill:rgb(var(--n))">' +
         esc(M(placed)) + '</text>' +
       '<text x="' + cx + '" y="' + (cy + 12) + '" text-anchor="middle" font-size="10" font-weight="700" style="fill:rgba(var(--n),.6)">' +
@@ -6723,14 +6742,14 @@
     if (LIVE && S.approvals) pending = S.approvals.length;
 
     var tiles = [
-      ['PREMIUM PLACED MTD', M(placed), '+18% on August', '#508223', 'reports'],
+      ['PREMIUM PLACED MTD', M(placed), '+18% on August', '#2A88C8', 'reports'],
       ['AWAITING APPROVAL', String(pending), pending ? 'Oldest is 2 days old' : 'Queue is clear',
         pending ? '#ac630c' : '#508223', 'approvals'],
       ['RECEIVABLES OUTSTANDING', money(outstanding),
         d.invoices.filter(function (i) { return i.balance > 0; }).length + ' open invoices', '#b3311f', 'list|invoices'],
       ['OPEN CLAIMS', String(openClaims),
         'Reserve ' + M(d.claims.filter(function (c) { return c.status !== 'Settled'; })
-          .reduce(function (a, c) { return a + c.reserve; }, 0)), '#6f6a66', 'list|claims']
+          .reduce(function (a, c) { return a + c.reserve; }, 0)), '#3A9E94', 'list|claims']
     ];
 
     var reminders = [
@@ -8350,7 +8369,7 @@
   navApply();
 
   /* ============================================================
-     Ask AI - assistant on every screen (same design as the Omnicane
+     AskIQ (was Ask AI) - assistant on every screen (same design as the Omnicane
      procurement portal's AI agent). Lives outside #sib-root so a
      re-render never wipes the conversation. The data Suitelet's
      'askAi' op finds the records the question is about (within the
@@ -8416,17 +8435,23 @@
       '#aiInput{flex:1;min-height:40px;max-height:120px;padding:10px 12px;border:1px solid #e4e1dd;border-radius:12px;font:500 13.5px/1.35 var(--oj-font,sans-serif);resize:none;outline:none;box-sizing:border-box}#aiInput:focus{border-color:#227e9e;box-shadow:0 0 0 3px rgba(34,126,158,.15)}' +
       '#aiSend{width:40px;height:40px;border:0;border-radius:12px;background:var(--primary,#1c1a18);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}' +
       '.ai-note{font-size:10.5px;color:#a39d97;margin-top:6px}.ai-empty{padding:24px 8px;text-align:center;color:#8a837c;font-size:13px;line-height:1.55}.ai-empty b{display:block;font-size:15px;color:#3a3631;margin-bottom:6px}' +
-      '.ai-busy{margin:8px 0;font-size:13px;color:#8a837c}';
+      '.ai-busy{margin:8px 0;font-size:13px;color:#8a837c}' +
+      /* AskIQ: InsurIQ slate, with the blue-to-teal gradient from the logo */
+      '#aiFab{background:#1C2126;box-shadow:0 10px 26px rgba(28,33,38,.32);padding:0 18px 0 10px;letter-spacing:-.01em}#aiFab:hover{background:#262D33}' +
+      '#aiFab .ai-dot,#aiHead .ai-logo{background:linear-gradient(135deg,#2A88C8,#4FC1B5);color:#fff}' +
+      '.ai-iq{background:linear-gradient(90deg,#2A88C8,#4FC1B5);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}' +
+      '#aiFab .ai-iq{background:linear-gradient(90deg,#5FB0E6,#6FD3CA);-webkit-background-clip:text;background-clip:text}' +
+      '.ai-u div,#aiSend{background:#1C2126}.ai-link:hover{border-color:#2A88C8}';
     document.head.appendChild(css);
     var spark = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"></path></svg>';
     var fab = document.createElement('button');
-    fab.id = 'aiFab'; fab.type = 'button'; fab.setAttribute('aria-label', 'Ask AI');
-    fab.innerHTML = '<span class="ai-dot">' + spark + '</span>Ask AI';
+    fab.id = 'aiFab'; fab.type = 'button'; fab.setAttribute('aria-label', 'AskIQ');
+    fab.innerHTML = '<span class="ai-dot">' + spark + '</span><span>Ask<span class="ai-iq">IQ</span></span>';
     document.body.appendChild(fab);
     var p = document.createElement('div');
-    p.id = 'aiPanel'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Ask AI');
+    p.id = 'aiPanel'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'AskIQ');
     p.innerHTML = '<div id="aiHead"><span class="ai-logo">' + spark.replace(/14/g, '17') + '</span>' +
-        '<div style="flex:1;min-width:0"><div class="ai-t">Ask AI</div><div id="aiCtx"></div></div>' +
+        '<div style="flex:1;min-width:0"><div class="ai-t">Ask<span class="ai-iq">IQ</span></div><div id="aiCtx"></div></div>' +
         '<button id="aiClear" type="button" title="New conversation">Clear</button>' +
         '<button id="aiClose" type="button" title="Close" aria-label="Close">&times;</button></div>' +
       '<div id="aiMsgs"></div>' +
@@ -8509,7 +8534,7 @@
           links.push({ type: t, id: r.id, kind: SINGULAR[t], label: r.id + (r.name ? ' · ' + r.name : ''), status: r.status || '' });
       });
     });
-    return { answer: (links.length ? 'This is sample data, so NetSuite AI is not connected. Records matching your question:' : 'This is sample data, so NetSuite AI is not connected. Ask AI answers from live NetSuite records once the portal runs in NetSuite.'),
+    return { answer: (links.length ? 'This is sample data, so NetSuite AI is not connected. Records matching your question:' : 'This is sample data, so NetSuite AI is not connected. AskIQ answers from live NetSuite records once the portal runs in NetSuite.'),
       links: links, followUps: [], source: 'sample' };
   }
   function aiAsk(q) {
@@ -8522,7 +8547,7 @@
     var done = function (m) { if (my !== AI.seq) return; AI.busy = false; AI.hist.push(m); aiRender(); aiSave(); };
     if (!LIVE) { var loc = aiLocal(q); setTimeout(function () { done({ role: 'ai', text: loc.answer, links: loc.links, followUps: [], source: loc.source }); }, 300); return; }
     postFull('askAi', { question: q, screen: c.screen, resource: c.resource || '', id: c.id || '', history: history }).then(function (j) {
-      if (!j || !j.data) done({ role: 'ai', error: true, text: (j && j.message) || 'Ask AI is not available right now. Please try again.' });
+      if (!j || !j.data) done({ role: 'ai', error: true, text: (j && j.message) || 'AskIQ is not available right now. Please try again.' });
       else done({ role: 'ai', text: j.data.answer, links: j.data.links || [], followUps: j.data.followUps || [], source: j.data.source });
     });
   }

@@ -982,7 +982,7 @@
   // Server-side paginated types (see lib/portal_data.js's RESOURCES) - every
   // other list still loads in one shot (small snapshot data, or a single
   // page's worth of real rows with no next page to reach).
-  var LIVE_PAGED_TYPES = ['leads', 'prospects', 'opportunities', 'specs', 'quotations', 'cra', 'placing', 'bills',
+  var LIVE_PAGED_TYPES = ['leads', 'prospects', 'customers', 'opportunities', 'specs', 'quotations', 'cra', 'placing', 'bills',
     'policies', 'invoices', 'payments', 'endorsements', 'claims'];
   var PAGE_SIZE = 25;
 
@@ -996,6 +996,7 @@
     quotations: ['id','name','policyClass','type','status','stage','subtotal','tax','spec','opportunity','created'],
     cra: ['id','name','policyClass','risk','status','created','notes'],
     prospects: ['id','name','status','type','address','dsu','cif','created'],
+    customers: ['id','name','type','status','category','phone','email','idno','rep','cra','created'],
     placing: ['id','name','insurer','policyClass','status','premium','quotation','created','rep'],
     bills: ['id','insurer','placing','status','net','commission','date','due'],
     policies: ['id','name','insurer','policyClass','status','premium','from','to','placing'],
@@ -1062,6 +1063,12 @@
       ['RSK-2136','C. Lee Wan','Private Motor','Medium','Completed','27/08/2026','Total score 37 (Medium) — initial review.'],
       ['RSK-2131','M. Clarence','Private Motor','Medium','Completed','26/08/2026','Total score 37 (Medium) — initial review.']
     ],
+    customers: [
+      ['CUS/SIB/3553','GOPAL Satiabamma','Individual','Customer-06-Closed Won','Individual','+230 5493 0515','ghirishgpal@gmail.com','L0302813000526','Divesh Vuthavadu','CRA completed','25/08/2026'],
+      ['CUS/SIB/3541','FRESH STAR CHICKEN CO .LTD','Company','Customer-06-Closed Won','Corporate','+230 5757 5804','freshstar.chicken@gmail.com','C18152833','Lorena Narrainen','CRA completed','24/08/2026'],
+      ['CUS/SIB/3530','RAMGOLAM Vrajendra','Individual','Customer-06-Closed Won','Individual','+230 5787 9570','vij2703@hotmail.com','R2703843001922','Jessica Ng','CRA completed','21/08/2026'],
+      ['CUS/SIB/3502','Kwan Tat Mireille','Individual','Customer-09-Lost Customer','Individual','+230 5780 7338','—','Y2212520102912','Arzina Toona','CRA pending','14/08/2026']
+    ],
     prospects: [
       ['PRO/SIB/3568','G. Vencatasawmy','PROSPECT-04-Evaluating','Individual','—','—','Pending','27/08/2026'],
       ['PRO/SIB/3566','T. Chinnasamy','PROSPECT-04-Evaluating','Individual','—','—','Pending','27/08/2026'],
@@ -1107,11 +1114,11 @@
   };
 
   var TITLES = { leads:'Leads', opportunities:'Opportunities', specs:'Specification Slips',
-    quotations:'Quotations', cra:'Client Risk Assessment', prospects:'Prospects / CIF',
+    quotations:'Quotations', cra:'Client Risk Assessment', prospects:'Prospects / CIF', customers:'Customers',
     placing:'Placing Orders', bills:'Vendor Bills', policies:'Policies',
     invoices:'Customer Invoices', payments:'Payments', endorsements:'Endorsements', claims:'Claims' };
   var SINGULAR = { leads:'Lead', opportunities:'Opportunity', specs:'Specification Slip',
-    quotations:'Quotation', cra:'Risk Assessment', prospects:'Prospect', placing:'Placing Order',
+    quotations:'Quotation', cra:'Risk Assessment', prospects:'Prospect', customers:'Customer', placing:'Placing Order',
     bills:'Vendor Bill', policies:'Policy', invoices:'Customer Invoice', payments:'Payment',
     endorsements:'Endorsement', claims:'Claim' };
   var PIPE = [
@@ -1186,8 +1193,57 @@
     'Politically Exposed Person': 'custentity_itbs_politically_exposed_pe',
     'CRA Completed': 'custentityitbs_ins_cra_completed',
     'Blacklisted': 'custentity_itbs_ins_blacklisted',
-    'Comments': 'comments'
+    'Comments': 'comments',
+    // Customer form (SIB Prospect Form fields SIB's customers use)
+    'Customer Status': 'entitystatus',
+    'Type of Entity': 'custentity_itbs_type_entity',
+    'VAT Certificate': 'custentity_itbs_vat_certificate',
+    'Nature of Business': 'custentity_itbs_natutre_of_business',
+    'Place of Business': 'custentity_itbs_place_of_business',
+    'Occupation Type': 'custentity_itbs_occupation_type',
+    'Profession': 'custentity_itbs_profession',
+    'Name and Address of Employer': 'custentity_itbs_name_emloyee_address',
+    'Driving Licence Number': 'custentity_itbs_driving_license_num',
+    'Licence Date of Issue': 'custentity4_2',
+    'Licence Country of Issue': 'custentity_itbs_country_of_issue',
+    'Salary / Income from Employment': 'custentity_itbs_salary_income_employment',
+    'Retirement Benefit / Pension': 'custentity_itbs_sib_retirement_pension',
+    'Savings': 'custentity_itbs_sib_saving',
+    'Income from Trading': 'custentity_itbs_income_from_trading',
+    'Gift or Inheritance': 'custentity_itbs_gift_inheritance',
+    'Sale of Company Shares or Assets': 'custentity_itbs_sale_of_company_shares',
+    'Investment from Shareholders / UBOs': 'custentity_itbs_investment_shareholders',
+    'Company Dividends / Profits / Interest': 'custentity_itbs_comp_dividends',
+    'Rental of Properties / Equipment': 'custentity_itbs_rental_properties',
+    'Loan from Shareholders / UBOs': 'custentity_itbs_loan_from_shareholders',
+    'Loan from Financial Institutions': 'custentity_itbs_loan_from_financial_inst',
+    'Sale of Company Property / Assets': 'custentity_itbs_sales_of_company',
+    'Other Source of Funds': 'custentity_itbs_others_source_of_refund',
+    'Motor Policy': 'custentity11',
+    'Household Policy': 'custentity12',
+    'Health Policy': 'custentity13',
+    'Travel Policy': 'custentity14'
   };
+
+  // Lead-only label -> field id, checked before LEAD_NS (the prospect form
+  // shares LEAD_NS and keeps its own fields). Enhancement register refs:
+  // ENH-001 Title, ENH-006/021 Business Activity from NetSuite's own list,
+  // ENH-026 Office Number.
+  var LEAD_ONLY_NS = {
+    'Title': 'salutation',
+    'Business Activity': 'custentity46',          // "BUSINESS ACTIVITY" list (customlist_itbs_ins_busi_act)
+    'Office Number': 'altphone'
+  };
+  // Customer-only label -> field id (the customer's office number is NetSuite's Alt. Phone).
+  var CUSTOMER_ONLY_NS = { 'Office Number': 'altphone' };
+  function nsFor(label) {
+    return (S.type === 'leads' && LEAD_ONLY_NS[label]) || (S.type === 'customers' && CUSTOMER_ONLY_NS[label]) || LEAD_NS[label];
+  }
+  /** Lead, prospect and customer forms share the label/field machinery. */
+  function isEntityForm(type) { return type === 'leads' || type === 'prospects' || type === 'customers'; }
+  // Primary Subsidiary is no longer shown on the lead form (ENH-011/029);
+  // leads are saved under this subsidiary.
+  var LEAD_SUBSIDIARY = 'Safelane Insurance Brokers Ltd';
 
   var ITEM_LINES = {
     title: 'Items',
@@ -1234,7 +1290,7 @@
       side: [
         { title: 'System information', rows: [['Custom form', 'SIB Lead Form'], ['Lead ID', 'To be generated'], ['Stage', 'Lead']] },
         { title: 'What happens next', steps: [
-          ['Lead created in NetSuite', 'Saved under the primary subsidiary'],
+          ['Lead created in NetSuite', 'Saved under Safelane Insurance Brokers Ltd'],
           ['Qualify', 'Move status to Lead-01-Qualified'],
           ['Convert to Opportunity', 'From the lead record, once qualified']
         ] }
@@ -1242,36 +1298,41 @@
       sections: [
         { title: 'Lead details', fields: [
           T('Type', 'g*', ['Company', 'Individual']),
-          // Company
+          // Company (Occupation and Nationality are individual-only: ENH-020/022)
           T('Company Name', 't*', 'e.g. Sample Supplies Ltd', 'Type=Company'),
           T('Business Registration Number (BRN)', 't*', 'e.g. C22189134', 'Type=Company'),
-          T('Business Activity', 't', '', 'Type=Company'),
           T('Certificate of Incorporation', 't', '', 'Type=Company'),
           // Individual
-          T('Mr./Ms.', 's', ['Mr.', 'Mrs.', 'Ms.', 'Miss', 'Dr.'], 'Type=Individual'),
+          T('Title', 's', ['Mr.', 'Mrs.', 'Ms.', 'Miss', 'Dr.'], 'Type=Individual'),   // ENH-001
           T('First Name', 't*', '', 'Type=Individual'),
           T('Last Name', 't*', '', 'Type=Individual'),
-          T('Identification Type', 'g*', ['NIC', 'Passport'], 'Type=Individual'),
-          T('NIC Number', 't*', 'e.g. R1203851234567', 'Type=Individual&Identification Type=NIC'),
-          T('Passport Number', 't*', 'e.g. A1234567', 'Type=Individual&Identification Type=Passport'),
-          T('Gender', 's', ['Female', 'Male'], 'Type=Individual'),
+          T('Identification Type', 'g', ['NIC', 'Passport'], 'Type=Individual'),
+          T('NIC Number', 't', 'e.g. R1203851234567', 'Type=Individual&Identification Type=NIC'),       // ENH-005: optional
+          T('Passport Number', 't', 'e.g. A1234567', 'Type=Individual&Identification Type=Passport'),
+          T('Gender', 's', ['Female', 'Male', 'Others'], 'Type=Individual'),                         // ENH-003
           T('Maiden Name', 't', '', 'Type=Individual'),
           T('Date of Birth', 'd', '', 'Type=Individual'),
           T('Occupation', 's', ['<Type then tab>'], 'Type=Individual'),
-          T('Nationality', 's', ['Mauritian', 'Other'], 'Type=Individual'),
+          T('Nationality', 's', ['Residence', 'Non-Residence'], 'Type=Individual'),                  // ENH-007: NetSuite's list
           // Both
+          T('Business Activity', 's', ['Corporate', 'Retail', 'Service Provider', 'Trading', 'Transport']), // ENH-006/021: dropdown
           T('Category', 's*', ['Retail', 'Corporate', 'SME', 'Broker Referral']),
           D(T('Lead Status', 's*', ['Lead-00-Unqualified', 'Lead-01-Qualified']), 'Lead-00-Unqualified'), // NetSuite's Lead-stage customer statuses
           // NetSuite 'leadsource' = marketing campaigns; set on ~75% of existing leads
           T('Lead Source', 's', ['Event 3: ABC AutoFair 2025', 'GHL - New Business', 'GHL - Renewals', 'Motor Campaign 7: Preventive Awareness', 'Partner Referral']),
           T('Sales Rep', 's'),
           T('Partner', 's'),
-          D(T('Primary Subsidiary', 's*', ['Safelane Insurance Brokers Ltd']), 'Safelane Insurance Brokers Ltd'),
           D(T('Currency', 's*', ['MUR', 'EUR', 'USD', 'GBP', 'ZAR']), 'MUR') // required on the NetSuite customer record
         ] },
         { title: 'Contact & address', fields: [
-          T('Email', 't', 'name@example.com'), T('Mobile Phone', 't', 'e.g. 5711 3451'),
-          T('Phone', 't'), T('Home Phone', 't'),
+          // Corporate: a named contact and office number (ENH-025/026); the
+          // contact is saved as a NetSuite contact linked to the lead.
+          T('Contact Person', 't*', 'e.g. Priya Ramdin', 'Type=Company'),
+          T('Office Number', 't*', 'e.g. 208 1234', 'Type=Company'),
+          T('Phone', 't*', 'e.g. 5711 3451'),                                  // ENH-009/024: mandatory
+          T('Mobile Phone', 't'),
+          T('Email', 't', 'name@example.com'),                                // ENH-008/023: optional
+          // Home Phone / Fax removed (ENH-010/028)
           // NetSuite stores the address as a structured subrecord
           T('Address Line 1', 't'), T('Address Line 2', 't'),
           T('City', 't', 'e.g. Port Louis'), D(T('Country', 's', ['Mauritius', 'Other']), 'Mauritius')
@@ -1304,17 +1365,12 @@
               T('Department', 's*'),
               T('Sales Rep', 's'),
               T('Status', 's*', ['01-Prospecting', '02-In Discussion', '03-Proposal', '04-Negotiation', '05-Closed Won', '06-Closed Lost']),
-              T('Probability', 'n*', '20.0%'),
               T('Expected Close', 'd*'),
-              T('Win/Loss Reason', 's'),
-              T('Details', 'a')
-            ] },
-            { title: 'Forecasting', fields: [
-              T('Projected Total', 'n*', '0.00'), T('Range', 'n', '0.00'), T('To', 'n', '0.00'),
-              T('Forecast Type', 's', ['Omitted', 'Worst Case', 'Most Likely', 'Upside']),
-              T('Weighted Total', 'r', '0.00')
-            ] },
-            CLASSIFICATION({ classReq: true })
+              T('Win/Loss Reason', 's')
+            ] }
+            // Enhancement register ENH-038/041/047/048 (Motor) and ENH-052/055/060/061 (Non-Motor):
+            // no Probability, Details, Forecasting or Classification. Probability follows Status,
+            // Subsidiary is SIB, Class follows Policy Class and Location follows Department.
           ],
           subtabs: ['Items'],
           lineHeader: [T('Currency', 's*', ['MUR', 'EUR', 'USD']), T('Exchange Rate', 'n*', '1.00')],
@@ -1332,19 +1388,15 @@
               T('Opportunity #', 'r', 'To Be Generated'),
               T('Lead/Prospect', 's*'),
               T('Policy Class', 's*'),
+              T('Department', 's'),
               T('Sales Rep', 's'),
               T('Status', 's*', ['01-Prospecting', '02-In Discussion', '03-Proposal', '04-Negotiation', '05-Closed Won', '06-Closed Lost']),
-              T('Probability', 'n*', '20.0%'),
               T('Expected Close', 'd*'),
-              T('Win/Loss Reason', 's'),
-              T('Details', 'a')
-            ] },
-            { title: 'Forecasting', fields: [
-              T('Projected Total', 'n*', '0.00'), T('Range', 'n', '0.00'), T('To', 'n', '0.00'),
-              T('Forecast Type', 's', ['Omitted', 'Worst Case', 'Most Likely', 'Upside']),
-              T('Weighted Total', 'r', '0.00')
-            ] },
-            CLASSIFICATION({ classReq: true })
+              T('Win/Loss Reason', 's')
+            ] }
+            // Enhancement register ENH-038/041/047/048 (Motor) and ENH-052/055/060/061 (Non-Motor):
+            // no Probability, Details, Forecasting or Classification. Probability follows Status,
+            // Subsidiary is SIB, Class follows Policy Class and Location follows Department.
           ],
           subtabs: ['Items'],
           lineHeader: [T('Currency', 's*', ['MUR', 'EUR', 'USD']), T('Exchange Rate', 'n*', '1.00')],
@@ -1894,6 +1946,54 @@
     }
   };
 
+  // Prospect form fields, as the lead form had them before the enhancement register.
+  var PROSPECT_BASE_SECTIONS = [
+    { title: 'Lead details', fields: [
+      T('Type', 'g*', ['Company', 'Individual']),
+      // Company
+      T('Company Name', 't*', 'e.g. Sample Supplies Ltd', 'Type=Company'),
+      T('Business Registration Number (BRN)', 't*', 'e.g. C22189134', 'Type=Company'),
+      T('Business Activity', 't', '', 'Type=Company'),
+      T('Certificate of Incorporation', 't', '', 'Type=Company'),
+      // Individual
+      T('Mr./Ms.', 's', ['Mr.', 'Mrs.', 'Ms.', 'Miss', 'Dr.'], 'Type=Individual'),
+      T('First Name', 't*', '', 'Type=Individual'),
+      T('Last Name', 't*', '', 'Type=Individual'),
+      T('Identification Type', 'g*', ['NIC', 'Passport'], 'Type=Individual'),
+      T('NIC Number', 't*', 'e.g. R1203851234567', 'Type=Individual&Identification Type=NIC'),
+      T('Passport Number', 't*', 'e.g. A1234567', 'Type=Individual&Identification Type=Passport'),
+      T('Gender', 's', ['Female', 'Male'], 'Type=Individual'),
+      T('Maiden Name', 't', '', 'Type=Individual'),
+      T('Date of Birth', 'd', '', 'Type=Individual'),
+      T('Occupation', 's', ['<Type then tab>'], 'Type=Individual'),
+      T('Nationality', 's', ['Mauritian', 'Other'], 'Type=Individual'),
+      // Both
+      T('Category', 's*', ['Retail', 'Corporate', 'SME', 'Broker Referral']),
+      D(T('Lead Status', 's*', ['Lead-00-Unqualified', 'Lead-01-Qualified']), 'Lead-00-Unqualified'), // NetSuite's Lead-stage customer statuses
+      // NetSuite 'leadsource' = marketing campaigns; set on ~75% of existing leads
+      T('Lead Source', 's', ['Event 3: ABC AutoFair 2025', 'GHL - New Business', 'GHL - Renewals', 'Motor Campaign 7: Preventive Awareness', 'Partner Referral']),
+      T('Sales Rep', 's'),
+      T('Partner', 's'),
+      D(T('Primary Subsidiary', 's*', ['Safelane Insurance Brokers Ltd']), 'Safelane Insurance Brokers Ltd'),
+      D(T('Currency', 's*', ['MUR', 'EUR', 'USD', 'GBP', 'ZAR']), 'MUR') // required on the NetSuite customer record
+    ] },
+    { title: 'Contact & address', fields: [
+      T('Email', 't', 'name@example.com'), T('Mobile Phone', 't', 'e.g. 5711 3451'),
+      T('Phone', 't'), T('Home Phone', 't'),
+      // NetSuite stores the address as a structured subrecord
+      T('Address Line 1', 't'), T('Address Line 2', 't'),
+      T('City', 't', 'e.g. Port Louis'), D(T('Country', 's', ['Mauritius', 'Other']), 'Mauritius')
+    ] },
+    { title: 'Tax & compliance', fields: [
+      T('VAT Registration Number', 't', 'Leave empty if not VAT registered'),
+      T('Tax Reg. Number', 't'),
+      T('Politically Exposed Person', 'c'), // AML/KYC flag on the NetSuite lead
+      T('CRA Completed', 'c'),
+      T('Blacklisted', 'c'),
+      T('Comments', 'a')
+    ] }
+  ];
+
   // New prospect: the same fields as a new lead, created in NetSuite as a
   // prospect on the SIB Prospect Form, with a Prospect-stage status.
   FORMS.prospects = {
@@ -1909,13 +2009,109 @@
         ['Raise an opportunity', 'Pick the prospect on New opportunity']
       ] }
     ],
-    sections: FORMS.leads.sections.map(function (sec) {
+    // Its own copy of the fields: the lead form follows the enhancement
+    // register (ENH-001..036), which doesn't cover prospects.
+    sections: PROSPECT_BASE_SECTIONS.map(function (sec) {
       return { title: sec.title.replace(/^Lead /, 'Prospect '), fields: sec.fields.map(function (f) {
         if (f.label !== 'Lead Status') return f;
         return D(T('Prospect Status', 's*', ['Prospect-02-In Discussion', 'Prospect-03-Proposal', 'Prospect-04-In Negotiation',
           'Prospect-05-Purchasing', 'Prospect-07-Closed Lost']), 'Prospect-02-In Discussion');
       }) };
     })
+  };
+
+  // New / Edit customer, on NetSuite's SIB Prospect Form at the Customer stage.
+  // Individuals and companies carry different fields on that form: these are
+  // the ones SIB's own customers have filled in, for each kind.
+  var CUS_IND = 'Type=Individual', CUS_CO = 'Type=Company';
+  FORMS.customers = {
+    title: 'Customer',
+    idLabel: 'Customer ID',
+    actions: [],
+    intro: 'Fill in the customer details and save. The customer is created in NetSuite on the SIB Prospect Form as Customer-06-Closed Won unless you pick another status. Fields marked * are required.',
+    side: [
+      { title: 'System information', rows: [['Custom form', 'SIB Prospect Form'], ['Customer ID', 'To be generated'], ['Stage', 'Customer']] },
+      { title: 'What happens next', steps: [
+        ['Customer created in NetSuite', 'Saved under Safelane Insurance Brokers Ltd'],
+        ['Print the client form', 'Client Form or Corporate Form, from the customer record'],
+        ['Raise an opportunity', 'Pick the customer on New opportunity']
+      ] }
+    ],
+    sections: [
+      { title: 'Customer details', fields: [
+        T('Type', 'g*', ['Individual', 'Company']),
+        // Company
+        T('Company Name', 't*', 'e.g. Sample Supplies Ltd', CUS_CO),
+        T('Business Registration Number (BRN)', 't*', 'e.g. C22189134', CUS_CO),
+        T('Certificate of Incorporation', 't', '', CUS_CO),
+        T('Type of Entity', 's', ['Company', 'Public Company', 'Trust', 'Société', 'Association', 'Public Body', 'Parastatal Body', 'Other'], CUS_CO),
+        T('VAT Certificate', 't', '', CUS_CO),
+        T('Tax Reg. Number', 't', '', CUS_CO),
+        // Individual
+        T('Mr./Ms.', 's', ['Mr.', 'Mrs.', 'Ms.', 'Miss', 'Dr.'], CUS_IND),
+        T('First Name', 't*', '', CUS_IND),
+        T('Last Name', 't*', '', CUS_IND),
+        T('Identification Type', 'g', ['NIC', 'Passport'], CUS_IND),
+        T('NIC Number', 't*', 'e.g. R1203851234567', CUS_IND + '&Identification Type=NIC'),
+        T('Passport Number', 't*', 'e.g. A1234567', CUS_IND + '&Identification Type=Passport'),
+        T('Gender', 's', ['Female', 'Male', 'Others'], CUS_IND),
+        T('Maiden Name', 't', '', CUS_IND),
+        T('Date of Birth', 'd', '', CUS_IND),
+        T('Nationality', 's', ['Residence', 'Non-Residence'], CUS_IND),
+        // Both
+        T('Category', 's*', ['Individual', 'Corporate', 'SME', 'Retail']),
+        D(T('Customer Status', 's*', ['Customer-06-Closed Won', 'Customer-08-Renewal', 'Customer-09-Lost Customer']), 'Customer-06-Closed Won'),
+        T('Lead Source', 's'),
+        T('Sales Rep', 's'),
+        T('Partner', 's'),
+        D(T('Currency', 's*', ['MUR', 'EUR', 'USD', 'GBP', 'ZAR']), 'MUR')
+      ] },
+      { title: 'Occupation & business', fields: [
+        T('Occupation Type', 's', ['Employed', 'Self-Employed', 'Retired', 'Unemployed', 'Other'], CUS_IND),
+        T('Occupation', 's', ['<Type then tab>'], CUS_IND),
+        T('Profession', 't', '', CUS_IND),
+        T('Name and Address of Employer', 't', '', CUS_IND),
+        T('Nature of Business', 't'),
+        T('Business Activity', 't'),
+        T('Place of Business', 't'),
+        T('Driving Licence Number', 't', '', CUS_IND),
+        T('Licence Date of Issue', 'd', '', CUS_IND),
+        T('Licence Country of Issue', 't', '', CUS_IND)
+      ] },
+      { title: 'Contact & address', fields: [
+        T('Email', 't', 'name@example.com'),
+        T('Phone', 't*', 'e.g. 5711 3451'),
+        T('Mobile Phone', 't', '', CUS_IND),
+        T('Home Phone', 't', '', CUS_IND),
+        T('Office Number', 't', 'e.g. 208 1234', CUS_CO),
+        T('Address Line 1', 't'), T('Address Line 2', 't'),
+        T('City', 't', 'e.g. Port Louis'), D(T('Country', 's', ['Mauritius', 'Other']), 'Mauritius')
+      ] },
+      { title: 'Source of funds', fields: [
+        T('Salary / Income from Employment', 'c', '', CUS_IND),
+        T('Retirement Benefit / Pension', 'c', '', CUS_IND),
+        T('Savings', 'c', '', CUS_IND),
+        T('Gift or Inheritance', 'c', '', CUS_IND),
+        T('Income from Trading', 'c'),
+        T('Investment from Shareholders / UBOs', 'c', '', CUS_CO),
+        T('Company Dividends / Profits / Interest', 'c', '', CUS_CO),
+        T('Rental of Properties / Equipment', 'c', '', CUS_CO),
+        T('Loan from Shareholders / UBOs', 'c', '', CUS_CO),
+        T('Loan from Financial Institutions', 'c', '', CUS_CO),
+        T('Sale of Company Property / Assets', 'c', '', CUS_CO),
+        T('Sale of Company Shares or Assets', 'c'),
+        T('Other Source of Funds', 't', 'Please specify')
+      ] },
+      { title: 'Policies held', fields: [
+        T('Motor Policy', 'c'), T('Household Policy', 'c'), T('Health Policy', 'c'), T('Travel Policy', 'c')
+      ] },
+      { title: 'Compliance', fields: [
+        T('Politically Exposed Person', 'c'),
+        T('CRA Completed', 'c'),
+        T('Blacklisted', 'c'),
+        T('Comments', 'a')
+      ] }
+    ]
   };
 
   /* ============================================================
@@ -2033,10 +2229,10 @@
      request). The page only uses them to hide what the user can't do.
      The standalone demo uses the matrix on the Roles & permissions screen.
      ============================================================ */
-  var ALL_TYPES = ['leads', 'prospects', 'opportunities', 'specs', 'quotations', 'cra', 'placing', 'bills',
+  var ALL_TYPES = ['leads', 'prospects', 'customers', 'opportunities', 'specs', 'quotations', 'cra', 'placing', 'bills',
     'policies', 'invoices', 'payments', 'endorsements', 'claims'];
   // Demo columns follow ROLES: CSO, Team Lead, Ops Manager, Accounts.
-  var DEMO_CREATE = { leads: [1,1,1,0], prospects: [1,1,1,0], opportunities: [1,1,1,0], specs: [1,1,1,0],
+  var DEMO_CREATE = { leads: [1,1,1,0], prospects: [1,1,1,0], customers: [1,1,1,0], opportunities: [1,1,1,0], specs: [1,1,1,0],
     quotations: [1,1,1,0], cra: [1,1,1,0], placing: [1,1,1,0], bills: [0,0,1,1], policies: [0,1,1,0],
     invoices: [0,0,1,1], payments: [0,0,0,1], endorsements: [1,1,1,0], claims: [1,1,1,0] };
   var DEMO_SPECIAL = { setSlipWon: [0,1,1,0], approvePO: [0,0,1,0], approveCra: [0,1,1,0], issuePolicy: [0,1,1,0],
@@ -2276,11 +2472,12 @@
      ============================================================ */
   var COLS = {
     leads: [['ID'],['Name'],['Type'],['Line'],['Status'],['Sales Rep'],['Readiness']],
-    opportunities: [['ID'],['Client'],['Policy Class'],['Status'],['Amount','r'],['Prob.','r'],['Exp. Close']],
+    opportunities: [['ID'],['Client'],['Policy Class'],['Status'],['Amount','r'],['Exp. Close']],
     specs: [['ID'],['Client'],['Policy Class'],['Insurer'],['Status'],['Waiting'],['Premium','r']],
     quotations: [['Estimate #'],['Client'],['Policy Class'],['Stage'],['Status'],['Total','r']],
     cra: [['ID'],['Client'],['Policy Class'],['Risk Rating'],['Status']],
     prospects: [['ID'],['Name'],['Status'],['DSU'],['CIF']],
+    customers: [['ID'],['Name'],['Type'],['NIC / BRN'],['Phone'],['Status'],['Sales Rep']],
     placing: [['ID'],['Client'],['Insurer'],['Status'],['Premium','r'],['Quotation']],
     bills: [['ID'],['Insurer'],['Placing Order'],['Status'],['Net Due','r'],['Commission','r']],
     policies: [['Policy #'],['Client'],['Insurer'],['Status'],['Premium','r'],['Expiry']],
@@ -2315,11 +2512,12 @@
     var link = function (v) { return t(v, 'l', '400', 'var(--accent)'); };
     switch (type) {
       case 'leads': return [idc,t(r.name),t(r.type),t(r.line),b(r.status),t(r.rep),t(r.readiness)];
-      case 'opportunities': return [idc,t(r.name),t(r.policyClass),b(r.status),t(money(r.amount),'r','600'),t(r.probability+'%','r'),t(r.expClose)];
+      case 'opportunities': return [idc,t(r.name),t(r.policyClass),b(r.status),t(money(r.amount),'r','600'),t(r.expClose)];
       case 'specs': return [idc,t(r.name),t(r.policyClass),t(r.insurer),b(r.status),waitCell(r),t(money(r.premium),'r','600')];
       case 'quotations': return [idc,t(r.name),t(r.policyClass),t(r.status),b(r.stage),t(money(r.subtotal+r.tax),'r','600')];
       case 'cra': return [idc,t(r.name),t(r.policyClass),b(r.risk),b(r.status)];
       case 'prospects': return [idc,t(r.name),b(r.status),t(r.dsu),b(r.cif)];
+      case 'customers': return [idc,t(r.name),t(r.type),t(r.idno),t(r.phone),b(r.status),t(r.rep)];
       case 'placing': return [idc,t(r.name),t(r.insurer),b(r.status),t(money(r.premium),'r','600'),link(r.quotation)];
       case 'bills': return [idc,t(r.insurer),link(r.placing),b(r.status),t(money(r.net),'r','600'),t(money(r.commission),'r')];
       case 'policies': return [idc,t(r.name),t(r.insurer),b(r.status),t(money(r.premium),'r','600'),t(r.to)];
@@ -2431,8 +2629,8 @@
         g('Primary information', [fld('LEAD ID', r.id), fld('CUSTOM FORM','SIB Lead Form'), fld('TYPE', r.type),
           fld('NAME', r.name), (S.edit ? leadStatusField(r) : fld('LEAD STATUS *', r.status)), fld('SALES REP', r.rep),
           fld('SALES READINESS', r.readiness), fld('LINE OF BUSINESS', r.line), fld('DATE CREATED', r.created)]),
-        g('Email | phone | address', [fld('EMAIL', r.email), fld('MOBILE PHONE *', r.mobile),
-          fld('NIC / PASSPORT ID *', r.nic), fld('NATIONALITY', r.nationality),
+        g('Email | phone | address', [fld('EMAIL', r.email), fld('PHONE', r.mobile),
+          fld('NIC / PASSPORT ID', r.nic), fld('NATIONALITY', r.nationality),
           fld('OCCUPATION', r.occupation), fld('PARTNER','—')])
       ];
       // Opportunities raised for this lead, and calls/tasks/events logged on it.
@@ -2454,12 +2652,10 @@
       groups = [
         g('Primary information', [fld('OPPORTUNITY #', r.id), lnk('LEAD / PROSPECT', r.name,'leads',r.lead),
           fld('POLICY CLASS', r.policyClass), fld('TYPE', r.type), fld('STATUS', r.status),
-          fld('DEPARTMENT', r.dept), fld('LOCATION', r.location), fld('SALES REP', r.rep || '—')]),
-        g('Sales information', [fld('PROJECTED TOTAL', money(r.amount)), fld('PROBABILITY', r.probability+'%'),
-          fld('EXPECTED CLOSE', r.expClose), fld('WEIGHTED TOTAL', money(r.amount*r.probability/100))])
+          fld('DEPARTMENT', r.dept), fld('SALES REP', r.rep || '—'), fld('WIN/LOSS REASON', r.winLoss || '—')]),
+        g('Sales information', [fld('PROJECTED TOTAL', money(r.amount)), fld('EXPECTED CLOSE', r.expClose)])
       ];
-      summary = [['PROJECTED', money(r.amount),'600'],['WEIGHTED', money(r.amount*r.probability/100),'400'],
-                 ['PROBABILITY', r.probability+'%','400']];
+      summary = [['PROJECTED', money(r.amount),'600']];
       subs = [];
       if (isMotorOpp(r)) {
         var vl = S.vehicles[r.id];
@@ -2544,6 +2740,17 @@
           fld('RISK RATING', r.risk), fld('STATUS', r.status), fld('DATE', r.created), fld('ASSESSOR', r.rep || '—')]),
         g('Assessment notes', [fld('FINDINGS', r.notes || '—')])
       ];
+    } else if (type === 'customers') {
+      var isCo = r.type === 'Company';
+      groups = [
+        g('Primary information', [fld('CUSTOMER ID', r.id), fld(isCo ? 'COMPANY NAME' : 'NAME', r.name), fld('TYPE', r.type),
+          fld('STATUS', r.status), fld('CATEGORY', r.category), fld('SALES REP', r.rep), fld('DATE CREATED', r.created)]),
+        g(isCo ? 'Company details' : 'Identification', [fld(isCo ? 'BUSINESS REGISTRATION NUMBER' : 'NIC/PASSPORT ID', r.idno)]),
+        g('Contact', [fld('EMAIL', r.email), fld('PHONE', r.phone)]),
+        g('Compliance', [fld('CRA COMPLETED', r.cra === 'CRA completed' ? 'Yes' : 'No')])
+      ];
+      subs = [{ title:'Opportunities', cols:['ID','Policy Class','Status','Amount'], rows: [],
+        empty: 'Sample data has no linked records. Live, the customer\'s opportunities, quotations and policies come from NetSuite.' }];
     } else if (type === 'prospects') {
       groups = [
         g('Primary information', [fld('PROSPECT ID', r.id), fld('NAME', r.name), fld('TYPE', r.type),
@@ -3149,13 +3356,12 @@
     var tabRank = function (s) { for (var k = 0; k < OPP_TABS.length; k++) if (OPP_TABS[k].test(s.title)) return k; return -1; };
     det.subs = det.subs.filter(function (s) { return tabRank(s) !== -1; })
       .sort(function (a, b) { return tabRank(a) - tabRank(b); });
-    var weighted = r.amount * r.probability / 100;
     var vl = S.vehicles[r.id] || [];
     var rep = r.rep && r.rep !== '-' ? r.rep : '—';
     var info = [
       ['Opportunity #', r.id], ['Lead / prospect', r.name, r.lead ? 'leads|' + r.lead : ''], ['Policy class', r.policyClass, '', 'policyClass'], ['Type', r.type],
-      ['Status', r.status, '', 'status'], ['Department', r.dept, '', 'dept'], ['Location', r.location, '', 'location'], ['Sales rep', rep, '', 'rep'],
-      ['Expected close', r.expClose, '', 'expClose'], ['Probability', r.probability + '%', '', 'probability'], ['Vehicles insured', isMotorOpp(r) ? String(vl.length) : '—'], ['Currency', CONFIG.currency]
+      ['Status', r.status, '', 'status'], ['Department', r.dept, '', 'dept'], ['Sales rep', rep, '', 'rep'],
+      ['Expected close', r.expClose, '', 'expClose'], ['Win/Loss reason', r.winLoss, '', 'winLoss'], ['Vehicles insured', isMotorOpp(r) ? String(vl.length) : '—'], ['Currency', CONFIG.currency]
     ];
     var editing = S.oppEdit && S.oppEdit.id === r.id && !S.oppEdit.loading;
 
@@ -3163,15 +3369,13 @@
       (S.oppEdit && S.oppEdit.id === r.id ? '<span class="opp-h2-note">' + (S.oppEdit.loading ? 'Loading…' : 'Editing') + '</span>' : '') + '</div>' +
       '<div class="opp-grid">' + info.map(function (f) {
         var v = (f[1] === null || f[1] === undefined || f[1] === '' || f[1] === '-') ? '—' : f[1];
-        if (editing && f[3]) return '<div><label class="opp-l">' + esc(f[0]) + (f[3] === 'status' || f[3] === 'expClose' ? REQ_STAR : '') + '</label>' + oppEditInputHtml(f[3]) + '</div>';
+        if (editing && f[3]) return '<div><label class="opp-l">' + esc(f[0]) + (f[3] === 'status' || f[3] === 'expClose' || (f[3] === 'winLoss' && isMotorOpp(r) && isLostStatus(S.oppEdit.lists, S.oppEdit.values.status)) ? REQ_STAR : '') + '</label>' + oppEditInputHtml(f[3]) + '</div>';
         return '<div><div class="opp-l">' + esc(f[0]) + '</div>' +
           (f[2] ? '<a href="#" class="opp-v" ' + act('open', f[2]) + '>' + esc(v) + '</a>' : '<div class="opp-v">' + esc(v) + '</div>') + '</div>';
       }).join('') + '</div></div>' +
-      '<div class="opp-sum"><div class="opp-sum-k">Weighted total</div>' +
-        '<div class="opp-sum-big">' + esc(money(weighted)) + '</div>' +
-        '<div class="opp-sum-r2"><span>Projected total</span><b>' + esc(money(r.amount)) + '</b></div>' +
-        '<div class="opp-sum-r2"><span>Probability</span><b>' + esc(r.probability) + '%</b></div>' +
-        '<div class="opp-sum-bar"><i style="width:' + Math.max(0, Math.min(100, Number(r.probability) || 0)) + '%"></i></div>' +
+      '<div class="opp-sum"><div class="opp-sum-k">Projected total</div>' +
+        '<div class="opp-sum-big">' + esc(money(r.amount)) + '</div>' +
+        '<div class="opp-sum-r2"><span>Status</span><b>' + esc(r.status || '—') + '</b></div>' +
       '</div></div>';
 
     var tabIdx = Math.min(S.tab, Math.max(0, det.subs.length - 1));
@@ -3221,8 +3425,9 @@
       .map(function (n, i) { return { id: String(i + 1), name: n, probability: String([10,20,50,75,90,100,0][i]) }; }),
     policyClass: [{ id:'21', name:'Motor' }, { id:'22', name:'Private Motor' }, { id:'23', name:'Householders' }],
     dept: [{ id:'1', name:'Sales : Head Office Sales' }, { id:'16', name:'Sales : Head Office, Trucks & Buses Sales' }, { id:'3', name:'ABC Group Sales' }],
-    location: [{ id:'212', name:'Port Louis' }, { id:'213', name:'Rose Hill' }],
-    rep: [{ id:'1', name:'K. Dowlut' }, { id:'2', name:'A. Beeharry' }, { id:'3', name:'S. Nagoo' }]
+    location: [{ id:'212', name:'Port Louis' }, { id:'213', name:'Phoenix' }],
+    rep: [{ id:'1', name:'K. Dowlut' }, { id:'2', name:'A. Beeharry' }, { id:'3', name:'S. Nagoo' }],
+    winLoss: [{ id:'1', name:'Gone to other Insurer' }, { id:'2', name:'Active client with Insurer' }, { id:'7', name:'Insurer decline to quote' }]
   };
   var OPP_EDIT_FIELDS = { status: 'status', probability: 'probability', expClose: 'expClose',
     policyClass: 'policyClass', dept: 'dept', location: 'location', rep: 'rep' };
@@ -3256,7 +3461,8 @@
       S.oppEdit.lists = L;
       S.oppEdit.values = { status: optByName(L.status, r.status), probability: String(r.probability),
         expClose: isoFromDmy(r.expClose), policyClass: optByName(L.policyClass, r.policyClass),
-        dept: optByName(L.dept, r.dept), location: optByName(L.location, r.location), rep: optByName(L.rep, r.rep || 'K. Dowlut') };
+        dept: optByName(L.dept, r.dept), location: optByName(L.location, r.location), rep: optByName(L.rep, r.rep || 'K. Dowlut'),
+        winLoss: optByName(L.winLoss, r.winLoss) };
       S.oppEdit.loading = false;
       render();
       return;
@@ -3278,6 +3484,8 @@
     var v = ed.values;
     if (!v.status) { say('Status is required'); return; }
     if (!v.expClose) { say('Expected close is required'); return; }
+    if (isMotorOpp(r) && !v.winLoss && isLostStatus(ed.lists, v.status)) { say('Please choose a Win/Loss reason: a lost Motor opportunity must say why'); return; }
+    if (v.dept) v.location = oppLocationFor(ed.lists, v.dept);
     if (v.probability !== '' && (isNaN(Number(v.probability)) || Number(v.probability) < 0 || Number(v.probability) > 100)) {
       say('Probability must be between 0 and 100'); return;
     }
@@ -3290,6 +3498,7 @@
       r.dept = optName(L.dept, v.dept) || r.dept;
       r.location = optName(L.location, v.location) || r.location;
       r.rep = optName(L.rep, v.rep) || r.rep;
+      r.winLoss = optName(L.winLoss, v.winLoss);
       S.oppEdit = null;
       logAudit('Opportunity ' + r.id + ' updated', r.id + ' · ' + user().name, '#227e9e');
       say('Opportunity ' + r.id + ' saved');
@@ -3590,7 +3799,7 @@
      and its notes/calls/tasks/emails.
      ============================================================ */
   // Attachments are wired for these record types (lib/portal_files.js).
-  var ATTACH_TYPES = ['leads', 'prospects', 'opportunities', 'quotations'];
+  var ATTACH_TYPES = ['leads', 'prospects', 'customers', 'opportunities', 'quotations'];
 
   function isPendingApproval(p) { return /pending (supervisor )?approval/i.test(String((p && p.status) || '')); }
 
@@ -4206,10 +4415,12 @@
     }
     if (S.type === 'quotations' && (d.canEdit || can('edit', 'quotations'))) h += '<button class="' + cls + '" ' + act('quoteedit') + (S.busy ? ' disabled' : '') + '>Edit</button>';
     if (S.type === 'specs' && can('edit', 'specs')) h += '<button class="' + cls + '" ' + act('specedit') + (S.busy ? ' disabled' : '') + '>Edit</button>';
+    if (S.type === 'customers' && can('edit', 'customers')) h += '<button class="' + cls + '" ' + act('custedit') + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Loading…' : 'Edit') + '</button>';
     if ((S.type === 'specs' || S.type === 'endorsements') && can('edit', S.type)) h += '<button class="' + cls + '" ' + act('covers') + '>Cover details</button>';
     if (S.type === 'endorsements' && can('edit', 'endorsements')) h += '<button class="' + cls + '" ' + act('fleet') + '>Fleet details</button>';
     if (d.canPrint) {
-      h += '<button class="' + cls + '" ' + act('print') + (S.busy ? ' disabled' : '') + '>Print</button>' +
+      // Customers print NetSuite's ITBS client form: Client Form (individual) or Corporate Form (company).
+      h += '<button class="' + cls + '" ' + act('print') + (S.busy ? ' disabled' : '') + '>' + (S.type === 'customers' ? 'Print client form' : 'Print') + '</button>' +
         '<button class="' + cls + '" ' + act('email') + '>Email</button>';
     }
     return h;
@@ -4667,6 +4878,7 @@
     var def = FORMS[type];
     if (!def) { say('No form defined for ' + (SINGULAR[type] || type) + ' yet'); return; }
     S.screen = 'form'; S.type = type; S.id = null; S.query = '';
+    S.custEdit = null;
     S.formFrom = null; S.formPre = {}; S.oppLines = []; S.itemModal = null; S.formFiles = []; S.formLog = [];
     S.entityPick = { q: '', hits: [], open: false, loading: false, chosen: null }; S.formMissing = null; S.oppSaving = false;
     formLog('Draft opened');
@@ -4677,9 +4889,9 @@
     if (type === 'opportunities') { oppCreateOpts(); applyOppDefaults(); }
     if (type === 'specs') specDefaults();
     render();
-    if ((type === 'leads' || type === 'prospects') && LIVE && !entityFormOpts(type)) {
-      post(type === 'leads' ? 'leadFormOptions' : 'prospectFormOptions').then(function (opts) {
-        if (opts && typeof opts === 'object') S[type === 'leads' ? 'leadFormOpts' : 'prospectFormOpts'] = opts;
+    if (isEntityForm(type) && LIVE && !entityFormOpts(type)) {
+      post(type === 'leads' ? 'leadFormOptions' : type === 'customers' ? 'customerFormOptions' : 'prospectFormOptions').then(function (opts) {
+        if (opts && typeof opts === 'object') S[type === 'leads' ? 'leadFormOpts' : type === 'customers' ? 'customerFormOpts' : 'prospectFormOpts'] = opts;
         if (S.screen === 'form' && S.type === type) render();
       });
     }
@@ -4687,7 +4899,7 @@
 
   /** NetSuite's lists for the New lead / New prospect form (null until loaded). */
   function entityFormOpts(type) {
-    return type === 'prospects' ? S.prospectFormOpts : type === 'leads' ? S.leadFormOpts : null;
+    return type === 'prospects' ? S.prospectFormOpts : type === 'leads' ? S.leadFormOpts : type === 'customers' ? S.customerFormOpts : null;
   }
 
   function formDef() {
@@ -4764,9 +4976,10 @@
       }).join('') + '</div>';
     } else if (t === 'g') {
       var cur = segVal(f.label);
+      var segLocked = S.type === 'customers' && S.custEdit && f.label === 'Type';
       body = '<div><div class="f-seg">' + opts.map(function (o) {
         return '<button type="button" class="' + (cur === o ? 'on' : '') + '" ' +
-          act('seg', key + '|' + o) + '>' + esc(o) + '</button>';
+          (segLocked ? 'disabled title="Individual or company can\'t be changed on an existing customer"' : act('seg', key + '|' + o)) + '>' + esc(o) + '</button>';
       }).join('') + '</div></div>';
       wide = true;
     } else if (t === 'r') {
@@ -4787,9 +5000,9 @@
    * their only option, else their D() default (matched by name).
    */
   function selectState(f) {
-    var nsId = (S.type === 'leads' || S.type === 'prospects') ? LEAD_NS[f.label] : null;
+    var nsId = isEntityForm(S.type) ? nsFor(f.label) : null;
     var opts, loading = false, live = false;
-    if (LIVE && nsId && f.label !== 'Mr./Ms.') {
+    if (LIVE && nsId && f.label !== 'Mr./Ms.' && f.label !== 'Title') {
       live = true;
       var fo = entityFormOpts(S.type);
       loading = !fo;
@@ -5159,6 +5372,15 @@
     return o ? o.name : '';
   }
   // Fill the defaults SIB always uses, once the lists are in: SIB, Port Louis, MUR.
+  /** Location follows Department, as on SIB's opportunities: Phoenix showroom -> Phoenix, the rest -> Port Louis. */
+  function oppLocationFor(lists, deptId) {
+    var locs = (lists && lists.location) || [];
+    var byName = function (re) { return locs.filter(function (x) { return re.test(x.name); })[0]; };
+    var l = (/phoenix/i.test(optName(lists && lists.dept, deptId)) && byName(/phoenix/i)) || byName(/port louis/i) || locs[0];
+    return l ? String(l.id) : '';
+  }
+  /** Statuses like 07-Closed Lost and 09-Lost Customer. */
+  function isLostStatus(lists, statusId) { return /lost/i.test(optName(lists && lists.status, statusId)); }
   function oppClassFits(c) {
     var isMotor = /^motor$/i.test(String(c.name || '').trim());
     return S.formVariant === 'Non-Motor' ? !isMotor : isMotor;
@@ -5172,8 +5394,7 @@
     if (S.formVals[pcK] && !pcs.some(function (c) { return String(c.id) === String(S.formVals[pcK]); })) S.formVals[pcK] = '';
     if (S.formVariant !== 'Non-Motor' && pcs.length === 1) setIf('Policy Class', pcs[0].id);
     setIf('Subsidiary', (o.subsidiary || [])[0] && o.subsidiary[0].id);
-    var pl = (o.location || []).filter(function (x) { return /port louis/i.test(x.name); })[0] || (o.location || [])[0];
-    setIf('Location', pl && pl.id);
+    S.formVals[fKey('Location')] = oppLocationFor(o, S.formVals[fKey('Department')]);
     var mur = (o.currency || []).filter(function (x) { return x.name === 'MUR'; })[0];
     setIf('Currency', mur && mur.id);
     // As on SIB's own opportunities: start at 02-In Discussion, closing today.
@@ -5283,7 +5504,7 @@
       policyClass: pick('Policy Class'), dept: pick('Department'), rep: pick('Sales Rep'), status: pick('Status'),
       probability: String(pick('Probability') || '').replace('%', ''), expClose: pick('Expected Close'), winLoss: pick('Win/Loss Reason'),
       details: pick('Details'), projectedTotal: pick('Projected Total'), rangeLow: pick('Range'), rangeHigh: pick('To'),
-      forecastType: pick('Forecast Type'), subsidiary: pick('Subsidiary'), cls: pick('Class'), location: pick('Location'),
+      forecastType: pick('Forecast Type'), subsidiary: pick('Subsidiary'), cls: pick('Class'), location: oppLocationFor(S.oppCreateOpts, pick('Department')),
       currency: pick('Currency'), exchangeRate: pick('Exchange Rate') || '1'
     };
     var missing = [];
@@ -5292,6 +5513,7 @@
     if (type === 'Motor' && !values.dept) missing.push('Department');
     if (!values.status) missing.push('Status');
     if (!values.expClose) missing.push('Expected Close');
+    if (type === 'Motor' && !values.winLoss && isLostStatus(S.oppCreateOpts, values.status)) missing.push('Win/Loss Reason');
     if (!values.location) missing.push('Location');
     if (!values.currency) missing.push('Currency');
     var noTax = S.oppLines.filter(function (l) { return !l.tax; }).length;
@@ -5322,7 +5544,8 @@
       var row = { id: tranid, name: S.entityPick.chosen.name, policyClass: oppOptName('policyClass', values.policyClass), type: type,
         status: oppOptName('status', values.status), amount: proj, probability: numOf(values.probability || 20),
         expClose: values.expClose.split('-').reverse().join('/'), lead: '', dept: oppOptName('dept', values.dept) || '-',
-        location: oppOptName('location', values.location), rep: oppOptName('rep', values.rep) || '-' };
+        location: oppOptName('location', values.location), rep: oppOptName('rep', values.rep) || '-',
+        winLoss: oppOptName('winLoss', values.winLoss) };
       var dk = attachmentsKey('opportunities', tranid);
       S.demoFiles[dk] = files.map(function (f) { return { id: 'demo-' + Math.random(), name: f.name, size: f.size, mime: f.file.type || 'application/octet-stream', dataUri: '' }; });
       say('Opportunity ' + tranid + ' saved');
@@ -5436,29 +5659,19 @@
       var inner = pick(labels);
       return inner ? '<div class="onf-g"><div class="onf-grid' + (cls ? ' ' + cls : '') + '">' + inner + '</div></div>' : '';
     };
-    var classSec = (v.sections || []).filter(function (sec) { return sec.title === 'Classification'; })[0];
     var val = function (l) { return S.formVals[fKey(l)]; };
     var num = function (x) { var n = parseFloat(String(x || '').replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; };
-    var proj = num(val('Projected Total'));
-    var prob = val('Probability') ? num(val('Probability')) : 20;
     var html = '<div class="onf"><div class="onf-main">' +
       '<div class="card onf-card"><div class="onf-h">Opportunity details</div>' +
         group('Basics', ['Type', 'Lead/Prospect', 'Policy Class', 'Fleet']) +
-        group('Stage', ['Status', 'Probability', 'Expected Close', 'Win/Loss Reason']) +
-        group('Team and notes', ['Sales Rep', 'Department', 'Details'], 'onf-notes') +
-      '</div>' +
-      '<div class="card onf-card"><div class="onf-h">Forecasting</div>' +
-        '<div class="onf-grid">' + pick(['Projected Total', 'Range', 'To', 'Forecast Type']) + '</div></div>' +
-      (classSec ? '<div class="card onf-card"><div class="onf-h">Classification</div>' +
-        '<div class="onf-grid">' + (classSec.fields || []).map(fieldHtml).join('') + '</div></div>' : '');
+        group('Stage', ['Status', 'Expected Close', 'Win/Loss Reason']) +
+        group('Team', ['Sales Rep', 'Department']) +
+      '</div>';
     if (v.sublist) html += lineItemsCardHtml(v);
     html += '</div><div class="onf-side"><div class="card onf-sum">' +
-        '<div class="onf-sum-k">Weighted total</div>' +
-        '<div class="onf-sum-big">' + esc(money(proj * prob / 100)) + '</div>' +
+        '<div class="onf-sum-k">Projected total</div>' +
+        '<div class="onf-sum-big">' + esc(money(linesTotal())) + '</div>' +
         '<div class="opp-sum-r2"><span>Type</span><b>' + esc(S.formVariant || '—') + '</b></div>' +
-        '<div class="opp-sum-r2"><span>Projected total</span><b>' + esc(money(proj)) + '</b></div>' +
-        '<div class="opp-sum-r2"><span>Probability</span><b>' + esc(String(prob)) + '%</b></div>' +
-        '<div class="opp-sum-bar"><i style="width:' + Math.max(0, Math.min(100, prob)) + '%"></i></div>' +
         '<div class="onf-sum-note">Opportunity # is generated when you save.</div>' +
         (S.formMissing ? '<div class="onf-miss">Please fill in: ' + esc(S.formMissing.join(', ')) + '</div>' : '') +
         '<button class="btn onf-save" ' + act('save') + (S.oppSaving ? ' disabled' : '') + '>' + (S.oppSaving ? 'Saving to NetSuite…' : 'Save opportunity') + '</button>' +
@@ -5586,7 +5799,7 @@
 
   /** Every shown New lead field, as the payload for op 'createLead'. */
   function leadPayload(ltype) {
-    var values = {}, address = {};
+    var values = {}, address = {}, contact = {};
     var fd = formDef();
     fd.v.sections.forEach(function (sec) {
       sec.fields.filter(fieldShown).forEach(function (f) {
@@ -5597,35 +5810,44 @@
         else if (f.label === 'Address Line 2') address.addr2 = v;
         else if (f.label === 'City') address.city = v;
         else if (f.label === 'Country') address.country = v;
-        else if (f.label === 'Mr./Ms.') values.salutation = S.formVals[fKey(f.label)] || '';
+        else if (f.label === 'Mr./Ms.' || f.label === 'Title') values.salutation = S.formVals[fKey(f.label)] || '';
         else if (f.label === 'Primary Subsidiary') { /* sent on its own below */ }
-        else if (LEAD_NS[f.label]) values[LEAD_NS[f.label]] = v;
+        else if (f.label === 'Contact Person') contact.name = v;
+        else if (nsFor(f.label)) values[nsFor(f.label)] = v;
       });
     });
     if (ltype === 'Individual' && segVal('Identification Type') === 'Passport') {
       values.custentity_itbs_passportnumber = values.custentity_itbs_customer_nic_passport_id;
     }
     var sub = FORMS[S.type].sections[0].fields.filter(function (f) { return f.label === 'Primary Subsidiary'; })[0];
-    return { isPerson: ltype === 'Individual', subsidiary: selectState(sub).val, values: values, address: address };
+    var subId = sub ? selectState(sub).val : '';
+    if (!sub) { // leads: not on the form - the fixed subsidiary, from NetSuite's own list
+      var hit = ((entityFormOpts(S.type) || {}).subsidiary || []).filter(function (o) { return o.name === LEAD_SUBSIDIARY; })[0];
+      subId = hit ? hit.id : '';
+    }
+    var out = { isPerson: ltype === 'Individual', subsidiary: subId, values: values, address: address };
+    if (contact.name) out.contact = { name: contact.name, phone: values.altphone || '' };
+    return out;
   }
 
   function createLeadLive(ltype) {
     if (S.formSaving) return;
     if (!entityFormOpts(S.type)) { say('Still loading the form lists from NetSuite'); return; }
     var lead = leadPayload(ltype);
-    var missing = [['category', 'Category'], ['entitystatus', S.type === 'prospects' ? 'Prospect status' : 'Lead status'], ['currency', 'Currency']]
+    var missing = [['category', 'Category'], ['entitystatus', S.type === 'customers' ? 'Customer status' : S.type === 'prospects' ? 'Prospect status' : 'Lead status'], ['currency', 'Currency']]
       .filter(function (m) { return !lead.values[m[0]]; }).map(function (m) { return m[1]; });
-    if (!lead.subsidiary) missing.push('Primary subsidiary');
+    if (!lead.subsidiary && S.type === 'prospects') missing.push('Primary subsidiary');
     if (missing.length) { say(missing.join(', ') + (missing.length > 1 ? ' are' : ' is') + ' required'); return; }
     S.formSaving = true;
     render();
+    if (S.type === 'customers' && S.custEdit) { saveCustomerEdit(lead); return; }
     saveLeadLive(lead, false, S.type);
   }
 
   /** A5: NetSuite checks for duplicates first; the user can still save after seeing them. */
   function saveLeadLive(lead, force, type) {
-    var word = type === 'prospects' ? 'Prospect' : 'Lead';
-    postFull(type === 'prospects' ? 'createProspect' : 'createLead', { lead: lead, force: force }).then(function (full) {
+    var word = type === 'customers' ? 'Customer' : type === 'prospects' ? 'Prospect' : 'Lead';
+    postFull(type === 'customers' ? 'createCustomer' : type === 'prospects' ? 'createProspect' : 'createLead', { lead: lead, force: force }).then(function (full) {
       S.formSaving = false;
       if (full && full.duplicates && full.duplicates.length) {
         S.modal = { kind: 'dups', title: 'Possible duplicate', rows: full.duplicates, values: {},
@@ -5637,10 +5859,81 @@
       if (!res || !res.id) { render(); return; }  // postFull() already showed NetSuite's message
       // The Suitelet already wrote the audit log entry - only the local feed here.
       S.audit.unshift({ text: word + ' ' + res.id + ' created', meta: res.id + ' · ' + user().name, time: 'Just now', dot: '#508223' });
-      say(word + ' ' + res.id + ' created in NetSuite');
+      say(word + ' ' + res.id + ' created in NetSuite' + (res.contactSaved === false ? ' - the contact person could not be added, add it in NetSuite' : ''));
       S.formVals = {};
+      if (type === 'customers') { go('record', 'customers', res.id); return; }
       go('list', type);
       refresh(type, 1);
+    });
+  }
+
+  /* ---------------- Customer Edit: the New customer form, filled from NetSuite ---------------- */
+
+  /** Fill the form from customerEdit's values (field id -> value) and open it for editing. */
+  function startCustomerEdit() {
+    var r = rec();
+    if (!r) return;
+    var id = r.id;
+    if (!LIVE) {
+      openForm('customers');
+      S.custEdit = { id: id };
+      S.formVals[fKey('Type')] = r.type === 'Company' ? 'Company' : 'Individual';
+      var parts = String(r.name || '').split(' ');
+      if (r.type === 'Company') S.formVals[fKey('Company Name')] = r.name;
+      else { S.formVals[fKey('First Name')] = parts[0] || ''; S.formVals[fKey('Last Name')] = parts.slice(1).join(' '); S.formVals[fKey('NIC Number')] = r.idno === '—' ? '' : r.idno; }
+      if (r.type === 'Company') S.formVals[fKey('Business Registration Number (BRN)')] = r.idno;
+      S.formVals[fKey('Phone')] = r.phone; S.formVals[fKey('Email')] = r.email === '—' ? '' : r.email;
+      render();
+      return;
+    }
+    S.busy = true; render();
+    postFull('customerEdit', { id: id }).then(function (res) {
+      S.busy = false;
+      var d = res && res.data;
+      if (!d) { render(); return; }  // postFull showed NetSuite's message
+      openForm('customers');
+      S.customerFormOpts = d.options || S.customerFormOpts;
+      S.custEdit = { id: id };
+      S.formVals[fKey('Type')] = d.isPerson ? 'Individual' : 'Company';
+      var vals = d.values || {};
+      var fd = formDef();
+      fd.v.sections.forEach(function (sec) {
+        sec.fields.forEach(function (f) {
+          var fid = nsFor(f.label);
+          if (f.label === 'Mr./Ms.') { if (vals.salutation) S.formVals[fKey(f.label)] = vals.salutation; return; }
+          if (f.label === 'Passport Number') return;
+          if (!fid || !(fid in vals)) return;
+          S.formVals[fKey(f.label)] = vals[fid];
+        });
+      });
+      // NIC or passport: NetSuite keeps either in the NIC/Passport ID field.
+      if (vals.custentity_itbs_passportnumber && vals.custentity_itbs_passportnumber === vals.custentity_itbs_customer_nic_passport_id) {
+        S.formVals[fKey('Identification Type')] = 'Passport';
+        S.formVals[fKey('Passport Number')] = vals.custentity_itbs_passportnumber;
+      }
+      var a = d.address || {};
+      S.formVals[fKey('Address Line 1')] = a.addr1 || ''; S.formVals[fKey('Address Line 2')] = a.addr2 || '';
+      S.formVals[fKey('City')] = a.city || ''; S.formVals[fKey('Country')] = a.country || 'Mauritius';
+      formLog('Loaded ' + id + ' from NetSuite for editing');
+      render();
+    });
+  }
+
+  function saveCustomerEdit(payload) {
+    var id = S.custEdit.id;
+    postFull('customerUpdate', { id: id, customer: payload }).then(function (full) {
+      S.formSaving = false;
+      var res = full && full.data;
+      if (!res) { render(); return; }  // postFull showed NetSuite's message
+      if (res.row) {
+        var list = S.data.customers || (S.data.customers = []);
+        for (var i = 0; i < list.length; i++) if (list[i].id === id) list[i] = res.row;
+      }
+      S.audit.unshift({ text: 'Customer ' + id + ' updated', meta: id + ' · ' + user().name, time: 'Just now', dot: '#227e9e' });
+      say('Customer ' + id + ' saved in NetSuite');
+      S.custEdit = null; S.formVals = {};
+      S.recDet = null;
+      go('record', 'customers', id);
     });
   }
 
@@ -5649,22 +5942,41 @@
     var type = S.type;
     if (type === 'specs') { saveNewSpec(); return; }
     var pick = function (label) { return S.formVals[type + '|' + (S.formVariant || '-') + '|' + label] || ''; };
-    if (type === 'leads' || type === 'prospects') {
+    if (isEntityForm(type)) {
       var ltype = segVal('Type');
       var name, nic = '';
       if (ltype === 'Company') {
         name = String(pick('Company Name')).trim();
         if (!name) { say('Company name is required'); return; }
         if (!String(pick('Business Registration Number (BRN)')).trim()) { say('BRN is required'); return; }
+        if (type === 'leads') {
+          if (!String(pick('Contact Person')).trim()) { say('Contact person is required'); return; }
+          if (!String(pick('Office Number')).trim()) { say('Office number is required'); return; }
+        }
       } else {
         var fn = String(pick('First Name')).trim(), ln = String(pick('Last Name')).trim();
         if (!fn || !ln) { say('First and last name are required'); return; }
-        name = [pick('Mr./Ms.'), fn, ln].filter(Boolean).join(' ');
+        name = [pick(type === 'leads' ? 'Title' : 'Mr./Ms.'), fn, ln].filter(Boolean).join(' ');
         var idType = segVal('Identification Type');
         nic = String(pick(idType === 'Passport' ? 'Passport Number' : 'NIC Number')).trim();
-        if (!nic) { say(idType + ' number is required'); return; }
+        if (!nic && type !== 'leads') { say(idType + ' number is required'); return; } // optional on leads (ENH-005)
       }
+      if ((type === 'leads' || type === 'customers') && !String(pick('Phone')).trim()) { say('Phone is required'); return; }
       if (LIVE) { createLeadLive(ltype); return; }
+      if (type === 'customers') {
+        var demoRow = { name: name, type: ltype, status: 'Customer-06-Closed Won', category: ltype === 'Company' ? 'Corporate' : 'Individual',
+          phone: pick('Phone'), email: pick('Email') || '—', idno: ltype === 'Company' ? pick('Business Registration Number (BRN)') : nic,
+          rep: '—', cra: pick('CRA Completed') ? 'CRA completed' : 'CRA pending', created: '15/12/2026' };
+        var cid = S.custEdit ? S.custEdit.id : 'CUS/SIB/' + (3554 + S.data.customers.length);
+        var cl = S.data.customers, ci = -1;
+        for (var k = 0; k < cl.length; k++) if (cl[k].id === cid) ci = k;
+        if (ci === -1) cl.unshift(Object.assign({ id: cid }, demoRow)); else cl[ci] = Object.assign({}, cl[ci], demoRow, { created: cl[ci].created });
+        logAudit('Customer ' + cid + (S.custEdit ? ' updated' : ' created'), cid + ' · ' + user().name, '#508223');
+        say('Customer ' + cid + ' saved');
+        S.custEdit = null;
+        go('record', 'customers', cid);
+        return;
+      }
       if (type === 'prospects') {
         var pid = 'PRO/SIB/' + (3569 + S.data.prospects.length);
         S.data.prospects.push({ id: pid, name: name, status: pick('Prospect Status') || 'Prospect-02-In Discussion',
@@ -5861,6 +6173,7 @@
     'Quotations': 'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1Z M16 8H8 M16 12H8 M13 16H8',
     'Risk Assessment': 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M12 8v4 M12 16h.01',
     'Prospects / CIF': 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75',
+    'Customers': 'M3 21V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v16 M3 21h18 M9 8h6 M9 12h6 M9 16h3',
     'Placing Orders': 'M8 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M19 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12',
     'Vendor Bills': 'M4 4h16v16H4z M8 9h8 M8 13h8 M8 17h5',
     'Policies': 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4',
@@ -5894,7 +6207,7 @@
       ['PIPELINE', [item('Leads',null,'leads'), item('Opportunities',null,'opportunities'),
         (can('view', 'opportunities') ? item('Vehicles Insured','vehicles') : ''),
         item('Specification Slips',null,'specs'), item('Quotations',null,'quotations'),
-        item('Risk Assessment',null,'cra'), item('Prospects / CIF',null,'prospects')]],
+        item('Risk Assessment',null,'cra'), item('Prospects / CIF',null,'prospects'), item('Customers',null,'customers')]],
       ['PLACEMENT', [item('Placing Orders',null,'placing'), item('Vendor Bills',null,'bills'), item('Policies',null,'policies')]],
       ['SERVICING', [item('Endorsements',null,'endorsements'), item('Claims',null,'claims')]],
       ['FINANCE', [item('Customer Invoices',null,'invoices'), item('Payments',null,'payments')]],
@@ -5938,7 +6251,7 @@
         u.push(SEP + '<span class="cur">New Vehicle Insured</span>');
       } else if (S.screen === 'record' || S.screen === 'form') {
         u.push(SEP + '<button ' + act('nav','list|' + S.type) + '>' + esc(TITLES[S.type]) + '</button>');
-        u.push(SEP + '<span class="cur">' + esc(S.screen === 'form' ? 'New ' + SINGULAR[S.type] : S.id) + '</span>');
+        u.push(SEP + '<span class="cur">' + esc(S.screen === 'form' ? (S.custEdit ? 'Edit ' + S.custEdit.id : 'New ' + SINGULAR[S.type]) : S.id) + '</span>');
       } else {
         u.push(SEP + '<span class="cur">' + esc(headingFor().title) + '</span>');
       }
@@ -5962,6 +6275,7 @@
       case 'form':
         var fd = formDef();
         var ft = (fd && fd.def.title) || SINGULAR[S.type] || 'record';
+        if (S.type === 'customers' && S.custEdit) return { title: ft, heading: 'Edit customer ' + S.custEdit.id, sub: 'Changes are saved to NetSuite. Fields marked * are required.' };
         return { title: ft, heading: 'New ' + ft.toLowerCase(),
           sub: (S.formFrom ? 'From ' + S.formFrom + ' · grey fields were filled in from the opportunity. ' : '') + 'Fields marked * are required.' };
       case 'vehview':
@@ -6717,7 +7031,7 @@
     } else if (S.screen === 'form' && (S.type === 'opportunities' || S.type === 'specs')) {
       secondary = '';
     } else if (S.screen === 'form') {
-      secondary = '<button class="btn-link" ' + (S.formFrom ? act('open', 'opportunities|' + S.formFrom) : act('nav', 'list|' + S.type)) + '>Cancel</button>' +
+      secondary = '<button class="btn-link" ' + (S.custEdit ? act('open', 'customers|' + S.custEdit.id) : S.formFrom ? act('open', 'opportunities|' + S.formFrom) : act('nav', 'list|' + S.type)) + '>Cancel</button>' +
         '<button class="btn" ' + act('save') + (S.formSaving ? ' disabled' : '') + '>' + (S.formSaving ? 'Saving…' : 'Save') + '</button>';
     } else if (S.screen === 'record' && liveT(S.type)) {
       secondary = (S.type === 'leads' && can('edit', 'leads') ? '<button class="btn-2" ' + act('editlead') + '>Edit</button>' : '') +
@@ -6725,6 +7039,7 @@
     } else if (S.screen === 'record') {
       secondary = S.type === 'quotations' ? '' : '<button class="btn-2" ' + act(S.type === 'leads' ? 'editlead' : 'noop') + '>Edit</button>';
       if (S.type === 'prospects') secondary += '<button class="btn-2" ' + act('printcif') + '>Print CIF</button>';
+      if (S.type === 'customers') secondary = '<button class="btn-2" ' + act('custedit') + '>Edit</button><button class="btn-2" ' + act('printcif') + '>Print client form</button>';
       if (S.type === 'quotations') secondary += S.qEdit && S.qEdit.id === S.id
         ? '<button class="btn-2" ' + act('quotecancel') + '>Cancel</button><button class="btn" ' + act('quotesave') + '>Save</button>'
         : '<button class="btn-2" ' + act('quoteedit') + '>Edit</button><button class="btn-2" ' + act('printquote') + '>Print</button><button class="btn-2" ' + act('email') + '>Email</button>';
@@ -7098,6 +7413,7 @@
     }
     if (a === 'noop') { say('Edit mode — not in this build'); return; }
     if (a === 'editlead') { startLeadEdit(); return; }
+    if (a === 'custedit') { startCustomerEdit(); return; }
     if (a === 'editsave') { saveLeadEdit(); return; }
     if (a === 'editcancel') { S.edit = null; render(); return; }
   });

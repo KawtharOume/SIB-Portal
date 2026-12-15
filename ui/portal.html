@@ -1288,7 +1288,9 @@
     'Name of PEP / Family Member or Close Associate': 'custentity_itbs_name_of_pep',
     'Organisation / Institution': 'custentityitbs_organisation_of_pep',
     'Members of Senior Management in an International Organisation': 'custentity_itbs_organisation_of_pep',
-    'Nature of Prominent Function': 'custentityitbs_nature_of_prominent_'
+    'Nature of Prominent Function': 'custentityitbs_nature_of_prominent_',
+    'Middle Name': 'middlename',
+    'Alt. Email': 'altemail'
   };
   function nsFor(label) {
     return (S.type === 'leads' && LEAD_ONLY_NS[label]) || (S.type === 'customers' && CUSTOMER_ONLY_NS[label]) || LEAD_NS[label];
@@ -2098,40 +2100,34 @@
       { title: 'Customer type', fields: [
         T('Type', 'g*', ['Company', 'Individual'])
       ] },
+      // Same sections on both forms; individuals add title, name, alt. email, mobile and home phone.
       { title: 'Primary Information', fields: [
-        T('Custom Form', 'r', 'SIB Customer Form Company', CUS_CO),
-        T('Custom Form', 'r', 'SIB Customer Form Individual', CUS_IND),
         T('Customer ID', 'r', 'To Be Generated'),
-        // Company
-        T('Name of Entity', 't*', '', CUS_CO),
-        // Individual (interim)
-        T('Mr./Ms.', 's', ['Mr.', 'Mrs.', 'Ms.', 'Miss', 'Dr.'], CUS_IND),
+        T('Mr./Ms.', 't', '', CUS_IND),
         T('First Name', 't*', '', CUS_IND),
+        T('Middle Name', 't', '', CUS_IND),
         T('Last Name', 't*', '', CUS_IND),
+        T('Name of Entity', 't*', '', CUS_CO),
+        T('Name of Entity', 't', '', CUS_IND),
         D(T('Status', 's*', ['Customer-06-Closed Won', 'Customer-08-Renewal', 'Customer-09-Lost Customer']), 'Customer-06-Closed Won'),
         T('Category', 's', ['Corporate', 'Individual', 'SME']),
-        T('Date of Incorporation', 'd', '', CUS_CO),
-        T('NIC/Passport ID', 't', '', CUS_CO),
-        T('Business Registration Number', 't', 'e.g. C22189134', CUS_CO),
-        T('Certificate of Incorporation', 't', '', CUS_CO),
-        T('Country of Registration', 't', 'e.g. Mauritius', CUS_CO),
-        T('Type of Entity', 's', ['Company', 'Public Company', 'Trust', 'Société', 'Association', 'Public Body', 'Parastatal Body', 'Other'], CUS_CO),
+        T('Date of Incorporation', 'd'),
+        T('NIC/Passport ID', 't'),
+        T('Business Registration Number', 't', 'e.g. C22189134'),
+        T('Certificate of Incorporation', 't'),
+        T('Country of Registration', 't', 'e.g. Mauritius'),
+        T('Type of Entity', 's', ['Association', 'Company', 'Other', 'Parastatal Body', 'Public Body', 'Public Company', 'Société', 'Trust']),
         T('Business Activity', 't'),
-        T('Tax Reg. Number', 't', '', CUS_CO),
-        T('Identification Type', 'g', ['NIC', 'Passport'], CUS_IND),
-        T('NIC Number', 't*', 'e.g. R1203851234567', CUS_IND + '&Identification Type=NIC'),
-        T('Passport Number', 't*', 'e.g. A1234567', CUS_IND + '&Identification Type=Passport'),
-        T('Gender', 's', ['Female', 'Male', 'Others'], CUS_IND),
-        T('Maiden Name', 't', '', CUS_IND),
-        T('Date of Birth', 'd', '', CUS_IND),
-        T('Nationality', 's', ['Residence', 'Non-Residence'], CUS_IND)
+        T('Tax Reg. Number', 't')
       ] },
       { title: 'Email | Phone | Address', fields: [
         T('Email', 't', 'name@example.com'),
+        T('Alt. Email', 't', '', CUS_IND),
         T('Phone', 't', 'e.g. 5711 3451'),
-        T('Mobile Phone', 't', '', CUS_IND),
         T('Alt. Phone', 't'),
-        T('Fax', 't', '', CUS_CO),
+        T('Mobile Phone', 't', '', CUS_IND),
+        T('Home Phone', 't', '', CUS_IND),
+        T('Fax', 't'),
         T('Address Line 1', 't'), T('Address Line 2', 't'),
         T('City', 't', 'e.g. Port Louis'), D(T('Country', 's', ['Mauritius', 'Other']), 'Mauritius')
       ] },
@@ -2142,11 +2138,7 @@
         T('BRN No.', 't'),
         T('CRA Completed', 'c'),
         T('Transaction Type', 's*', ['Business to Business', 'Business to Consumer', 'Business to Government',
-          'Taxable supplies made to exempt bodies or persons', 'Zero rated supplies - Exports']),
-        T('Occupation Type', 's', ['Employed', 'Self-Employed', 'Retired', 'Unemployed', 'Other'], CUS_IND),
-        T('Occupation', 's', ['<Type then tab>'], CUS_IND),
-        T('Profession', 't', '', CUS_IND),
-        T('Name and Address of Employer', 't', '', CUS_IND)
+          'Taxable supplies made to exempt bodies or persons', 'Zero rated supplies - Exports'])
       ] },
       { title: 'Politically Exposed Person', tab: true, fields: [
         T('Politically Exposed Person', 'c'),
@@ -2188,16 +2180,17 @@
   };
 
   // Compliance subtab columns for the demo (live, they come from the NetSuite form).
+  // Compliance subtab columns. Live, the lists come from NetSuite (Compliance
+  // Item List, Locations, Compliance Status 1); these are copies for the demo.
   var DEMO_COMPLIANCE_COLS = [
-    { id: 'custrecord1_3', label: 'Compliance Item', type: 'select', options: [{ id: '1', name: 'Certificate of Incorporation' }, { id: '2', name: 'BRN Certificate' },
-      { id: '3', name: 'Proof of Address' }, { id: '4', name: 'Directors\' ID' }] },
+    { id: 'custrecord1_3', label: 'Compliance Item', type: 'select', options: [{ id: '1', name: "Appointment Letter Corporate" }, { id: '2', name: "Appointment Letter Individual" }, { id: '3', name: "Bank Reference" }, { id: '4', name: "Bank Statement" }, { id: '5', name: "Birth Certificate" }, { id: '50', name: "Business Plan" }, { id: '6', name: "Business Registration Card" }, { id: '12', name: "CTC ID/Driving Licence & PQ Form & WC Report" }, { id: '13', name: "CV" }, { id: '46', name: "Certificate of Mariage" }, { id: '7', name: "Certificate of incorporation" }, { id: '8', name: "Certified Copy of Passport / ID" }, { id: '45', name: "Claim History" }, { id: '48', name: "Client Information Form" }, { id: '9', name: "Company profile/ Financial Statement" }, { id: '51', name: "Contract Document" }, { id: '11', name: "Corporate Documents" }, { id: '10', name: "Corporate documents" }, { id: '14', name: "Death Certificate" }, { id: '15', name: "Deed of Sales" }, { id: '16', name: "Dilisense Check" }, { id: '17', name: "Drivers Licence" }, { id: '49', name: "Eligible Introducer Certificate" }, { id: '18', name: "Extract of Company Info (Registrar)" }, { id: '19', name: "Horse Power" }, { id: '20', name: "ID" }, { id: '21', name: "ID Card SA" }, { id: '53', name: "Internet or Google" }, { id: '22', name: "Licence" }, { id: '23', name: "List of Directors/Principals" }, { id: '24', name: "M&A / Constitution" }, { id: '52', name: "Others" }, { id: '25', name: "Passport" }, { id: '26', name: "Personal Questionnaire" }, { id: '27', name: "Pictures" }, { id: '28', name: "Power of Attorney" }, { id: '29', name: "Professional Reference" }, { id: '32', name: "Proof of Identity of 2 Directors/Principals" }, { id: '30', name: "Proof of address" }, { id: '31', name: "Proof of address of 2 Directors/Principals" }, { id: '33', name: "Proof of source funds/ wealth" }, { id: '34', name: "Recent Utility Bill of less than 3 months" }, { id: '35', name: "Register" }, { id: '36', name: "Register of Directors" }, { id: '38', name: "Register of Shareholders" }, { id: '37', name: "Register of interest" }, { id: '39', name: "Risk Assessment" }, { id: '40', name: "SOF/W Company" }, { id: '41', name: "Source of Funds Questionnaire" }, { id: '42', name: "Structure chart" }, { id: '43', name: "Trust Deed" }, { id: '47', name: "VAT/BRN" }, { id: '44', name: "World-Check" }] },
     { id: 'custrecord31', label: 'Document', type: 'file' },
     { id: 'custrecord32', label: 'Document Reference', type: 'text' },
     { id: 'custrecord33', label: 'Document Date', type: 'date' },
-    { id: 'custrecord3', label: 'General Location', type: 'select', options: [{ id: '1', name: 'Port Louis' }] },
+    { id: 'custrecord3', label: 'General Location', type: 'select', options: [{ id: '4', name: "Airport Office" }, { id: '18', name: "Caudan" }, { id: '214', name: "EXT Warehouse - MFD" }, { id: '215', name: "EXT Warehouse - TWL" }, { id: '10', name: "Head Office" }, { id: '210', name: "Parking" }, { id: '14', name: "Parking P1" }, { id: '15', name: "Parking P2" }, { id: '213', name: "Phoenix" }, { id: '212', name: "Port Louis" }, { id: '211', name: "Riche Terre" }, { id: '11', name: "Warehouse Quay D" }, { id: '12', name: "Warehouse Riche Terre" }] },
     { id: 'custrecord4', label: 'Expiry Date', type: 'date' },
     { id: 'custrecord5', label: 'Override Date', type: 'date' },
-    { id: 'custrecord2', label: 'Status', type: 'select', options: [{ id: '1', name: 'Valid' }, { id: '2', name: 'Expired' }] }
+    { id: 'custrecord2', label: 'Status', type: 'select', options: [{ id: '6', name: "Approved" }, { id: '9', name: "Escalation - Client Confirmation - True Positive Match" }, { id: '5', name: "Expired" }, { id: '4', name: "Missing" }, { id: '2', name: "Not Applicable" }, { id: '3', name: "Not Verified" }, { id: '8', name: "Queried" }, { id: '7', name: "Submitted" }, { id: '1', name: "Success" }] }
   ];
 
   /* ============================================================
@@ -6066,7 +6059,7 @@
       S.formVals[fKey('Type')] = r.type === 'Company' ? 'Company' : 'Individual';
       var parts = String(r.name || '').split(' ');
       if (r.type === 'Company') S.formVals[fKey('Name of Entity')] = r.name;
-      else { S.formVals[fKey('First Name')] = parts[0] || ''; S.formVals[fKey('Last Name')] = parts.slice(1).join(' '); S.formVals[fKey('NIC Number')] = r.idno === '—' ? '' : r.idno; }
+      else { S.formVals[fKey('First Name')] = parts[0] || ''; S.formVals[fKey('Last Name')] = parts.slice(1).join(' '); S.formVals[fKey('NIC/Passport ID')] = r.idno === '—' ? '' : r.idno; }
       if (r.type === 'Company') S.formVals[fKey('Business Registration Number')] = r.idno === '—' ? '' : r.idno;
       S.formVals[fKey('Transaction Type')] = 'Business to Business';
       S.formVals[fKey('Phone')] = r.phone; S.formVals[fKey('Email')] = r.email === '—' ? '' : r.email;
@@ -6175,9 +6168,8 @@
         } else {
           var cfn = String(pick('First Name')).trim(), cln = String(pick('Last Name')).trim();
           if (!cfn || !cln) { say('First and last name are required'); return; }
-          name = [pick('Mr./Ms.'), cfn, cln].filter(Boolean).join(' ');
-          nic = String(pick(segVal('Identification Type') === 'Passport' ? 'Passport Number' : 'NIC Number')).trim();
-          if (!nic) { say(segVal('Identification Type') + ' number is required'); return; }
+          name = [pick('Mr./Ms.'), cfn, pick('Middle Name'), cln].filter(Boolean).join(' ');
+          nic = String(pick('NIC/Passport ID')).trim();
         }
         if (!LIVE && !pick('Transaction Type')) { say('Transaction Type is required'); return; }
       } else if (ltype === 'Company') {
@@ -6200,7 +6192,7 @@
       if (LIVE) { createLeadLive(ltype); return; }
       if (type === 'customers') {
         var demoRow = { name: name, type: ltype, status: 'Customer-06-Closed Won', category: ltype === 'Company' ? 'Corporate' : 'Individual',
-          phone: pick('Phone') || '—', email: pick('Email') || '—', idno: (ltype === 'Company' ? pick('Business Registration Number') : nic) || '—',
+          phone: pick('Phone') || '—', email: pick('Email') || '—', idno: (ltype === 'Company' ? pick('Business Registration Number') : pick('NIC/Passport ID')) || '—',
           rep: '—', cra: pick('CRA Completed') ? 'CRA completed' : 'CRA pending', created: '15/12/2026',
           compliance: S.compLines.filter(function (l) { return !l.remove; }).map(function (l) {
             return DEMO_COMPLIANCE_COLS.map(function (c) {

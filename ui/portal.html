@@ -1021,12 +1021,12 @@
   .search:focus { box-shadow:0 0 0 3px rgba(28,26,24,.06), 0 1px 2px rgba(28,26,24,.06); }
   .of-search:focus-within { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(28,26,24,.06); }
   /* InsurIQ mark (see iqMark / iqWord / iqLoader), coloured and lettered like KinetIQ: grey name, solid red IQ,
-     grey tagline with a red last word, Titillium Web. --t scales the timing (1 = loading screen,
+     small spaced capitals for the tagline, right-aligned, last word red; Montserrat (KinetIQ's geometric look). --t scales the timing (1 = loading screen,
      .45 = sidebar), --el skips ahead so a re-render mid-intro carries on instead of restarting. */
   .iq { --c1:#EC1F27; --c2:#6D6D70; --cw:#828486; --ct:#6D6D70; --bg:#fff; --c3:#E6E6E8; --t:1; --el:0s;
-    display:flex; align-items:center; gap:14px; font-family:'Titillium Web', var(--oj-font), sans-serif; }
+    display:flex; align-items:center; gap:14px; font-family:'Montserrat', var(--oj-font), sans-serif; }
   .iq.dk { --c1:#F0333A; --c2:#8C8D91; --cw:#fff; --ct:#CBD2D7; --bg:var(--side-bg, #312d2a); --c3:#4A4A4E; }
-  .iq-mk { overflow:visible; flex:none; }
+  .iq-mk { overflow:visible; flex:none; --c2:#B8161D; } /* flat red shield, as KinetIQ's mark is flat */
   .iq-tx { display:flex; flex-direction:column; }
   .iq-ring { fill:none; stroke:var(--c2); stroke-width:2.5; opacity:0; transform-box:fill-box; transform-origin:center; }
   .iq.go .iq-ring { animation:iqRing 1s ease-out calc(.65s*var(--t) - var(--el)) both, iqRing2 3.4s ease-out 4s infinite; }
@@ -1038,7 +1038,7 @@
   .iq.go .iq-ln { animation:iqDraw calc(.35s*var(--t)) ease-out calc((.15s + var(--k)*.03s)*var(--t) - var(--el)) forwards, iqTol calc(.3s*var(--t)) ease calc(.6s*var(--t) - var(--el)) forwards; }
   .iq-nd { fill:var(--c1); opacity:0; }
   .iq.go .iq-nd { animation:iqFly calc(.5s*var(--t)) cubic-bezier(.2,.9,.3,1) calc(var(--k)*.03s*var(--t) - var(--el)) both, iqTow calc(.3s*var(--t)) ease calc(.6s*var(--t) - var(--el)) forwards, iqTw 2.6s ease-in-out calc(3s + var(--k)*.37s) infinite; }
-  .iq-word { display:flex; align-items:baseline; font-weight:700; letter-spacing:0; line-height:1; color:var(--cw); }
+  .iq-word { display:flex; align-items:baseline; font-weight:600; letter-spacing:-.01em; line-height:1; color:var(--cw); }
   .iq-ch { display:inline-block; opacity:0; transform:translateY(.45em); filter:blur(6px); }
   .iq.go .iq-ch { animation:iqRise calc(.55s*var(--t)) cubic-bezier(.2,.8,.2,1) calc((.1s + var(--i)*.05s)*var(--t) - var(--el)) forwards; }
   .iq-g { color:transparent; background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.9) 50%,transparent 60%), linear-gradient(90deg,var(--c1),var(--c1));
@@ -1050,7 +1050,7 @@
   .iq-qt .k { stroke:var(--bg); stroke-width:7.5; }
   .iq-qt .v { stroke:var(--c2); stroke-width:3.8; }
   .iq.go .iq-qt path { animation:iqDraw calc(.35s*var(--t)) ease-out calc(.75s*var(--t) - var(--el)) forwards; }
-  .iq-tag { font-size:16px; font-weight:600; letter-spacing:.01em; color:var(--ct); margin-top:8px; white-space:nowrap; }
+  .iq-tag { font-size:10.5px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; text-align:right; color:var(--ct); margin-top:6px; white-space:nowrap; }
   .iq-tag .iq-w:last-child { color:var(--c1); }
   .iq-w { display:inline-block; opacity:0; transform:translateY(6px); filter:blur(3px); }
   .iq.go .iq-w { animation:iqRise .45s ease calc((.5s + var(--i)*.08s)*var(--t) - var(--el)) forwards; }
@@ -1102,7 +1102,7 @@
   @media (max-width:560px) { #sib-splash .iq { transform:scale(.7); } }
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
 <div id="sib-splash" role="status" aria-label="Loading InsurIQ"><div class="iq iq-splash go" style="--t:1" role="img" aria-label="InsurIQ, insurance broking simplified"><svg class="iq-mk" viewBox="-60 -62 120 124" width="96" height="99" aria-hidden="true"><defs><linearGradient id="iqg-splash" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--c1)"/><stop offset="1" style="stop-color:var(--c2)"/></linearGradient></defs><path class="iq-ring" d="M0 -46 L38 -32 V2 C38 26 20 40 0 48 C-20 40 -38 26 -38 2 V-32 Z"/><path class="iq-fill" d="M0 -46 L38 -32 V2 C38 26 20 40 0 48 C-20 40 -38 26 -38 2 V-32 Z" fill="url(#iqg-splash)"/><path class="iq-out" pathLength="1" d="M0 -46 L38 -32 V2 C38 26 20 40 0 48 C-20 40 -38 26 -38 2 V-32 Z"/><path class="iq-ln" pathLength="1" style="--k:0" d="M-18 -20 L6 -28"/><path class="iq-ln" pathLength="1" style="--k:1" d="M6 -28 L22 -6"/><path class="iq-ln" pathLength="1" style="--k:2" d="M-18 -20 L-4 4"/><path class="iq-ln" pathLength="1" style="--k:3" d="M6 -28 L-4 4"/><path class="iq-ln" pathLength="1" style="--k:4" d="M22 -6 L-4 4"/><path class="iq-ln" pathLength="1" style="--k:5" d="M-4 4 L16 20"/><path class="iq-ln" pathLength="1" style="--k:6" d="M-4 4 L-18 18"/><path class="iq-ln" pathLength="1" style="--k:7" d="M22 -6 L16 20"/><path class="iq-ln" pathLength="1" style="--k:8" d="M-18 18 L0 34"/><path class="iq-ln" pathLength="1" style="--k:9" d="M16 20 L0 34"/><circle class="iq-nd" r="4" cx="-18" cy="-20" style="--k:0;--dx:-70px;--dy:-40px"/><circle class="iq-nd" r="4" cx="6" cy="-28" style="--k:1;--dx:30px;--dy:-80px"/><circle class="iq-nd" r="4" cx="22" cy="-6" style="--k:2;--dx:80px;--dy:-20px"/><circle class="iq-nd" r="4" cx="-4" cy="4" style="--k:3;--dx:-60px;--dy:10px"/><circle class="iq-nd" r="4" cx="16" cy="20" style="--k:4;--dx:70px;--dy:50px"/><circle class="iq-nd" r="4" cx="-18" cy="18" style="--k:5;--dx:-80px;--dy:60px"/><circle class="iq-nd" r="4" cx="0" cy="34" style="--k:6;--dx:10px;--dy:90px"/></svg><div class="iq-tx"><div class="iq-word" style="font-size:62px" aria-hidden="true"><span class="iq-ch" style="--i:0">I</span><span class="iq-ch" style="--i:1">n</span><span class="iq-ch" style="--i:2">s</span><span class="iq-ch" style="--i:3">u</span><span class="iq-ch" style="--i:4">r</span><span class="iq-ch iq-g" style="--i:5;--bp:0%">I</span><span class="iq-ch iq-g iq-q" style="--i:6;--bp:100%">O<svg class="iq-qt" viewBox="0 0 20 16"><path class="k" pathLength="1" d="M2 6 L8 13 L19 1"/><path class="v" pathLength="1" d="M2 6 L8 13 L19 1"/></svg></span></div><div class="iq-tag" aria-hidden="true"><span class="iq-w" style="--i:0">Insurance</span> <span class="iq-w" style="--i:1">broking,</span> <span class="iq-w" style="--i:2">simplified</span></div><div class="iq-pb"><i></i></div></div></div></div>

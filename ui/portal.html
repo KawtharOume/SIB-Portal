@@ -545,10 +545,6 @@
   .lv-export { margin-left:auto; display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 14px; border-radius:17px;
     border:1px solid #d4cfca; background:#fff; font-size:13.5px; font-weight:600; color:var(--ink); }
   .lv-export:hover { border-color:#bcb6b1; background:#fbf9f8; }
-  .lt-row { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 22px; padding:12px 22px; border-top:1px solid #efece9;
-    border-bottom:1px solid #efece9; background:#fbfaf9; font-size:13.5px; color:#655f5b; }
-  .lt-row b { color:var(--ink); font-size:15px; font-weight:700; margin-right:4px; }
-  .lt-note { margin-left:auto; font-size:12px; color:#8b8580; }
   .of-clear { margin-left:auto; height:36px; padding:0 6px; font-size:14px; font-weight:600; color:var(--ink);
     text-decoration:underline; text-decoration-color:#bcb6b1; text-underline-offset:3px; }
   .opp-drop.over { border-color:#312d2a; background:#f1efed; }
@@ -6087,14 +6083,6 @@
     invoices: [['Unpaid', /open|unpaid|not paid/i]],
     claims: [['Open', /open/i]]
   };
-  var MONEY_OF = {
-    opportunities: function (r) { return r.amount; }, specs: function (r) { return r.premium; },
-    quotations: function (r) { return (Number(r.subtotal) || 0) + (Number(r.tax) || 0); },
-    placing: function (r) { return r.premium; }, bills: function (r) { return r.net; },
-    policies: function (r) { return r.premium; }, invoices: function (r) { return r.amount; },
-    payments: function (r) { return r.amount; }, endorsements: function (r) { return r.delta; },
-    claims: function (r) { return r.reserve; }
-  };
 
   // Kept in this browser; held in memory too, for browsers that block storage.
   var VIEWS_MEM = {};
@@ -6140,24 +6128,6 @@
     '</div>';
   }
 
-  function listTotalsHtml(type, rows) {
-    var n = rows.length;
-    var parts = ['<span><b>' + n + '</b>' + esc(n === 1 ? String(SINGULAR[type] || 'record').toLowerCase() : String(TITLES[type] || 'records').toLowerCase()) + '</span>'];
-    var mf = MONEY_OF[type];
-    if (mf) {
-      var sum = rows.reduce(function (a, r) { return a + (Number(mf(r)) || 0); }, 0);
-      parts.push('<span><b>' + esc(money(sum)) + '</b>total</span>');
-    }
-    var by = {};
-    rows.forEach(function (r) { var k = r.status; if (k && k !== '-' && k !== '—') by[k] = (by[k] || 0) + 1; });
-    Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }).slice(0, 3).forEach(function (k) {
-      parts.push('<span><b>' + by[k] + '</b>' + esc(k) + '</span>');
-    });
-    var pg = S.listPage[type];
-    var partial = liveT(type) && pg && (pg.hasMore || pg.page > 1);
-    return '<div class="lt-row">' + parts.join('') + (partial ? '<span class="lt-note">Totals for this page</span>' : '') + '</div>';
-  }
-
   /** The rows shown, as a CSV file (opens in Excel). Amounts go out as plain numbers so Excel can add them up. */
   function exportList(type) {
     var rows = filtered(type), cols = COLS[type] || [];
@@ -6198,7 +6168,7 @@
       ? '<div class="note">Sample data — ' + esc(unwired) + ' is not wired to live NetSuite in the standalone demo.</div>'
       : '') +
       (type === 'opportunities' || type === 'quotations' ? '' : listViewsHtml(type, rows)) +
-      '<div class="card">' + filterBarHtml(type) + (rows.length && type !== 'opportunities' && type !== 'quotations' ? listTotalsHtml(type, rows) : '') +
+      '<div class="card">' + filterBarHtml(type) +
       (S.listLoading === type && !rows.length
         ? '<div class="empty"><b>Loading from NetSuite…</b></div>'
         : rows.length

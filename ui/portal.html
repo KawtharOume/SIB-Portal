@@ -1021,6 +1021,40 @@
   .fld:focus, .li-in:focus, .fld.f-in:focus { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(28,26,24,.06); }
   .search:focus { box-shadow:0 0 0 3px rgba(28,26,24,.06), 0 1px 2px rgba(28,26,24,.06); }
   .of-search:focus-within { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(28,26,24,.06); }
+  /* Risk assessment form */
+  .cra-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  @media (max-width:900px) { .cra-grid { grid-template-columns:1fr; } }
+  .cra-ro { background:#f6f4f2; color:#3d3935; display:flex; align-items:center; min-height:44px; box-sizing:border-box; cursor:default; }
+  .cra-total { font-weight:700; }
+  .cra-ro.cra-lvl-low, .cra-chip.cra-lvl-low { color:#2f6b1f; } .cra-ro.cra-lvl-medium, .cra-chip.cra-lvl-medium { color:#9a5b00; } .cra-ro.cra-lvl-high, .cra-chip.cra-lvl-high { color:#b3261e; }
+  .cra-note { font-size:14px; line-height:1.6; color:#3d3935; }
+  .cra-tbl { width:100%; table-layout:fixed; min-width:0 !important; }
+  table.data.cra-tbl th, table.data.cra-tbl td { vertical-align:middle; white-space:normal; padding:10px 16px; height:auto; line-height:1.4; }
+  table.data.cra-tbl td.cra-c { white-space:nowrap; }
+  .cra-tbl th:nth-child(1) { width:44px; } .cra-tbl th:nth-child(3) { width:22%; } .cra-tbl th:nth-child(4) { width:212px; }
+  .cra-tbl td.cra-c { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  table.data.cra-tbl tr.cra-cat td { white-space:nowrap; }
+  .cra-tbl .cra-n { color:#9a948f; font-variant-numeric:tabular-nums; }
+  .cra-tbl .cra-c { color:#8b8580; font-size:12.5px; }
+  .cra-tbl tr.cra-cat td { background:#f7f5f3; font-size:11.5px; font-weight:700; letter-spacing:.06em; color:#6f6a66; padding-top:10px; padding-bottom:8px; }
+  .cra-tbl tr.cra-miss td { background:#fff6f5; }
+  .cra-scd .fsel .fsel-in { height:38px; font-size:14px; }
+  .cra-scd.pep .fsel .fsel-in { color:#b3261e; font-weight:700; border-color:#e8b4b0; }
+  .cra-scd .fsel-dd { min-width:150px; }
+  .cra-s { min-width:38px; height:32px; padding:0 10px; border-radius:999px; border:1px solid #e2ddd8; background:#fff; color:#3d3935; font-weight:600; font-size:13.5px; cursor:pointer; }
+  .cra-s:hover { border-color:#1c1a18; }
+  .cra-s.on { background:#1c1a18; border-color:#1c1a18; color:#fff; }
+  .cra-s.pep.on { background:#b3261e; border-color:#b3261e; }
+  .cra-link { background:none; border:0; padding:0; color:var(--oj-brand); text-decoration:underline; cursor:pointer; font-size:inherit; }
+  .cra-side .cra-big { display:flex; align-items:baseline; gap:8px; margin:2px 0 8px; }
+  .cra-side .cra-big b { font-size:40px; line-height:1; }
+  .cra-side .cra-big span { color:#8b8580; font-size:13px; }
+  .cra-chip { display:inline-block; font-size:12.5px; font-weight:700; padding:3px 10px; border-radius:999px; background:#f3f1ee; margin-bottom:10px; }
+  .cra-prog { height:6px; border-radius:3px; background:#efebe7; overflow:hidden; margin:4px 0 6px; }
+  .cra-prog i { display:block; height:100%; background:#1c1a18; border-radius:3px; transition:width .2s; }
+  .cra-side small { color:#8b8580; font-size:12.5px; }
+  .cra-out { margin-top:14px; padding:12px 14px; border-radius:10px; background:#eef6ea; color:#2f4d24; font-size:13.5px; line-height:1.5; }
+  .cra-out.hi { background:#fdeeed; color:#7a1d17; }
   /* InsurIQ mark (see iqMark / iqWord / iqLoader), coloured and lettered like KinetIQ: grey name, solid red IQ,
      small spaced capitals for the tagline, right-aligned, last word red; Montserrat (KinetIQ's geometric look). --t scales the timing (1 = loading screen,
      .45 = sidebar), --el skips ahead so a re-render mid-intro carries on instead of restarting. */
@@ -4688,6 +4722,7 @@
     }
     if (S.type === 'quotations' && (d.canEdit || can('edit', 'quotations'))) h += '<button class="' + cls + '" ' + act('quoteedit') + (S.busy ? ' disabled' : '') + '>Edit</button>';
     if (S.type === 'specs' && can('edit', 'specs')) h += '<button class="' + cls + '" ' + act('specedit') + (S.busy ? ' disabled' : '') + '>Edit</button>';
+    if ((S.type === 'prospects' || S.type === 'customers') && can('create', 'cra')) h += '<button class="' + cls + '" ' + act('cranew', S.id) + '>Risk assessment</button>';
     if (S.type === 'customers' && can('edit', 'customers')) h += '<button class="' + cls + '" ' + act('custedit') + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Loading…' : 'Edit') + '</button>';
     if ((S.type === 'specs' || S.type === 'endorsements') && can('edit', S.type)) h += '<button class="' + cls + '" ' + act('covers') + '>Cover details</button>';
     if (S.type === 'endorsements' && can('edit', 'endorsements')) h += '<button class="' + cls + '" ' + act('fleet') + '>Fleet details</button>';
@@ -5156,7 +5191,7 @@
   /* ============================================================
      Record entry forms — driven by FORMS
      ============================================================ */
-  function openForm(type) {
+  function openForm(type, opt) {
     var def = FORMS[type];
     if (!def) { say('No form defined for ' + (SINGULAR[type] || type) + ' yet'); return; }
     S.screen = 'form'; S.type = type; S.id = null; S.query = '';
@@ -5170,6 +5205,7 @@
     S.cb = {}; S.cbIds = {}; S.specMore = false;
     if (type === 'opportunities') { oppCreateOpts(); applyOppDefaults(); }
     if (type === 'specs') specDefaults();
+    if (type === 'cra') craInit(opt && opt.client);
     render();
     if (isEntityForm(type) && LIVE && !entityFormOpts(type)) {
       post(type === 'leads' ? 'leadFormOptions' : type === 'customers' ? 'customerFormOptions' : 'prospectFormOptions').then(function (opts) {
@@ -6151,6 +6187,14 @@
     } else if (key.indexOf('cl:') === 0) {
       var cp = key.split(':'), line = S.compLines[Number(cp[1])];
       if (line) line.values[cp.slice(2).join(':')] = id;
+    } else if (key.indexOf('crs:') === 0 && S.cra) {
+      if (id) S.cra.sc[key.slice(4)] = String(id); else delete S.cra.sc[key.slice(4)];
+    } else if (key.indexOf('cra:') === 0 && S.cra) {
+      var ck = key.slice(4), was = S.cra.v[ck];
+      S.cra.v[ck] = id;
+      var CRA_LBL = { customer: 'Customer', reviewType: 'Review Type', profile: 'Risk Profile' };
+      S.cra.missing = S.cra.missing.filter(function (x) { return x !== CRA_LBL[ck]; });
+      if (ck === 'profile' && was !== id) craLoadQuestions();   // a new profile brings its own questions
     }
   }
   function fselOpen(key) {
@@ -6240,10 +6284,261 @@
       '<div class="form-side fs-sticky">' + formSideCardsHtml() + '</div></div>';
   }
 
+  /* ============================================================
+     Client Risk Assessment (CRA) form - NetSuite's Risk Assessment:
+     Customer, Review Type, Assessment Date and Risk Profile are required;
+     picking the Risk Profile loads its questions (Risk Results), each scored
+     1 / 2 / 3, or 50 for a PEP. The total sets the risk level (NetSuite's Risk
+     Scoring bands). High goes for approval; Low and Medium are approved on
+     save, which ticks CRA Completed on the client (lib/portal_cra.js).
+     ============================================================ */
+  var CRA_NOTE = 'Lowest Risk-1\nHighest Risk – 3\nIf customer is PEP use score 50';
+  var CRA_BANDS = [
+    { min: 0, max: 35, level: 'Low', interval: '', kyc: '' },
+    { min: 36, max: 45, level: 'Medium', interval: '12', kyc: '' },
+    { min: 46, max: 99999, level: 'High', interval: '6', kyc: '' }
+  ];
+  // Demo only: the live questions come from the profile's Risk Profile Tests in NetSuite.
+  var DEMO_CRA_QUESTIONS = [
+    ['CLIENT RISK / PERSONAL BACKGROUND', ['Client type (individual, company, trust)', 'Client is a Politically Exposed Person (PEP) or related to one', 'Occupation / nature of business', 'Adverse media or sanctions screening result', 'Length of the relationship with Safelane']],
+    ['SOURCE OF FUNDS', ['Source of funds is clear and documented', 'Source of wealth is consistent with the client profile']],
+    ['GEOGRAPHIC RISKS', ['Country of residence / incorporation', 'Links to high-risk or sanctioned jurisdictions']],
+    ['TRANSACTION RISKS', ['Size of premium against the client profile', 'Method of payment (cash, cheque, bank transfer)', 'Third-party payer']],
+    ['PRODUCT AND SERVICE RISK', ['Type of insurance product', 'Cover with a cash or surrender value']],
+    ['DELIVERY CHANNEL RISK', ['Client met face to face', 'Introduced by an intermediary']],
+    ['ENHANCED DUE DILIGENCE ', ['Enhanced due diligence carried out where required']]
+  ];
+  var DEMO_CRA_OPTS = {
+    reviewType: [{ id: '1', name: 'On-boarding' }, { id: '2', name: 'Periodic Review' }],
+    profile: [{ id: '1', name: 'CRA', type: 'Customer Risk Assessment (CRA)' }],
+    scores: [{ id: '1', name: '1', value: 1 }, { id: '2', name: '2', value: 2 }, { id: '3', name: '3', value: 3 }, { id: '4', name: '50', value: 50 }],
+    bands: { '1': CRA_BANDS }, note: CRA_NOTE
+  };
+
+  function craInit(clientId) {
+    S.cra = { opts: null, v: { customer: '', reviewType: '', date: isoDay(new Date()), profile: '', reject: '', note: CRA_NOTE },
+      qs: null, sc: {}, saving: false, missing: [], wantClient: clientId || '' };
+    craOpts();
+    render();
+  }
+
+  /** NetSuite's lists for the form (demo: sample lists, clients from the sample prospects and customers). */
+  function craOpts() {
+    var c = S.cra;
+    if (!c) return null;
+    if (c.opts) return c.opts;
+    if (!LIVE) {
+      var clients = (S.data.prospects || []).map(function (r) { return { id: r.id, code: r.id, name: r.name, stage: 'Prospect', cra: /complete/i.test(r.cif || '') }; })
+        .concat((S.data.customers || []).map(function (r) { return { id: r.id, code: r.id, name: r.name, stage: 'Customer', cra: /complete/i.test(r.cra || '') }; }));
+      c.opts = Object.assign({ customers: clients }, DEMO_CRA_OPTS);
+      craAfterOpts();
+      return c.opts;
+    }
+    if (c.optsLoading) return null;
+    c.optsLoading = true;
+    post('craFormOptions').then(function (o) {
+      c.optsLoading = false;
+      if (S.cra !== c) return;
+      if (!o || typeof o !== 'object') { c.optsError = 'Could not load the risk assessment lists from NetSuite.'; render(); return; }
+      c.opts = o; craAfterOpts(); render();
+    });
+    return null;
+  }
+
+  // Defaults once the lists are in: the client asked for, On-boarding, and the only profile if there is just one.
+  function craAfterOpts() {
+    var c = S.cra, o = c.opts;
+    if (c.wantClient) {
+      var hit = (o.customers || []).filter(function (x) { return x.code === c.wantClient || x.id === c.wantClient; })[0];
+      if (hit) c.v.customer = hit.id;
+    }
+    if (!c.v.reviewType) { var ob = (o.reviewType || []).filter(function (x) { return /on-?boarding/i.test(x.name); })[0]; if (ob) c.v.reviewType = ob.id; }
+    if (!c.v.profile && (o.profile || []).length === 1) { c.v.profile = o.profile[0].id; craLoadQuestions(); }
+  }
+
+  function craLoadQuestions() {
+    var c = S.cra, pid = c.v.profile;
+    c.sc = {};
+    if (!pid) { c.qs = null; return; }
+    var fill = function (list) {
+      if (S.cra !== c || c.v.profile !== pid) return;
+      c.qs = list;
+      list.forEach(function (q) { if (q.score) c.sc[q.id] = String(q.score); });
+      render();
+    };
+    if (!LIVE) {
+      var n = 0, list = [];
+      DEMO_CRA_QUESTIONS.forEach(function (g) { g[1].forEach(function (name) { n++; list.push({ id: 'q' + n, name: name, category: g[0].trim(), seq: n, score: '' }); }); });
+      fill(list);
+      return;
+    }
+    c.qs = 'loading';
+    post('craQuestions', { profile: pid }).then(function (list) {
+      if (Array.isArray(list)) fill(list);
+      else if (S.cra === c) { c.qs = { error: 'Could not load the questions for this risk profile from NetSuite.' }; render(); }
+    });
+  }
+
+  /** Total, how many are scored, and the band the total falls in. */
+  function craCalc() {
+    var c = S.cra, o = c.opts || {}, val = {};
+    (o.scores || []).forEach(function (s) { val[s.id] = Number(s.value !== undefined ? s.value : s.name) || 0; });
+    var qs = Array.isArray(c.qs) ? c.qs : [];
+    var total = 0, done = 0, pep = false;
+    qs.forEach(function (q) { var s = c.sc[q.id]; if (s && s in val) { total += val[s]; done++; if (val[s] >= 50) pep = true; } });
+    var bands = (o.bands && o.bands[c.v.profile]) || CRA_BANDS, band = null;
+    for (var i = 0; i < bands.length; i++) if (total >= bands[i].min && total <= bands[i].max) band = bands[i];
+    if (!band && bands.length) band = total > bands[bands.length - 1].max ? bands[bands.length - 1] : bands[0];
+    return { total: total, done: done, count: qs.length, complete: qs.length > 0 && done === qs.length, band: band,
+      high: !!band && /high/i.test(band.level), pep: pep };
+  }
+
+  function craClient() {
+    var c = S.cra, o = c.opts || {};
+    return (o.customers || []).filter(function (x) { return x.id === c.v.customer; })[0] || null;
+  }
+
+  function craFormHtml() {
+    var c = S.cra;
+    if (!c) return '<div class="card"><div class="empty"><b>No form</b></div></div>';
+    var o = craOpts();
+    if (!o) return '<div class="card"><div class="empty">' + (c.optsError ? '<b>' + esc(c.optsError) + '</b>' : ldHtml('Loading the risk assessment lists from NetSuite…')) + '</div></div>';
+    var calc = craCalc(), cl = craClient(), miss = function (f) { return c.missing.indexOf(f) !== -1; };
+    var lab = function (t, req) { return '<div class="f-l form-l">' + esc(t) + (req ? ' <i class="req">*</i>' : '') + '</div>'; };
+    var ro = function (t, v, req, cls) { return '<div style="min-width:0">' + lab(t, req) + '<div class="fld f-in cra-ro' + (cls ? ' ' + cls : '') + '">' + (v === '' || v === null || v === undefined ? '&nbsp;' : esc(v)) + '</div></div>'; };
+    var sel = function (t, key, list, req) {
+      return '<div style="min-width:0">' + lab(t, req) + fselHtml('cra:' + key, list, c.v[key], miss(t), !req, t) + '</div>';
+    };
+    var custList = (o.customers || []).map(function (x) { return { id: x.id, name: x.code + ' ' + x.name }; });
+    var band = calc.band || {};
+    var outcome = !calc.count ? '' : calc.high ? 'Pending Approval' : 'Approved';
+    var meta = 'New · Created by <b>' + esc(user().name) + '</b>';
+
+    var primary = '<div class="card form-card"><div class="card-h"><span>Primary Information</span><span class="form-meta">' + meta + '</span></div>' +
+      '<div class="fgrid form-grid cra-grid">' +
+        ro('ID', 'To Be Generated') +
+        sel('Customer', 'customer', custList, true) +
+        ro('Customer Type', cl ? cl.stage : '') +
+        sel('Review Type', 'reviewType', o.reviewType || [], true) +
+        '<div style="min-width:0">' + lab('Assessment Date', true) + '<input type="date" class="fld f-in' + (miss('Assessment Date') ? ' f-miss' : '') + '" value="' + esc(c.v.date) + '" data-bind="cra.date"></div>' +
+        sel('Risk Profile', 'profile', o.profile || [], true) +
+      '</div></div>';
+
+    var result = '<div class="card form-card"><div class="card-h"><span>Result &amp; approval</span></div>' +
+      '<div class="fgrid form-grid cra-grid">' +
+        ro('Total Score', calc.count ? String(calc.total) : '0', true, 'cra-total') +
+        ro('Risk Level', calc.count && calc.done ? band.level : '', false, calc.done ? 'cra-lvl-' + String(band.level || '').toLowerCase() : '') +
+        ro('Interval of Review', calc.done && band.interval ? band.interval + ' months' : '') +
+        ro('Approval Status', calc.complete ? outcome : '') +
+        ro('Next Approver', calc.complete && calc.high ? 'Set by NetSuite on save' : '') +
+        '<div style="min-width:0;grid-column:1/-1">' + lab('Reject Reason') + '<textarea class="fld f-in" rows="2" data-bind="cra.reject">' + esc(c.v.reject) + '</textarea></div>' +
+        '<div style="min-width:0;grid-column:1/-1">' + lab('Risk Assessor Note') + '<div class="cra-note">' + esc(c.v.note).replace(/\n/g, '<br>') + '</div></div>' +
+      '</div></div>';
+
+    // Risk Results: the profile's questions, grouped by category, each scored with NetSuite's score list.
+    var lines;
+    if (!c.v.profile) lines = '<div class="opp-empty">Pick a Risk Profile to load its questions.</div>';
+    else if (c.qs === 'loading' || c.qs === null) lines = '<div class="opp-empty">' + ldHtml('Loading the risk profile questions from NetSuite…') + '</div>';
+    else if (c.qs.error) lines = '<div class="opp-empty">' + esc(c.qs.error) + '</div>';
+    else if (!c.qs.length) lines = '<div class="opp-empty">This risk profile has no questions in NetSuite.</div>';
+    else {
+      var lastCat = null, n = 0, pepIds = {};
+      (o.scores || []).forEach(function (s) { if (Number(s.value !== undefined ? s.value : s.name) >= 50) pepIds[String(s.id)] = 1; });
+      lines = '<div class="tbl-wrap"><table class="data cra-tbl"><thead><tr><th style="width:44px">#</th><th>Risk Factors <i class="req">*</i></th><th>Category</th><th>Risk Scoring <i class="req">*</i></th></tr></thead><tbody>' +
+        c.qs.map(function (q) {
+          n++;
+          var head = '';
+          if (q.category !== lastCat) { lastCat = q.category; head = '<tr class="cra-cat"><td colspan="4">' + esc(q.category || 'Other') + '</td></tr>'; }
+          var cur = c.sc[q.id] || '', unscored = c.missing.indexOf('Risk Scoring') !== -1 && !cur;
+          return head + '<tr class="' + (unscored ? 'cra-miss' : '') + '"><td class="cra-n">' + n + '</td><td>' + esc(q.name) + '</td><td class="cra-c" title="' + esc(q.category) + '">' + esc(q.category) + '</td>' +
+            // A dropdown of NetSuite's score list, as on the NetSuite form.
+            '<td class="cra-scd' + (pepIds[cur] ? ' pep' : '') + '">' + fselHtml('crs:' + q.id, o.scores || [], cur, unscored, true, 'Score') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    var lowest = (o.scores || [])[0];
+    var tabCard = '<div class="card form-card"><div class="card-h"><span>Risk Results</span>' +
+      (Array.isArray(c.qs) && c.qs.length ? '<span class="form-meta">' + calc.done + ' of ' + calc.count + ' scored' +
+        (lowest && calc.done < calc.count ? ' · <button class="cra-link" ' + act('craall') + '>Score the rest ' + esc(lowest.name) + ' (lowest)</button>' : '') + '</span>' : '') +
+      '</div>' + lines + '</div>';
+
+    // Side: the live result, so the user sees before saving whether it goes for approval.
+    var side = '<div class="card fs-card cra-side"><div class="fs-h">Result</div>' +
+      '<div class="cra-big"><b>' + calc.total + '</b><span>total score</span></div>' +
+      (calc.done ? '<div class="cra-chip cra-lvl-' + String(band.level || '').toLowerCase() + '">' + esc(band.level || '—') + ' risk</div>' : '') +
+      '<div class="cra-prog"><i style="width:' + (calc.count ? Math.round(calc.done / calc.count * 100) : 0) + '%"></i></div>' +
+      '<small>' + (calc.count ? calc.done + ' of ' + calc.count + ' risk factors scored' : 'No questions yet') + '</small>' +
+      (calc.complete ? '<div class="cra-out' + (calc.high ? ' hi' : '') + '">' + (calc.high
+        ? '<b>Goes for approval.</b> ' + (calc.pep ? 'A PEP is scored 50, so the' : 'The') + ' total is in the High band; the CRA is approved by the next approver before CRA Completed is ticked.'
+        : '<b>Approved on save.</b> CRA Completed is ticked on ' + esc(cl ? cl.code : 'the client') + '.') + '</div>' : '') +
+      '</div>';
+
+    return '<div class="form-layout"><div class="form-main">' + primary + tabCard + result + '</div>' +
+      '<div class="form-side fs-sticky">' + side + '</div></div>' +
+      '<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">' +
+        '<button class="btn" ' + act('save') + (c.saving ? ' disabled' : '') + '>' + (c.saving ? 'Saving to NetSuite…' : 'Save') + '</button>' +
+        '<button class="btn-2" ' + act('nav', 'list|cra') + '>Cancel</button></div>';
+  }
+
+  function saveCra() {
+    var c = S.cra;
+    if (!c || c.saving) return;
+    var calc = craCalc(), missing = [];
+    if (!c.v.customer) missing.push('Customer');
+    if (!c.v.reviewType) missing.push('Review Type');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c.v.date || '')) missing.push('Assessment Date');
+    if (!c.v.profile) missing.push('Risk Profile');
+    if (c.v.profile && Array.isArray(c.qs) && !calc.complete) missing.push('Risk Scoring');
+    c.missing = missing;
+    if (missing.length) {
+      say(missing.length === 1 && missing[0] === 'Risk Scoring' ? 'Score every risk factor (' + (calc.count - calc.done) + ' left)' : 'Please fill in: ' + missing.join(', '));
+      render(); return;
+    }
+    if (!Array.isArray(c.qs)) { say('Wait for the questions to load'); return; }
+    var cl = craClient(), band = calc.band || {};
+    var values = { customer: c.v.customer, reviewType: c.v.reviewType, date: c.v.date, profile: c.v.profile, rejectReason: c.v.reject, note: c.v.note };
+    var lines = c.qs.map(function (q) { return { risk: q.id, score: c.sc[q.id] }; });
+    if (!LIVE) {
+      var n = 2138;
+      (S.data.cra || []).forEach(function (r) { var m = String(r.id).match(/(\d+)$/); if (m) n = Math.max(n, Number(m[1])); });
+      var id = 'RSK-' + (n + 1), prof = (c.opts.profile || []).filter(function (p) { return p.id === c.v.profile; })[0];
+      var st = calc.high ? 'Pending Approval' : 'Approved';
+      (S.data.cra = S.data.cra || []).unshift({ id: id, name: cl ? cl.name : '', policyClass: prof ? prof.name : '', risk: band.level, status: st,
+        created: c.v.date.split('-').reverse().join('/'), notes: 'Total score ' + calc.total + ' (' + band.level + ')', score: calc.total });
+      if (!calc.high && cl) {
+        (S.data.prospects || []).forEach(function (r) { if (r.id === cl.id) r.cif = 'CRA completed'; });
+        (S.data.customers || []).forEach(function (r) { if (r.id === cl.id) r.cra = 'CRA completed'; });
+      }
+      logAudit('Risk assessment ' + id + ' created', id + ' · ' + calc.total + ' (' + band.level + ') · ' + st, '#508223');
+      say(id + ' saved · ' + calc.total + ' (' + band.level + ') · ' + (calc.high ? 'sent for approval' : 'approved, CRA Completed ticked on ' + cl.code) + ' (demo: not sent to NetSuite)');
+      S.cra = null;
+      go('record', 'cra', id);
+      return;
+    }
+    c.saving = true; render();
+    postFull('craCreate', { values: values, lines: lines }).then(function (res) {
+      if (!res || res.status !== 'ok' || !res.data) {
+        c.saving = false;
+        if (res) say(res.message || 'Could not save the risk assessment');
+        render(); return;
+      }
+      var d = res.data;
+      if (d.row) { S.data.cra = (S.data.cra || []).filter(function (r) { return r.id !== d.row.id; }); S.data.cra.unshift(d.row); }
+      say(d.name + ' saved · ' + d.total + ' (' + d.level + ') · ' + (d.approved
+        ? 'approved' + (d.craTicked ? ', CRA Completed ticked on ' + (cl ? cl.code : 'the client') : ' (CRA Completed could not be ticked; tick it on the client)')
+        : 'sent for approval' + (d.nextApprover ? ' to ' + d.nextApprover : '')));
+      // The client's CRA flag shows on the prospect / customer lists.
+      if (S.data.prospects) refresh('prospects');
+      if (S.data.customers) refresh('customers');
+      S.cra = null;
+      go('record', 'cra', d.name);
+    }).catch(function () { c.saving = false; say('Could not reach NetSuite to save'); render(); });
+  }
+
   function formHtmlGeneric() {
     var fd = formDef();
     if (!fd) return '<div class="card"><div class="empty"><b>No form defined</b></div></div>';
     if (S.type === 'customers') return customerFormHtml(fd);
+    if (S.type === 'cra') return craFormHtml();
     if (S.type === 'opportunities' && fd.variants) return oppNewFormHtml(fd);
     if (S.type === 'specs' && fd.variants) return specNewFormHtml(fd);
     var def = fd.def, v = fd.v;
@@ -6471,6 +6766,7 @@
     if (S.type === 'opportunities') { saveNewOpp(); return; }
     var type = S.type;
     if (type === 'specs') { saveNewSpec(); return; }
+    if (type === 'cra') { saveCra(); return; }
     var pick = function (label) { return S.formVals[type + '|' + (S.formVariant || '-') + '|' + label] || ''; };
     if (isEntityForm(type)) {
       var ltype = segVal('Type');
@@ -7987,6 +8283,17 @@
       fselSet(decodeURIComponent(fsp.slice(0, fcut)), fsp.slice(fcut + 1));
       S.fsel = null; render(); return;
     }
+    if (a === 'crascore' && S.cra) {
+      var csx = String(arg).split('|');
+      if (S.cra.sc[csx[0]] === csx[1]) delete S.cra.sc[csx[0]]; else S.cra.sc[csx[0]] = csx[1];
+      render(); return;
+    }
+    if (a === 'craall' && S.cra && Array.isArray(S.cra.qs)) {
+      var low = ((S.cra.opts || {}).scores || [])[0];
+      if (low) S.cra.qs.forEach(function (q) { if (!S.cra.sc[q.id]) S.cra.sc[q.id] = String(low.id); });
+      render(); return;
+    }
+    if (a === 'cranew') { openForm('cra', { client: arg }); return; }
     if (a === 'clrm') {
       var cl = S.compLines[Number(arg)];
       if (cl) { if (cl.line !== undefined) cl.remove = true; else S.compLines.splice(Number(arg), 1); }
@@ -8006,6 +8313,13 @@
       if (ev.type !== 'input') return;
       S.fsel = { key: decodeURIComponent(path.slice(5)), q: v, hi: 0 };
       render();
+      return;
+    }
+    if (path.indexOf('cra.') === 0) {
+      if (S.cra) {
+        S.cra.v[path.slice(4)] = v;
+        if (path === 'cra.date') { S.cra.missing = S.cra.missing.filter(function (x) { return x !== 'Assessment Date'; }); if (ev.type === 'change') render(); }
+      }
       return;
     }
     if (path.indexOf('cl.') === 0) {

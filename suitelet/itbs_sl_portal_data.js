@@ -25,9 +25,10 @@
 define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_files',
   '../lib/portal_leads', '../lib/portal_vehicle', '../lib/portal_opportunity', '../lib/portal_audit',
   '../lib/portal_perms', '../lib/portal_records', '../lib/portal_actions', '../lib/portal_validation',
-  '../lib/portal_history', '../lib/portal_docs', '../lib/portal_covers', '../lib/portal_specs', '../lib/portal_ai'],
+  '../lib/portal_history', '../lib/portal_docs', '../lib/portal_covers', '../lib/portal_specs', '../lib/portal_ai',
+  '../lib/portal_cra'],
 (log, identity, portalData, portalFiles, portalLeads, portalVehicle, portalOpp, audit,
-  perms, portalRecords, portalActions, valid, history, docs, portalCovers, portalSpecs, portalAi) => {
+  perms, portalRecords, portalActions, valid, history, docs, portalCovers, portalSpecs, portalAi, portalCra) => {
 
   const TYPES = perms.TYPES;
   const MODULE = {
@@ -381,6 +382,25 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
     }
   }
 
+  /** New risk assessment: High goes for approval; otherwise it's approved and ticks CRA Completed on the client. */
+  function handleCraCreate(res, body, user, p) {
+    try {
+      perms.require(p, 'create', 'cra', 'create risk assessments');
+      const saved = portalCra.create(body.values || {}, body.lines || []);
+      audit.write({ action: 'createCra', module: 'Compliance', ok: true,
+        message: 'Risk assessment ' + saved.name + ' created: ' + saved.total + ' (' + saved.level + '), ' + saved.status +
+          (saved.craTicked ? '; CRA Completed ticked on the client' : ''),
+        recordType: portalCra.TYPE, recordId: saved.nsid, user: who(user) });
+      let row = null;
+      try { row = portalData.getResource('cra', saved.name, p); } catch (e) { row = null; }
+      ok(res, Object.assign({ row: row }, saved));
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data craCreate failed', details: err });
+      audit.write({ action: 'createCra', module: 'Compliance', ok: false, message: err.message || String(err), user: who(user) });
+      fail(res, err.message || 'Could not save the risk assessment.');
+    }
+  }
+
   /** Edit a saved spec slip's insurer, amounts, dates and memo. */
   function handleSpecUpdate(res, body, user, p) {
     if (!body.id || !body.values) { fail(res, 'Missing specification slip data.'); return; }
@@ -518,6 +538,9 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'oppCreate': handleOppCreate(res, body, user, p); return;
       case 'specInsurers': simple(res, () => { needView('specs'); return portalSpecs.insurerOptions(); }, 'Could not load the insurers.'); return;
       case 'specCreate': handleSpecCreate(res, body, user, p); return;
+      case 'craFormOptions': simple(res, () => { perms.require(p, 'create', 'cra', 'create risk assessments'); return portalCra.formOptions(); }, 'Could not load the risk assessment lists from NetSuite.'); return;
+      case 'craQuestions': simple(res, () => { perms.require(p, 'create', 'cra', 'create risk assessments'); return portalCra.questions(body.profile); }, 'Could not load the risk profile questions from NetSuite.'); return;
+      case 'craCreate': handleCraCreate(res, body, user, p); return;
       case 'specEdit': simple(res, () => { findRow('specs', body.id, p); perms.require(p, 'edit', 'specs', 'edit specification slips'); return portalSpecs.editData(body.id); }, 'Could not open the slip for editing.'); return;
       case 'specUpdate': handleSpecUpdate(res, body, user, p); return;
       case 'oppFilterOptions': simple(res, () => { needView('opportunities'); return portalOpp.filterOptions(); }, 'Could not load filters.'); return;

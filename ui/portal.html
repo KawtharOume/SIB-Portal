@@ -8108,7 +8108,7 @@
   var AI = { open: false, busy: false, hist: [], seq: 0, wired: false };
   try { AI.hist = JSON.parse(sessionStorage.getItem('sib_ask_ai') || '[]') || []; } catch (e) { AI.hist = []; }
   var AI_SUGGEST = {
-    home: ['Which placing orders are waiting for approval?', 'Which policies are due for renewal?', 'Show unpaid customer invoices'],
+    home: ['Which placing orders are waiting for approval?', 'Which policies are due for renewal?', 'How do I create a quotation?'],
     leads: ['Show leads created this month', 'Which leads are not yet qualified?'],
     prospects: ['Which prospects still need a CRA?', 'Show prospects created this month'],
     customers: ['Find a customer by name', 'Which customers have unpaid invoices?'],
@@ -8179,9 +8179,9 @@
         '<button id="aiClose" type="button" title="Close" aria-label="Close">&times;</button></div>' +
       '<div id="aiMsgs"></div>' +
       '<div id="aiFoot"><div id="aiSugg" style="margin-bottom:6px"></div>' +
-        '<div id="aiRow"><textarea id="aiInput" rows="1" placeholder="Ask about this page, a record number or a client…"></textarea>' +
+        '<div id="aiRow"><textarea id="aiInput" rows="1" placeholder="Ask anything…"></textarea>' +
         '<button id="aiSend" type="button" aria-label="Send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"></path><path d="M22 2 15 22l-4-9-9-4 20-7z"></path></svg></button></div>' +
-        '<div class="ai-note">Answers come from NetSuite records your portal role can see. AI can make mistakes - open the linked record to confirm.</div></div>';
+        '<div class="ai-note">Record answers come only from NetSuite records your portal role can see. AI can make mistakes - open the linked record to confirm.</div></div>';
     document.body.appendChild(p);
     fab.onclick = function () { aiOpen(true); };
     aiEl('aiClose').onclick = function () { aiOpen(false); };
@@ -8235,7 +8235,7 @@
     var box = aiEl('aiMsgs'); if (!box) return;
     box.innerHTML = AI.hist.length
       ? AI.hist.map(aiBubble).join('') + (AI.busy ? '<div class="ai-busy">Looking it up in NetSuite…</div>' : '')
-      : '<div class="ai-empty"><b>How can I help?</b>Ask about the record on screen, a record number (e.g. POL/SIB/512), a client, or things like unpaid invoices and policies due for renewal. Every record I mention links straight to it.</div>';
+      : '<div class="ai-empty"><b>How can I help?</b>Ask about the record on screen, a record number (e.g. POL/SIB/512), a client, or things like unpaid invoices and policies due for renewal. Every record I mention links straight to it. You can also ask general questions: how to do something in the portal, what an insurance term means, or help drafting a client email.</div>';
     Array.prototype.forEach.call(box.querySelectorAll('[data-l]'), function (b) {
       b.onclick = function () {
         var m = AI.hist[Number(b.getAttribute('data-m'))], l = m && m.links[Number(b.getAttribute('data-l'))];

@@ -468,6 +468,48 @@
   .opp-pills { display:flex; gap:6px; flex-wrap:wrap; background:#f5f4f2; padding:4px; border-radius:8px; }
   .cus-tabs { padding:16px 18px 0; }
   .cl-wrap { padding:16px 18px 18px; }
+  .fsel { position:relative; }
+  .fsel .fsel-in { padding-right:36px; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; }
+  .cl-card .fsel .fsel-in::placeholder { color:#b3ada7; }
+  .cus-tabs .opp-pills { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  .cus-tabs .opp-pills::-webkit-scrollbar { display:none; }
+  .cus-tabs .opp-pill { white-space:nowrap; flex:none; }
+  .fsel-dd { left:0; right:0; min-width:0; max-height:320px; }
+  .fsel-dd .im-opt { display:block; padding:8px 12px; }
+  .fsel-dd .im-opt b { font-weight:500; font-size:14px; }
+  .fsel-dd .im-opt.hi { background:#f3f1ee; }
+  .fsel-ft { position:sticky; bottom:0; background:#fff; border-top:1px solid #efebe7; padding:7px 12px; font-size:11.5px; color:#9a948f; }
+  .fsel-clear { position:sticky; bottom:0; float:right; margin:-30px 8px 0 0; font-size:12px; color:#6f6a66; text-decoration:underline; }
+  .cl-tbl .fsel { min-width:190px; }
+  .cl-tbl .fsel .fsel-in { height:36px; font-size:13.5px; }
+  .cl-chip { display:inline-flex; align-items:center; gap:4px; border:1px solid #e9e5e1; border-radius:10px; background:#faf9f7; padding:4px 4px 4px 6px; max-width:260px; }
+  .cl-chip-n { font-size:13px; font-weight:600; color:#1f1b17; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; flex:1; margin:0 4px; }
+  .cl-ib { width:28px; height:28px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; color:#6f6a66; cursor:pointer; flex:none; font-size:18px; line-height:1; }
+  .cl-ib:hover { background:#efebe6; color:#1f1b17; }
+  .cl-up { display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 12px; border:1.5px dashed #cfc9c4; border-radius:10px; color:#6f6a66; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
+  .cl-up:hover, .cl-up.over { border-color:#1c1a18; color:#1c1a18; background:#f3f0ed; }
+  .cl-up svg { width:16px; height:16px; }
+  .cl-cards { display:flex; flex-direction:column; gap:14px; }
+  .cl-card { border:1px solid #e9e5e1; border-radius:14px; padding:14px 16px 16px; background:#fff; }
+  .cl-card-h { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .cl-card-h b { font-size:14px; font-weight:700; color:#1f1b17; }
+  .cl-grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px 14px; }
+  .cl-f { min-width:0; }
+  .cl-doc { margin-top:12px; }
+  .cl-drop { display:flex; align-items:center; gap:12px; padding:12px 14px; border:1.5px dashed #d4cfca; border-radius:12px; background:#faf9f7; cursor:pointer; color:#6f6862; }
+  .cl-drop:hover, .cl-drop.over { border-color:#1c1a18; background:#f3f0ed; }
+  .cl-drop svg { width:20px; height:20px; flex:none; }
+  .cl-drop b { display:block; font-size:13.5px; font-weight:600; color:#1c1a18; }
+  .cl-drop small { display:block; font-size:12px; color:#8a837c; }
+  .cl-doc-on { display:flex; align-items:center; gap:12px; width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #e9e5e1; border-radius:12px; background:#faf9f7; }
+  .cl-doc-t { min-width:0; flex:1; }
+  .cl-doc-t b { display:block; font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cl-doc-t small { display:block; font-size:12px; color:#8a837c; }
+  .cl-doc-a { display:flex; align-items:center; gap:8px; flex:none; }
+  .cl-doc-a .line-btn { display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+  .cl-x { width:30px; height:30px; border-radius:8px; font-size:20px; line-height:1; color:#8a837c; display:inline-flex; align-items:center; justify-content:center; }
+  .cl-x:hover { background:#efebe6; color:#1f1b17; }
+  @media (max-width:1200px) { .cl-grid { grid-template-columns:repeat(2, minmax(0,1fr)); } }
   .cl-tbl { min-width:900px; }
   .cl-tbl td { padding:6px 6px; vertical-align:middle; }
   .cl-tbl .cl-in { height:36px; min-width:120px; font-size:13.5px; }
@@ -769,6 +811,9 @@
   .onf-side { display:flex; flex-direction:column; gap:16px; position:static; }
   .fs-card { padding:18px 20px; }
   .fs-sticky { position:sticky; top:84px; align-self:start; }
+  .form-side { display:flex; flex-direction:column; gap:16px; min-width:0; }
+  .form-side > .card { margin:0; }
+  .form-side .fs-card { box-shadow:none; border:1px solid #ece8e4; }
   .fs-card .fs-h { margin-bottom:12px; }
   .fs-card .fs-drop { padding:14px 12px; border-radius:12px; }
   .fs-card .fs-drop b { font-size:14px; }
@@ -856,7 +901,17 @@
   .fs-eye:hover { background:#efebe6; color:#1f1b17; }
   .stepper.stepper-in { margin:16px 0 0; }
   .step-s { font-size:11.5px; color:var(--oj-core-text-color-secondary); text-align:center; line-height:1.35; margin-top:-4px; max-width:140px; white-space:pre-line; }
-  .hd-export { display:inline-flex; align-items:center; gap:8px; margin-right:10px; }
+  /* Page-head actions: one row, matched pair (primary + outlined), on every screen. */
+  .ph-acts { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin-left:auto; }
+  .ph-acts > .btn, .ph-acts > .btn-2, .ph-acts > a.btn-2 { height:42px; border-radius:999px; padding:0 20px; font-size:14px; font-weight:600;
+    display:inline-flex; align-items:center; gap:8px; white-space:nowrap; text-decoration:none; }
+  .ph-acts > .btn-2 { background:#fff; border:1px solid #dcd7d2; color:var(--ink); box-shadow:0 1px 2px rgba(22,21,19,.05); }
+  .ph-acts > .btn-2:hover { background:#f8f6f4; border-color:#bcb6b1; }
+  .ph-acts > .btn { box-shadow:0 2px 6px rgba(22,21,19,.18); }
+  .ph-acts > .btn:hover { transform:translateY(-1px); box-shadow:0 4px 10px rgba(22,21,19,.22); }
+  .ph-acts > .btn:active { transform:none; }
+  .ph-acts svg { flex:0 0 auto; }
+  .hd-export svg { color:#48606f; }
   .opp-grid > .opp-wide { grid-column:1 / -1; }
   .opp-wide .opp-v { white-space:pre-line; max-width:900px; }
   .pagehead h1 + .badge, .opp-head .opp-pill-st { font-size:15px; font-weight:700; padding:6px 15px; line-height:20px; border-radius:999px; }
@@ -4635,7 +4690,9 @@
      filters that apply to it. Live: applied in NetSuite as SuiteQL bind
      parameters, one page at a time; demo: applied to the sample rows.
      ============================================================ */
-  var FILTER_KEYS = ['q', 'from', 'to', 'status', 'stage', 'rep', 'insurer', 'policyClass', 'dept', 'line', 'closeFrom', 'closeTo'];
+  var FILTER_KEYS = ['q', 'from', 'to', 'status', 'stage', 'rep', 'insurer', 'policyClass', 'dept', 'line', 'closeFrom', 'closeTo', 'etype'];
+
+  var CUSTOMER_TYPES = [{ id: 'Company', name: 'Company' }, { id: 'Individual', name: 'Individual' }];
 
   function isoDay(d) {
     return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
@@ -4678,6 +4735,7 @@
       return Object.keys(seen).sort().map(function (n) { return { id: n, name: n }; });
     };
     if (type === 'quotations') return { status: uniq('stage'), stage: uniq('status'), policyClass: uniq('policyClass') };
+    if (type === 'customers') return { etype: CUSTOMER_TYPES, status: uniq('status'), rep: uniq('rep') };
     return { status: uniq('status'), rep: uniq('rep'), insurer: uniq('insurer'), policyClass: uniq('policyClass'),
       dept: type === 'opportunities' ? uniq('dept') : [],
       line: ['leads', 'opportunities', 'quotations'].indexOf(type) !== -1 ? [{ id: 'Motor', name: 'Motor' }, { id: 'Non-Motor', name: 'Non-Motor' }] : [],
@@ -4693,6 +4751,7 @@
     return rows.filter(function (r) {
       if (q && !Object.keys(r).some(function (k) { return String(r[k]).toLowerCase().indexOf(q) >= 0; })) return false;
       if (f.line && r.type !== f.line && r.line !== f.line) return false;
+      if (f.etype && r.type !== f.etype) return false;
       var eq = function (k) { return !f[k] || r[k] === f[k]; };
       // Quotations: the Stage column shows r.status and the Status column r.stage.
       if (type === 'quotations') return (!f.stage || r.status === f.stage) && (!f.status || r.stage === f.status) && eq('policyClass') &&
@@ -4757,6 +4816,11 @@
     // Quotations keep just Policy Class, Stage and Status (as the columns are named).
     if (type === 'quotations') return '<div class="of-bar">' + searchBox +
       pill('policyClass', 'Policy Class', o.policyClass) + pill('stage', 'Stage', o.stage) + pill('status', 'Status', o.status) +
+      (filterActive(type) ? '<button class="of-clear" ' + act('fltclear') + '>Clear all</button>' : '') +
+    '</div>';
+    // Customers: Type (company or individual), Status and Sales rep.
+    if (type === 'customers') return '<div class="of-bar">' + searchBox +
+      pill('etype', 'Type', o.etype || CUSTOMER_TYPES) + pill('status', 'Status', o.status) + pill('rep', 'Sales rep', o.rep) +
       (filterActive(type) ? '<button class="of-clear" ' + act('fltclear') + '>Clear all</button>' : '') +
     '</div>';
     // Opportunities keep just Policy class, Status and Exp. close.
@@ -5063,7 +5127,12 @@
       return '<div style="min-width:0">' + lbl() + body + '</div>';
     }
 
-    if (t === 's') {
+    if (t === 's' && S.type === 'customers') {
+      var cst = selectState(f);
+      var cmiss = S.formMissing && !cst.val && S.formMissing.indexOf(f.label) !== -1;
+      body = cst.loading ? '<select class="fld f-in" disabled><option>Loading from NetSuite…</option></select>'
+        : fselHtml('f:' + key, cst.opts, cst.val, cmiss, !(f.type.slice(-1) === '*'), f.label);
+    } else if (t === 's') {
       var st = selectState(f);
       var list = st.only ? st.opts : [{ id: '', name: '' }].concat(st.opts);
       if (st.val && !list.some(function (o) { return o.id === st.val; })) list = list.concat([{ id: st.val, name: st.val }]);
@@ -5892,6 +5961,67 @@
       (S.oppLines && S.oppLines.length ? '' : '<div class="onf-sub" style="margin:-8px 4px 0">No lines added: the opportunity\'s lines are copied when you save.</div>');
   }
 
+  /* ---------------- Type-ahead dropdown (customer form) ----------------
+     A box you type into to filter the list; arrows move, Enter picks, Esc
+     closes. key: 'f:<form field key>' or 'cl:<line>:<column id>'. */
+
+  var FSEL_SHOW = 300;
+  function fselHits(key, opts) {
+    var q = S.fsel && S.fsel.key === key ? String(S.fsel.q || '').trim().toLowerCase() : '';
+    if (!q) return opts;
+    var words = q.split(/\s+/);
+    return opts.filter(function (o) { var n = String(o.name).toLowerCase(); return words.every(function (w) { return n.indexOf(w) !== -1; }); });
+  }
+  function fselHtml(key, opts, val, miss, clearable, label) {
+    S.fselOpts = S.fselOpts || {};
+    S.fselOpts[key] = opts;
+    var k = encodeURIComponent(key);
+    var open = S.fsel && S.fsel.key === key;
+    var cur = opts.filter(function (o) { return String(o.id) === String(val); })[0];
+    var dd = '';
+    if (open) {
+      var hits = fselHits(key, opts), hi = Math.max(0, Math.min(S.fsel.hi || 0, hits.length - 1));
+      dd = '<div class="im-dd ent-dd fsel-dd">' + (hits.length ? hits.slice(0, FSEL_SHOW).map(function (o, i) {
+          return '<button type="button" class="im-opt' + (String(o.id) === String(val) ? ' on' : '') + (i === hi ? ' hi' : '') + '" ' + act('fselpick', k + '|' + o.id) + '><b>' + esc(o.name) + '</b></button>';
+        }).join('') : '<div class="im-none">Nothing matches “' + esc(S.fsel.q) + '”.</div>') +
+        '<div class="fsel-ft">' + hits.length + ' of ' + opts.length + ' · ↑↓ to move, Enter to pick, Esc to close</div>' +
+        (clearable && cur ? '<button type="button" class="fsel-clear" ' + act('fselpick', k + '|') + '>Clear</button>' : '') + '</div>';
+    }
+    return '<div class="im-search ent-combo fsel">' +
+      '<input class="fld f-in ent-in fsel-in' + (cur ? ' ent-on' : '') + (miss ? ' f-miss' : '') + '" data-bind="fsel.' + k + '" ' + act('fselopen', k) +
+        ' value="' + esc(open ? S.fsel.q : (cur ? cur.name : '')) + '" placeholder="' + esc(open && cur ? cur.name : selectPrompt(label)) + '" autocomplete="off">' +
+      '<button type="button" class="ent-arrow" tabindex="-1" aria-label="Show the list" ' + act('fseltoggle', k) + '>' +
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>' +
+      dd + '</div>';
+  }
+  /** "Select a category", "Select an occupation type"... for an empty dropdown. */
+  function selectPrompt(label) {
+    var l = String(label || '').replace(/\s*\*\s*$/, '').trim();
+    if (!l) return 'Select';
+    var w = l.toLowerCase();
+    // Keep short codes (NIC, BRN) in capitals.
+    var shown = /^[A-Z]{2,}\b/.test(l) ? l : w;
+    return 'Select ' + (/^[aeiou]/.test(w) ? 'an ' : 'a ') + shown;
+  }
+  function fselSet(key, id) {
+    if (key.indexOf('f:') === 0) {
+      var fk = key.slice(2);
+      S.formVals[fk] = id; delete S.formPre[fk];
+      var lbl = fk.split('|').slice(2).join('|');
+      if (S.formMissing) S.formMissing = S.formMissing.filter(function (x) { return x !== lbl; });
+    } else if (key.indexOf('cl:') === 0) {
+      var cp = key.split(':'), line = S.compLines[Number(cp[1])];
+      if (line) line.values[cp.slice(2).join(':')] = id;
+    }
+  }
+  function fselOpen(key) {
+    var opts = (S.fselOpts || {})[key] || [];
+    S.fsel = { key: key, q: '', hi: 0 };
+    render();
+    var inp = document.querySelector('[data-bind="fsel.' + encodeURIComponent(key) + '"]');
+    if (inp) inp.focus();
+  }
+
   /* ---------------- Customer form: NetSuite's sections, its subtabs as tabs, Compliance lines ---------------- */
 
   function cusComplianceCols() {
@@ -5908,16 +6038,19 @@
       if (l.remove) return '';
       return '<tr>' + cols.map(function (c) {
         var b = 'data-bind="cl.' + i + '.' + c.id + '"', v = l.values[c.id] === undefined ? '' : String(l.values[c.id]);
-        if (c.type === 'select') {
-          return '<td><select class="fld f-in cl-in" ' + b + '><option value=""></option>' + (c.options || []).map(function (o) {
-            return '<option value="' + esc(o.id) + '"' + (String(o.id) === v ? ' selected' : '') + '>' + esc(o.name) + '</option>';
-          }).join('') + '</select></td>';
-        }
+        if (c.type === 'select') return '<td>' + fselHtml('cl:' + i + ':' + c.id, c.options || [], v, false, true, c.label || c.name) + '</td>';
         if (c.type === 'date') return '<td><input type="date" class="fld f-in cl-in" value="' + esc(v) + '" ' + b + '></td>';
         if (c.type === 'file') {
           var nm = l.file ? l.file.name : (l.texts && l.texts[c.id]) || '';
-          return '<td><div class="cl-doc">' + (nm ? '<span class="cl-doc-n" title="' + esc(nm) + '">' + esc(nm) + '</span>' : '') +
-            '<label class="line-btn cl-pick">' + (nm ? 'Change' : 'Choose file') + '<input type="file" class="cl-file" data-i="' + i + '" hidden></label></div></td>';
+          var has = !!(l.file || v);
+          // Attached: a chip with View, Change and Remove. Empty: an Upload button.
+          return '<td>' + (has
+            ? '<div class="cl-chip">' + fileBadge(nm || 'document') +
+                '<span class="cl-chip-n" title="' + esc(nm) + (l.file ? ' · ' + sizeText(l.file.size) + ' · uploaded on save' : ' · saved in NetSuite') + '">' + esc(nm || 'Document') + '</span>' +
+                '<button type="button" class="cl-ib" ' + act('cldocview', String(i)) + ' title="View" aria-label="View ' + esc(nm) + '">' + ICON_EYE + '</button>' +
+                '<label class="cl-ib" title="Change" aria-label="Change the document">' + ICON_SWAP + '<input type="file" class="cl-file" data-i="' + i + '" hidden></label>' +
+                '<button type="button" class="cl-ib" ' + act('cldocrm', String(i)) + ' title="Remove" aria-label="Remove the document">&times;</button></div>'
+            : '<label class="cl-up" data-cldrop="' + i + '">' + ICON.up + 'Upload document<input type="file" class="cl-file" data-i="' + i + '" hidden></label>') + '</td>';
         }
         return '<td><input class="fld f-in cl-in" value="' + esc(v) + '" ' + b + '></td>';
       }).join('') + '<td><button class="li-rm" ' + act('clrm', String(i)) + ' aria-label="Remove line">&times;</button></td></tr>';
@@ -5928,6 +6061,30 @@
       (any ? rows : '<tr><td colspan="' + (cols.length + 1) + '" class="cl-none">No compliance items yet.</td></tr>') +
       '</tbody></table></div>' +
       '<div style="padding:12px 0 0"><button class="line-btn" ' + act('cladd') + '>+ Add compliance item</button></div>';
+  }
+
+  var ICON_EYE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var ICON_SWAP = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7"/></svg>';
+
+  /** View a compliance document: a picked file from the browser, a saved one from NetSuite. */
+  function viewComplianceDoc(i) {
+    var l = S.compLines[i], cols = cusComplianceCols() || [];
+    var fc = cols.filter(function (c) { return c.type === 'file'; })[0];
+    if (!l || !fc) return;
+    if (l.file) {
+      S.modal = { kind: 'pdf', title: l.file.name, name: l.file.name, mime: l.file.type, url: URL.createObjectURL(l.file), wide: true };
+      render(); return;
+    }
+    var fileId = l.values[fc.id];
+    if (!fileId) return;
+    if (!LIVE || !S.custEdit) { say('Viewing a saved document runs in the live portal.'); return; }
+    say('Opening the document from NetSuite…');
+    postFull('getFile', { resource: 'customers', id: S.custEdit.id, fileId: fileId }).then(function (res) {
+      if (!res || !res.data) return;
+      var d = res.data;
+      S.modal = { kind: 'pdf', title: d.name, name: d.name, mime: d.mime || '', url: dataUriToUrl(d.dataUri, d.mime), wide: true };
+      render();
+    });
   }
 
   function customerFormHtml(fd) {
@@ -6042,7 +6199,7 @@
       // The Suitelet already wrote the audit log entry - only the local feed here.
       S.audit.unshift({ text: word + ' ' + res.id + ' created', meta: res.id + ' · ' + user().name, time: 'Just now', dot: '#508223' });
       var contactNote = res.contactSaved === false ? ' - the contact person could not be added, add it in NetSuite' : '';
-      if (type === 'customers') { afterCustomerSave(res.id); return; }
+      if (type === 'customers') { afterCustomerSave(res.id, res.stage === 'PROSPECT' ? 'prospects' : 'customers', res.warning); return; }
       // Lead / prospect: attach the waiting files now that the record exists in NetSuite.
       var files = S.formFiles.slice(), failed = [], chain = Promise.resolve();
       files.forEach(function (f) {
@@ -6134,13 +6291,16 @@
    * The customer is saved: now its attachments, then the Compliance subtab
    * (each line's Document is uploaded first, so the line can point at it).
    */
-  function afterCustomerSave(id) {
-    var files = S.formFiles.slice(), lines = S.compLines.slice(), cols = cusComplianceCols() || [];
+  function afterCustomerSave(id, resource, warning) {
+    resource = resource || 'customers';
+    // NetSuite kept it as a prospect (it would not convert it yet): the files
+    // still attach; compliance items need a customer, so they wait.
+    var files = S.formFiles.slice(), lines = resource === 'customers' ? S.compLines.slice() : [], cols = cusComplianceCols() || [];
     var fileCol = cols.filter(function (c) { return c.type === 'file'; })[0];
     var failed = [], chain = Promise.resolve();
     S.formSaving = true; render();
     var upload = function (f) {
-      return readFileAsDataUri(f).then(function (uri) { return postFull('uploadFile', { resource: 'customers', id: id, name: f.name, dataUri: uri }); });
+      return readFileAsDataUri(f).then(function (uri) { return postFull('uploadFile', { resource: resource, id: id, name: f.name, dataUri: uri }); });
     };
     files.forEach(function (f) {
       chain = chain.then(function () { return upload(f.file); }).then(function (r) { if (!r || r.status !== 'ok') failed.push(f.name); })
@@ -6161,10 +6321,10 @@
     }
     chain.then(function () {
       S.formSaving = false;
-      say('Customer ' + id + ' saved in NetSuite' + (failed.length ? ' - could not save: ' + failed.join(', ') : ''));
+      say(warning ? warning + ' (' + id + ')' : 'Customer ' + id + ' saved in NetSuite' + (failed.length ? ' - could not save: ' + failed.join(', ') : ''));
       S.custEdit = null; S.formVals = {}; S.formFiles = []; S.compLines = [];
       S.recDet = null;
-      go('record', 'customers', id);
+      go('record', resource, id);
     });
   }
 
@@ -6509,13 +6669,20 @@
     return '<div class="crumbs">' + u.join('') + '</div>';
   }
 
+  /** Under a list's title: "Showing 25 customers", "3 matching customers", "Page 2 · 25 customers". */
+  function listSub(type) {
+    var n = filtered(type).length, one = String(SINGULAR[type] || 'record').toLowerCase(), many = String(TITLES[type] || 'records').toLowerCase();
+    var noun = n === 1 ? one : many, pg = LIVE && S.listPage[type] ? S.listPage[type].page : 1;
+    if (!n) return filterActive(type) ? 'No ' + many + ' match these filters.' : 'No ' + many + ' yet.';
+    var txt = filterActive(type) ? n + ' matching ' + noun : 'Showing ' + n + ' ' + noun;
+    return pg > 1 ? 'Page ' + pg + ' · ' + txt : txt;
+  }
+
   function headingFor() {
     var r;
     switch (S.screen) {
       case 'list': return { title: TITLES[S.type], heading: TITLES[S.type],
-        sub: filtered(S.type).length + ' record' + (filtered(S.type).length === 1 ? '' : 's') + ' in this view' +
-          (filterActive(S.type) ? ' · filtered' : '') +
-          (LIVE && S.listPage[S.type] ? ' · page ' + S.listPage[S.type].page : '') + '.' };
+        sub: listSub(S.type) };
       case 'record':
         r = rec();
         return { title: SINGULAR[S.type], heading: r ? r.id : SINGULAR[S.type],
@@ -6678,7 +6845,6 @@
   function listViewsHtml(type, rows) {
     var cur = JSON.stringify(flt(type));
     var views = listViews(type);
-    var dl = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
     return '<div class="lv-row"><span class="lv-k">Views</span>' +
       views.map(function (v, i) {
         var on = JSON.stringify(v.filters) === cur;
@@ -6688,7 +6854,6 @@
       }).join('') +
       (filterActive(type) && !views.some(function (v) { return JSON.stringify(v.filters) === cur; })
         ? '<button class="lv-add" ' + act('lviewsave') + '>+ Save this view</button>' : '') +
-      (rows.length ? '<button class="lv-export" ' + act('lexport') + ' title="Download the rows shown as a file Excel opens">' + dl + 'Export to Excel</button>' : '') +
     '</div>';
   }
 
@@ -6731,7 +6896,7 @@
       : '') + (unwired
       ? '<div class="note">Sample data — ' + esc(unwired) + ' is not wired to live NetSuite in the standalone demo.</div>'
       : '') +
-      (type === 'opportunities' || type === 'quotations' ? '' : listViewsHtml(type, rows)) +
+      (type === 'opportunities' || type === 'quotations' || type === 'customers' ? '' : listViewsHtml(type, rows)) +
       '<div class="card">' + filterBarHtml(type) +
       (S.listLoading === type && !rows.length
         ? '<div class="empty"><b>Loading from NetSuite…</b></div>'
@@ -7258,7 +7423,7 @@
     var pendingCount = notifications().length;
     var secondary = '';
     if (S.screen === 'list' && can('create', S.type)) {
-      secondary = '<button class="btn" ' + act('new', S.type) + '>New ' + esc(SINGULAR[S.type]) + '</button>';
+      secondary = '<button class="btn ph-new" ' + act('new', S.type) + '>' + ICON_PLUS + 'New ' + esc(SINGULAR[S.type]) + '</button>';
     }
     if (S.screen === 'vehicle' && S.veh) {
       // Save and Cancel sit at the top right, like the other forms.
@@ -7268,9 +7433,9 @@
         '<button class="btn" ' + act('vehsave') + (vsv.saving || vsv.loading || !vsv.oppId ? ' disabled' : '') + '>' + (vsv.saving ? 'Saving to NetSuite…' : 'Save') + '</button></div>';
     }
     if (S.screen === 'vehicles' && can('view', 'opportunities')) {
-      secondary = '<button class="btn" ' + act('vehnewlist') + '>New Vehicle Insured</button>';
+      secondary = '<button class="btn ph-new" ' + act('vehnewlist') + '>' + ICON_PLUS + 'New Vehicle Insured</button>';
     }
-    if (S.screen === 'list' && (S.type === 'opportunities' || S.type === 'quotations') && filtered(S.type).length) {
+    if (S.screen === 'list' && filtered(S.type).length) {
       secondary = '<button class="btn-2 hd-export" ' + act('lexport') + ' title="Download the rows shown as a file Excel opens">' +
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export to Excel</button>' + secondary;
     }
@@ -7324,7 +7489,7 @@
           ? '<span class="badge" style="background:' + tone(head.badge).bg + ';color:' + tone(head.badge).fg + '">' + esc(head.badge) + '</span>'
           : '') +
         '</div>' + (head.sub ? '<div class="sub">' + esc(head.sub) + '</div>' : '') +
-      '</div><div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap">' + secondary + '</div></div>' +
+      '</div><div class="ph-acts">' + secondary + '</div></div>' +
       (ns
         ? '<div class="next"><div style="min-width:0"><div class="next-k">NEXT STEP</div>' +
             '<div class="next-l">' + esc(ns.label) + '</div><div class="next-d">' + esc(ns.desc) + '</div></div>' +
@@ -7336,6 +7501,8 @@
         '<span>itelligence Business Solutions</span></div>' +
       '</main></div>';
   }
+
+  var ICON_PLUS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
   function render() {
     var root = document.getElementById('sib-root');
@@ -7390,6 +7557,7 @@
      ============================================================ */
   document.addEventListener('click', function (ev) {
     if (S.filterOpen && !ev.target.closest('.of-wrap')) { S.filterOpen = null; render(); }
+    if (S.fsel && !ev.target.closest('.fsel')) { S.fsel = null; render(); }
     // The Lead/Prospect list closes on a click anywhere else, keeping the
     // chosen name (or the name of whoever was chosen before).
     if (S.cb && !ev.target.closest('.cb-combo')) {
@@ -7667,6 +7835,19 @@
     if (a === 'custedit') { startCustomerEdit(); return; }
     if (a === 'custab') { S.cusTab = Number(arg) || 0; render(); return; }
     if (a === 'cladd') { S.compLines.push({ values: {}, texts: {} }); render(); return; }
+    if (a === 'cldocview') { viewComplianceDoc(Number(arg)); return; }
+    if (a === 'cldocrm') {
+      var cdl = S.compLines[Number(arg)], cdc = (cusComplianceCols() || []).filter(function (c) { return c.type === 'file'; })[0];
+      if (cdl && cdc) { cdl.file = null; cdl.values[cdc.id] = ''; if (cdl.texts) cdl.texts[cdc.id] = ''; }
+      render(); return;
+    }
+    if (a === 'fselopen') { var fko = decodeURIComponent(arg); if (!(S.fsel && S.fsel.key === fko)) fselOpen(fko); return; }
+    if (a === 'fseltoggle') { var fkt = decodeURIComponent(arg); if (S.fsel && S.fsel.key === fkt) { S.fsel = null; render(); } else fselOpen(fkt); return; }
+    if (a === 'fselpick') {
+      var fsp = String(arg), fcut = fsp.indexOf('|');
+      fselSet(decodeURIComponent(fsp.slice(0, fcut)), fsp.slice(fcut + 1));
+      S.fsel = null; render(); return;
+    }
     if (a === 'clrm') {
       var cl = S.compLines[Number(arg)];
       if (cl) { if (cl.line !== undefined) cl.remove = true; else S.compLines.splice(Number(arg), 1); }
@@ -7682,6 +7863,12 @@
     if (!el) return;
     var path = el.getAttribute('data-bind');
     var v = el.type === 'checkbox' ? el.checked : el.value;
+    if (path.indexOf('fsel.') === 0) {
+      if (ev.type !== 'input') return;
+      S.fsel = { key: decodeURIComponent(path.slice(5)), q: v, hi: 0 };
+      render();
+      return;
+    }
     if (path.indexOf('cl.') === 0) {
       var cp = path.split('.'), cline = S.compLines[Number(cp[1])];
       if (cline) cline.values[cp.slice(2).join('.')] = v;
@@ -7894,6 +8081,48 @@
     var parts = el.getAttribute('data-arg').split('|');
     for (var fi = 0; fi < el.files.length; fi++) uploadAttachment(parts[0], parts[1], el.files[fi]);
     el.value = '';
+  });
+
+  // Type-ahead keys: arrows move, Enter picks, Esc closes.
+  document.addEventListener('keydown', function (ev) {
+    if (!S.fsel || !ev.target.classList || !ev.target.classList.contains('fsel-in')) return;
+    var key = S.fsel.key, hits = fselHits(key, (S.fselOpts || {})[key] || []);
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      S.fsel.hi = Math.max(0, Math.min(hits.length - 1, (S.fsel.hi || 0) + (ev.key === 'ArrowDown' ? 1 : -1)));
+      render();
+      var hiEl = document.querySelector('.fsel-dd .im-opt.hi');
+      if (hiEl && hiEl.scrollIntoView) hiEl.scrollIntoView({ block: 'nearest' });
+    } else if (ev.key === 'Enter') {
+      ev.preventDefault();
+      var pick = hits[Math.max(0, Math.min(S.fsel.hi || 0, hits.length - 1))];
+      if (pick) fselSet(key, String(pick.id));
+      S.fsel = null; render();
+    } else if (ev.key === 'Escape') {
+      S.fsel = null; render();
+    } else if (ev.key === 'Tab') {
+      S.fsel = null; render();
+    }
+  });
+
+  // Drag a document onto a compliance item.
+  document.addEventListener('dragover', function (ev) {
+    var z = ev.target.closest && ev.target.closest('[data-cldrop]');
+    if (z) { ev.preventDefault(); z.classList.add('over'); }
+  });
+  document.addEventListener('dragleave', function (ev) {
+    var z = ev.target.closest && ev.target.closest('[data-cldrop]');
+    if (z) z.classList.remove('over');
+  });
+  document.addEventListener('drop', function (ev) {
+    var z = ev.target.closest && ev.target.closest('[data-cldrop]');
+    if (!z) return;
+    ev.preventDefault();
+    var f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+    var line = S.compLines[Number(z.getAttribute('data-cldrop'))];
+    if (!f || !line) return;
+    if (f.size > 8 * 1024 * 1024) { say('File is too large (8MB max)'); return; }
+    line.file = f; render();
   });
 
   // A compliance item's Document, uploaded when the customer is saved.
@@ -8131,7 +8360,7 @@
   var AI = { open: false, busy: false, hist: [], seq: 0, wired: false };
   try { AI.hist = JSON.parse(sessionStorage.getItem('sib_ask_ai') || '[]') || []; } catch (e) { AI.hist = []; }
   var AI_SUGGEST = {
-    home: ['Which placing orders are waiting for approval?', 'Which policies are due for renewal?', 'Show unpaid customer invoices'],
+    home: ['Which placing orders are waiting for approval?', 'Which policies are due for renewal?', 'How do I create a quotation?'],
     leads: ['Show leads created this month', 'Which leads are not yet qualified?'],
     prospects: ['Which prospects still need a CRA?', 'Show prospects created this month'],
     customers: ['Find a customer by name', 'Which customers have unpaid invoices?'],
@@ -8202,9 +8431,9 @@
         '<button id="aiClose" type="button" title="Close" aria-label="Close">&times;</button></div>' +
       '<div id="aiMsgs"></div>' +
       '<div id="aiFoot"><div id="aiSugg" style="margin-bottom:6px"></div>' +
-        '<div id="aiRow"><textarea id="aiInput" rows="1" placeholder="Ask about this page, a record number or a client…"></textarea>' +
+        '<div id="aiRow"><textarea id="aiInput" rows="1" placeholder="Ask anything…"></textarea>' +
         '<button id="aiSend" type="button" aria-label="Send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"></path><path d="M22 2 15 22l-4-9-9-4 20-7z"></path></svg></button></div>' +
-        '<div class="ai-note">Answers come from NetSuite records your portal role can see. AI can make mistakes - open the linked record to confirm.</div></div>';
+        '<div class="ai-note">Record answers come only from NetSuite records your portal role can see. AI can make mistakes - open the linked record to confirm.</div></div>';
     document.body.appendChild(p);
     fab.onclick = function () { aiOpen(true); };
     aiEl('aiClose').onclick = function () { aiOpen(false); };
@@ -8258,7 +8487,7 @@
     var box = aiEl('aiMsgs'); if (!box) return;
     box.innerHTML = AI.hist.length
       ? AI.hist.map(aiBubble).join('') + (AI.busy ? '<div class="ai-busy">Looking it up in NetSuite…</div>' : '')
-      : '<div class="ai-empty"><b>How can I help?</b>Ask about the record on screen, a record number (e.g. POL/SIB/512), a client, or things like unpaid invoices and policies due for renewal. Every record I mention links straight to it.</div>';
+      : '<div class="ai-empty"><b>How can I help?</b>Ask about the record on screen, a record number (e.g. POL/SIB/512), a client, or things like unpaid invoices and policies due for renewal. Every record I mention links straight to it. You can also ask general questions: how to do something in the portal, what an insurance term means, or help drafting a client email.</div>';
     Array.prototype.forEach.call(box.querySelectorAll('[data-l]'), function (b) {
       b.onclick = function () {
         var m = AI.hist[Number(b.getAttribute('data-m'))], l = m && m.links[Number(b.getAttribute('data-l'))];

@@ -856,7 +856,17 @@
   .fs-eye:hover { background:#efebe6; color:#1f1b17; }
   .stepper.stepper-in { margin:16px 0 0; }
   .step-s { font-size:11.5px; color:var(--oj-core-text-color-secondary); text-align:center; line-height:1.35; margin-top:-4px; max-width:140px; white-space:pre-line; }
-  .hd-export { display:inline-flex; align-items:center; gap:8px; margin-right:10px; }
+  /* Page-head actions: one row, matched pair (primary + outlined), on every screen. */
+  .ph-acts { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin-left:auto; }
+  .ph-acts > .btn, .ph-acts > .btn-2, .ph-acts > a.btn-2 { height:42px; border-radius:999px; padding:0 20px; font-size:14px; font-weight:600;
+    display:inline-flex; align-items:center; gap:8px; white-space:nowrap; text-decoration:none; }
+  .ph-acts > .btn-2 { background:#fff; border:1px solid #dcd7d2; color:var(--ink); box-shadow:0 1px 2px rgba(22,21,19,.05); }
+  .ph-acts > .btn-2:hover { background:#f8f6f4; border-color:#bcb6b1; }
+  .ph-acts > .btn { box-shadow:0 2px 6px rgba(22,21,19,.18); }
+  .ph-acts > .btn:hover { transform:translateY(-1px); box-shadow:0 4px 10px rgba(22,21,19,.22); }
+  .ph-acts > .btn:active { transform:none; }
+  .ph-acts svg { flex:0 0 auto; }
+  .hd-export svg { color:#48606f; }
   .opp-grid > .opp-wide { grid-column:1 / -1; }
   .opp-wide .opp-v { white-space:pre-line; max-width:900px; }
   .pagehead h1 + .badge, .opp-head .opp-pill-st { font-size:15px; font-weight:700; padding:6px 15px; line-height:20px; border-radius:999px; }
@@ -6678,7 +6688,6 @@
   function listViewsHtml(type, rows) {
     var cur = JSON.stringify(flt(type));
     var views = listViews(type);
-    var dl = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
     return '<div class="lv-row"><span class="lv-k">Views</span>' +
       views.map(function (v, i) {
         var on = JSON.stringify(v.filters) === cur;
@@ -6688,7 +6697,6 @@
       }).join('') +
       (filterActive(type) && !views.some(function (v) { return JSON.stringify(v.filters) === cur; })
         ? '<button class="lv-add" ' + act('lviewsave') + '>+ Save this view</button>' : '') +
-      (rows.length ? '<button class="lv-export" ' + act('lexport') + ' title="Download the rows shown as a file Excel opens">' + dl + 'Export to Excel</button>' : '') +
     '</div>';
   }
 
@@ -7258,7 +7266,7 @@
     var pendingCount = notifications().length;
     var secondary = '';
     if (S.screen === 'list' && can('create', S.type)) {
-      secondary = '<button class="btn" ' + act('new', S.type) + '>New ' + esc(SINGULAR[S.type]) + '</button>';
+      secondary = '<button class="btn ph-new" ' + act('new', S.type) + '>' + ICON_PLUS + 'New ' + esc(SINGULAR[S.type]) + '</button>';
     }
     if (S.screen === 'vehicle' && S.veh) {
       // Save and Cancel sit at the top right, like the other forms.
@@ -7268,9 +7276,9 @@
         '<button class="btn" ' + act('vehsave') + (vsv.saving || vsv.loading || !vsv.oppId ? ' disabled' : '') + '>' + (vsv.saving ? 'Saving to NetSuite…' : 'Save') + '</button></div>';
     }
     if (S.screen === 'vehicles' && can('view', 'opportunities')) {
-      secondary = '<button class="btn" ' + act('vehnewlist') + '>New Vehicle Insured</button>';
+      secondary = '<button class="btn ph-new" ' + act('vehnewlist') + '>' + ICON_PLUS + 'New Vehicle Insured</button>';
     }
-    if (S.screen === 'list' && (S.type === 'opportunities' || S.type === 'quotations') && filtered(S.type).length) {
+    if (S.screen === 'list' && filtered(S.type).length) {
       secondary = '<button class="btn-2 hd-export" ' + act('lexport') + ' title="Download the rows shown as a file Excel opens">' +
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export to Excel</button>' + secondary;
     }
@@ -7324,7 +7332,7 @@
           ? '<span class="badge" style="background:' + tone(head.badge).bg + ';color:' + tone(head.badge).fg + '">' + esc(head.badge) + '</span>'
           : '') +
         '</div>' + (head.sub ? '<div class="sub">' + esc(head.sub) + '</div>' : '') +
-      '</div><div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap">' + secondary + '</div></div>' +
+      '</div><div class="ph-acts">' + secondary + '</div></div>' +
       (ns
         ? '<div class="next"><div style="min-width:0"><div class="next-k">NEXT STEP</div>' +
             '<div class="next-l">' + esc(ns.label) + '</div><div class="next-d">' + esc(ns.desc) + '</div></div>' +
@@ -7336,6 +7344,8 @@
         '<span>itelligence Business Solutions</span></div>' +
       '</main></div>';
   }
+
+  var ICON_PLUS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
   function render() {
     var root = document.getElementById('sib-root');

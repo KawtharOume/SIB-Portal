@@ -1,6 +1,6 @@
 # SIB Portal: what to build on each screen
 
-_Version 3, updated 15 Dec 2026. Version 2 was written on 10 Dec. This version records what has been built since then (commits `f7b08e9` → `2c77998`, by Haya and Nusayhah) and what is still left. Based on SIB's own NetSuite setup in SIB SB (8332859-sb1, subsidiary 11, **Safelane Insurance Brokers Ltd**). The Omnicane portal is used only as the benchmark for how complete a screen should feel._
+_Version 3.1, updated 15 Dec 2026 (3.1: header buttons on every screen sit side by side). Version 2 was written on 10 Dec. This version records what has been built since then (commits `f7b08e9` → `2c77998`, by Haya and Nusayhah) and what is still left. Based on SIB's own NetSuite setup in SIB SB (8332859-sb1, subsidiary 11, **Safelane Insurance Brokers Ltd**). The Omnicane portal is used only as the benchmark for how complete a screen should feel._
 
 ## The idea in one paragraph
 
@@ -36,7 +36,7 @@ Then:
 9. **Print, Email, notes, calls, tasks.** Print and Email sit in the record header (only when there is a printout). Notes, calls, tasks and emails are on the **Communication** tab, as in Omnicane.
 10. **Web addresses per screen** (`#/policies/POL/SIB/512`), so Back / Forward and shared links work, plus a breadcrumb.
 11. **Screens rebuilt in depth:** Leads (enhancement register ENH-001…036, WhatsApp, attachments), Opportunities (ENH-038…061, edit, lost reason, print), Vehicles Insured (new), Specification Slips (create, edit, insurer list, waiting days, Set Lost, every NetSuite section), Quotations (edit), Prospects (create on the SIB Prospect Form), Customers (new: create, edit, print client form).
-12. **Look:** sidebar that slides in like the Procurement portal, top bar with Back and breadcrumb. The "design F" restyle was tried and rolled back.
+12. **Look:** sidebar that slides in like the Procurement portal, top bar with Back and breadcrumb. The "design F" restyle was tried and rolled back. **New in 3.1:** on every list, **Export to Excel** now sits next to the **+ New …** button in the page header (it used to sit on a separate row below it), and all header buttons on every screen share one row, one height and one rounded style.
 
 One thing to know: when a list comes back empty from NetSuite (even without the 30-day limit), it **shows sample records with a note** so it can still be tested (`277fdc2`). Remember to remove this before SIB uses the portal for real, or users may mistake sample rows for real ones.
 

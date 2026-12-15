@@ -767,7 +767,18 @@
   .onf-save { width:100%; justify-content:center; margin-top:8px; }
   /* New opportunity side cards: attachments and audit log */
   .onf-side { display:flex; flex-direction:column; gap:16px; position:static; }
-  .fs-card { padding:20px 22px; }
+  .fs-card { padding:18px 20px; }
+  .fs-sticky { position:sticky; top:84px; align-self:start; }
+  .fs-card .fs-h { margin-bottom:12px; }
+  .fs-card .fs-drop { padding:14px 12px; border-radius:12px; }
+  .fs-card .fs-drop b { font-size:14px; }
+  .fs-card .fs-files { margin:12px 0 0; gap:0; }
+  .fs-card .fs-file { background:transparent; border-radius:0; padding:9px 0; border-top:1px solid #f0ece8; }
+  .fs-card .fs-file:first-child { border-top:0; }
+  .fs-card .fs-file b { font-size:13.5px; }
+  .fs-ev { display:flex; gap:10px; align-items:flex-start; }
+  .fs-dot { width:8px; height:8px; border-radius:50%; background:#1f1b17; margin-top:6px; flex:none; }
+  .fs-ev b { font-size:14px !important; }
   .fs-h { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#8a837c; }
   .fs-h svg { width:15px; height:15px; }
   .fs-s { font-size:14px; color:#8a837c; margin:6px 0 14px; }
@@ -2084,13 +2095,7 @@
     actions: [],
     customerForm: true,
     intro: 'Fill in the customer details and save. Fields marked * are required, as on the NetSuite form.',
-    side: [
-      { title: 'What happens next', steps: [
-        ['Customer created in NetSuite', 'On the SIB Customer Form, under Safelane Insurance Brokers Ltd'],
-        ['Print the client form', 'Client Form or Corporate Form, from the customer record'],
-        ['Raise an opportunity', 'Pick the customer on New opportunity']
-      ] }
-    ],
+    side: [],
     sections: [
       // Same sections on both forms; individuals add title, name, alt. email, mobile and home phone.
       { title: 'Primary Information', fields: [
@@ -2121,8 +2126,8 @@
         T('Mobile Phone', 't', '', CUS_IND),
         T('Home Phone', 't', '', CUS_IND),
         T('Fax', 't'),
-        T('Address Line 1', 't'), T('Address Line 2', 't'),
-        T('City', 't', 'e.g. Port Louis'), D(T('Country', 's', ['Mauritius', 'Other']), 'Mauritius')
+        // One box, as on the NetSuite form: line 1 = street, last line = town; split when saved.
+        T('Address', 'a', 'e.g. 11A Avenue Briquetterie, Sainte Croix\nPort Louis')
       ] },
       { title: 'Classification | Occupation Details', fields: [
         T('Primary Subsidiary', 'r', 'Safelane Insurance Brokers Ltd'),
@@ -4988,6 +4993,24 @@
   // The one way a required field is marked, on every form and popup.
   var REQ_STAR = ' <i class="req" aria-label="required">*</i>';
 
+  /**
+   * One address box -> NetSuite's address parts: first line = Address 1,
+   * last line = City, anything between = Address 2. A last line naming the
+   * country is taken off (Mauritius unless another country is written).
+   */
+  function splitAddress(text) {
+    var lines = String(text || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    var country = 'Mauritius';
+    if (lines.length > 1 && /^(republic of )?mauritius$/i.test(lines[lines.length - 1])) lines.pop();
+    if (lines.length === 1 && lines[0].indexOf(',') !== -1) {
+      // "12 Royal Road, Port Louis" on one line: last comma part is the town.
+      var parts = lines[0].split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+      if (parts.length > 1 && /^(republic of )?mauritius$/i.test(parts[parts.length - 1])) parts.pop();
+      if (parts.length > 1) lines = [parts.slice(0, -1).join(', '), parts[parts.length - 1]];
+    }
+    return { addr1: lines[0] || '', addr2: lines.length > 2 ? lines.slice(1, -1).join(', ') : '', city: lines.length > 1 ? lines[lines.length - 1] : '', country: country };
+  }
+
   /** Small line icons for the pill switches (Type, Identification Type). */
   var SEG_ICONS = {
     Company: '<path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 8h1M9 12h1M9 16h1M14 8h1M14 12h1M14 16h1"/>',
@@ -5392,12 +5415,12 @@
         '<button class="li-rm" ' + act('ffrm', String(i)) + ' aria-label="Remove ' + esc(f.name) + '">&times;</button></div>';
     }).join('') + '</div>' : '';
     var log = S.formLog.map(function (e) {
-      return '<div class="fs-ev"><b>' + esc(e.what) + '</b><small>' + esc(e.who) + ' - ' + esc(e.at) + '</small></div>';
+      return '<div class="fs-ev"><span class="fs-dot"></span><div><b>' + esc(e.what) + '</b><small>' + esc(e.who) + ' · ' + esc(e.at) + '</small></div></div>';
     }).join('');
-    return '<div class="card fs-card"><div class="fs-h">' + ICON.clip + 'Attachments</div>' +
-        '<div class="fs-s">Quotes, proposals and supporting documents.</div>' + files +
-        '<label class="fs-drop" data-formdrop="1">' + ICON.up + '<b>Drop files here or <u>browse</u></b><small>PDF, images, Word, Excel · max 8 MB</small>' +
-          '<input type="file" multiple class="form-file-input" hidden></label></div>' +
+    return '<div class="card fs-card"><div class="fs-h">' + ICON.clip + 'Attachments' +
+          (S.formFiles.length ? '<span class="fs-n">' + S.formFiles.length + '</span>' : '') + '</div>' +
+        '<label class="fs-drop" data-formdrop="1">' + ICON.up + '<b>Drop files or <u>browse</u></b><small>PDF, images, Word, Excel · max 8 MB</small>' +
+          '<input type="file" multiple class="form-file-input" hidden></label>' + files + '</div>' +
       '<div class="card fs-card"><div class="fs-h">' + ICON.clock + 'Audit log<span class="fs-n">' + S.formLog.length + '</span></div>' +
         '<div class="fs-log">' + log + '</div></div>';
   }
@@ -5918,7 +5941,7 @@
       (cur.compliance ? '<div class="cl-wrap">' + complianceEditorHtml() + '</div>'
         : '<div class="fgrid form-grid">' + cur.fields.filter(fieldShown).map(fieldHtml).join('') + '</div>') + '</div>';
     return '<div class="form-layout"><div class="form-main">' + formSectionsHtml(plain, meta) + tabCard + '</div>' +
-      '<div class="form-side">' + formSideCardsHtml() + formSideHtml(fd.def.side) + '</div></div>';
+      '<div class="form-side fs-sticky">' + formSideCardsHtml() + '</div></div>';
   }
 
   function formHtmlGeneric() {
@@ -5963,7 +5986,8 @@
         var t = f.type.replace('*', '');
         var raw = S.formVals[fKey(f.label)];
         var v = t === 's' ? selectState(f).val : t === 'c' ? raw === true : (raw === undefined ? '' : String(raw).trim());
-        if (f.label === 'Address Line 1' || (f.label === 'Address' && t === 't')) address.addr1 = v;
+        if (f.label === 'Address' && t === 'a') { var ap = splitAddress(v); address.addr1 = ap.addr1; address.addr2 = ap.addr2; address.city = ap.city; address.country = ap.country; }
+        else if (f.label === 'Address Line 1' || (f.label === 'Address' && t === 't')) address.addr1 = v;
         else if (f.label === 'Address Line 2') address.addr2 = v;
         else if (f.label === 'City') address.city = v;
         else if (f.label === 'Country') address.country = v;
@@ -6084,8 +6108,7 @@
         S.formVals[fKey('Passport Number')] = vals.custentity_itbs_passportnumber;
       }
       var a = d.address || {};
-      S.formVals[fKey('Address Line 1')] = a.addr1 || ''; S.formVals[fKey('Address Line 2')] = a.addr2 || '';
-      S.formVals[fKey('City')] = a.city || ''; S.formVals[fKey('Country')] = a.country || 'Mauritius';
+      S.formVals[fKey('Address')] = [a.addr1, a.addr2, a.city].filter(Boolean).join('\n');
       S.compLines = (d.compliance || []).map(function (l) { return { line: l.line, values: l.values || {}, texts: l.texts || {} }; });
       formLog('Loaded ' + id + ' from NetSuite for editing');
       render();

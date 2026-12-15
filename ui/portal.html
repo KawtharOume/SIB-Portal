@@ -1182,8 +1182,8 @@
     var el = IQ_T0 ? Date.now() - IQ_T0 : 0;
     // Before IQ_T0: the empty starting state (the intro hasn't begun). Then the intro, then
     // the finished lockup with its idle twinkle and shine (kept in step across re-renders by --el).
-    var state = !IQ_T0 || el < 0 ? '' : el < 2000 ? ' go' : ' done';
-    return '<div class="iq' + (dark ? ' dk' : '') + state + '" style="--t:.75;--el:' + Math.max(0, el) + 'ms;gap:' + (dark ? 1 : 9) + 'px" role="img" aria-label="InsurIQ">' +
+    var state = !IQ_T0 || el < 0 ? '' : el < 1600 ? ' go' : ' done';
+    return '<div class="iq' + (dark ? ' dk' : '') + state + '" style="--t:.6;--el:' + Math.max(0, el) + 'ms;gap:' + (dark ? 1 : 9) + 'px" role="img" aria-label="InsurIQ">' +
       iqMark(w || 40, false, dark ? 'side' : 'login') + iqWord(fs || 30) + '</div>';
   }
   /** A loader with its words, for the "Loading…" placeholders. */
@@ -8697,9 +8697,8 @@
       if ((waited >= 1300 && INFLIGHT === 0) || waited >= 8000) {
         clearInterval(tick);
         sp.classList.add('out');
-        // The sidebar / sign-in lockup plays its intro once the loading screen has faded away.
-        IQ_T0 = Date.now() + 480; render();
-        setTimeout(render, 500);
+        // The sidebar / sign-in lockup plays its intro as the loading screen fades (no extra wait).
+        IQ_T0 = Date.now(); render();
         setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 500);
       }
     }, 100);

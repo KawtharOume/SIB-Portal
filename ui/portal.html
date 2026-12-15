@@ -1020,11 +1020,12 @@
   .fld:focus, .li-in:focus, .fld.f-in:focus { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(28,26,24,.06); }
   .search:focus { box-shadow:0 0 0 3px rgba(28,26,24,.06), 0 1px 2px rgba(28,26,24,.06); }
   .of-search:focus-within { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(28,26,24,.06); }
-  /* InsurIQ mark (see iqMark / iqWord / iqLoader), in Itelligence red and grey. --t scales the timing (1 = loading screen,
+  /* InsurIQ mark (see iqMark / iqWord / iqLoader), coloured and lettered like KinetIQ: grey name, solid red IQ,
+     grey tagline with a red last word, Titillium Web. --t scales the timing (1 = loading screen,
      .45 = sidebar), --el skips ahead so a re-render mid-intro carries on instead of restarting. */
-  .iq { --c1:#EC1F27; --c2:#8E8E92; --cw:#1F2A33; --bg:#fff; --c3:#F3E3E4; --t:1; --el:0s;
+  .iq { --c1:#EC1F27; --c2:#6D6D70; --cw:#828486; --ct:#6D6D70; --bg:#fff; --c3:#E6E6E8; --t:1; --el:0s;
     display:flex; align-items:center; gap:14px; font-family:'Titillium Web', var(--oj-font), sans-serif; }
-  .iq.dk { --cw:#fff; --bg:var(--side-bg, #312d2a); --c3:#4a3d3e; }
+  .iq.dk { --c1:#F0333A; --c2:#8C8D91; --cw:#fff; --ct:#CBD2D7; --bg:var(--side-bg, #312d2a); --c3:#4A4A4E; }
   .iq-mk { overflow:visible; flex:none; }
   .iq-tx { display:flex; flex-direction:column; }
   .iq-ring { fill:none; stroke:var(--c2); stroke-width:2.5; opacity:0; transform-box:fill-box; transform-origin:center; }
@@ -1037,10 +1038,10 @@
   .iq.go .iq-ln { animation:iqDraw calc(.35s*var(--t)) ease-out calc((.15s + var(--k)*.03s)*var(--t) - var(--el)) forwards, iqTol calc(.3s*var(--t)) ease calc(.6s*var(--t) - var(--el)) forwards; }
   .iq-nd { fill:var(--c1); opacity:0; }
   .iq.go .iq-nd { animation:iqFly calc(.5s*var(--t)) cubic-bezier(.2,.9,.3,1) calc(var(--k)*.03s*var(--t) - var(--el)) both, iqTow calc(.3s*var(--t)) ease calc(.6s*var(--t) - var(--el)) forwards, iqTw 2.6s ease-in-out calc(3s + var(--k)*.37s) infinite; }
-  .iq-word { display:flex; align-items:baseline; font-weight:700; letter-spacing:-.035em; line-height:1; color:var(--cw); }
+  .iq-word { display:flex; align-items:baseline; font-weight:700; letter-spacing:0; line-height:1; color:var(--cw); }
   .iq-ch { display:inline-block; opacity:0; transform:translateY(.45em); filter:blur(6px); }
   .iq.go .iq-ch { animation:iqRise calc(.55s*var(--t)) cubic-bezier(.2,.8,.2,1) calc((.1s + var(--i)*.05s)*var(--t) - var(--el)) forwards; }
-  .iq-g { color:transparent; background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.9) 50%,transparent 60%), linear-gradient(90deg,var(--c1),var(--c2));
+  .iq-g { color:transparent; background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.9) 50%,transparent 60%), linear-gradient(90deg,var(--c1),var(--c1));
     background-size:300% 100%, 200% 100%; background-position:130% 0, var(--bp) 0; -webkit-background-clip:text; background-clip:text; }
   .iq.go .iq-g { animation:iqRise calc(.55s*var(--t)) cubic-bezier(.2,.8,.2,1) calc((.1s + var(--i)*.05s)*var(--t) - var(--el)) forwards, iqShine 1s ease-in-out calc(1s*var(--t) - var(--el)), iqShine2 6s ease-in-out 6s infinite; }
   .iq-q { position:relative; margin-right:.22em; }
@@ -1049,7 +1050,8 @@
   .iq-qt .k { stroke:var(--bg); stroke-width:7.5; }
   .iq-qt .v { stroke:var(--c2); stroke-width:3.8; }
   .iq.go .iq-qt path { animation:iqDraw calc(.35s*var(--t)) ease-out calc(.75s*var(--t) - var(--el)) forwards; }
-  .iq-tag { font-size:12.5px; font-weight:600; letter-spacing:.13em; text-transform:uppercase; color:var(--c2); margin-top:10px; white-space:nowrap; }
+  .iq-tag { font-size:16px; font-weight:600; letter-spacing:.01em; color:var(--ct); margin-top:8px; white-space:nowrap; }
+  .iq-tag .iq-w:last-child { color:var(--c1); }
   .iq-w { display:inline-block; opacity:0; transform:translateY(6px); filter:blur(3px); }
   .iq.go .iq-w { animation:iqRise .45s ease calc((.5s + var(--i)*.08s)*var(--t) - var(--el)) forwards; }
   .iq-pb { height:3px; border-radius:2px; background:var(--c3); overflow:hidden; margin-top:14px; }
@@ -1064,7 +1066,7 @@
   .iq.done .iq-nd { animation:iqTw 2.6s ease-in-out calc(var(--k)*-.37s - var(--el)) infinite; }
   .iq.done .iq-g { animation:iqShine2 6s ease-in-out calc(1.5s - var(--el)) infinite; }
   /* Loader */
-  .iq-ldr { --c1:#EC1F27; --c2:#8E8E92; --c3:#F3E3E4; flex:none; }
+  .iq-ldr { --c1:#EC1F27; --c2:#6D6D70; --c3:#E6E6E8; flex:none; }
   .iq-lt { fill:none; stroke:var(--c3); stroke-width:8; stroke-linejoin:round; }
   .iq-lc, .iq-lh { fill:none; stroke-width:8; stroke-linecap:round; stroke-linejoin:round; animation:iqRun 1.3s linear infinite; }
   .iq-lc { stroke:var(--c1); stroke-dasharray:30 70; }

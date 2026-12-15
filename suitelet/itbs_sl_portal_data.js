@@ -25,9 +25,9 @@
 define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_files',
   '../lib/portal_leads', '../lib/portal_vehicle', '../lib/portal_opportunity', '../lib/portal_audit',
   '../lib/portal_perms', '../lib/portal_records', '../lib/portal_actions', '../lib/portal_validation',
-  '../lib/portal_history', '../lib/portal_docs', '../lib/portal_covers', '../lib/portal_specs'],
+  '../lib/portal_history', '../lib/portal_docs', '../lib/portal_covers', '../lib/portal_specs', '../lib/portal_ai'],
 (log, identity, portalData, portalFiles, portalLeads, portalVehicle, portalOpp, audit,
-  perms, portalRecords, portalActions, valid, history, docs, portalCovers, portalSpecs) => {
+  perms, portalRecords, portalActions, valid, history, docs, portalCovers, portalSpecs, portalAi) => {
 
   const TYPES = perms.TYPES;
   const MODULE = {
@@ -423,6 +423,20 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
     }
   }
 
+  /* ---------------- Ask AI (N/llm over the user's own records) ---------------- */
+
+  function handleAskAi(res, body, user, p) {
+    try {
+      const out = portalAi.ask(body, p, user);
+      audit.write({ action: 'askAi', module: 'Portal', ok: true,
+        message: 'Ask AI (' + out.source + '): ' + String(body.question || '').slice(0, 250), user: who(user) });
+      ok(res, out);
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data askAi failed', details: err });
+      fail(res, err.message || 'Ask AI could not answer right now.');
+    }
+  }
+
   function simple(res, fn, failMsg) {
     try { ok(res, fn()); }
     catch (err) { log.error({ title: 'itbs_sl_portal_data: ' + failMsg, details: err }); fail(res, err.message || failMsg); }
@@ -513,6 +527,7 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'fleetOptions': simple(res, () => portalCovers.fleetOptions(findRow('endorsements', body.id, p)), 'Could not load the fleets.'); return;
       case 'fleetVehicles': simple(res, () => portalCovers.fleetVehicles(findRow('endorsements', body.id, p), body.fleet), 'Could not load the vehicles.'); return;
       case 'saveFleet': handleCoverSave(res, body, user, p, true); return;
+      case 'askAi': handleAskAi(res, body, user, p); return;
       case 'audit':
         // A note from the portal itself (e.g. a screen action with no NetSuite write).
         audit.write({ action: String(body.action || 'portal').slice(0, 290), module: String(body.module || 'Portal').slice(0, 60), ok: true, user: who(user) });

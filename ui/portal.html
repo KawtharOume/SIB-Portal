@@ -7336,6 +7336,7 @@
     redwoodCase(root);
     if (S.authed) saveLocation();
     if (typeof navApply === 'function') navApply();
+    if (typeof AI !== 'undefined' && AI) askAiSync();
     if (keep) {
       var back = root.querySelector('[data-bind="' + keep.bind + '"]');
       if (back) { back.focus(); if (keep.pos !== null && back.setSelectionRange) { try { back.setSelectionRange(keep.pos, keep.pos); } catch (e) {} } }
@@ -8104,6 +8105,184 @@
   });
   window.addEventListener('resize', navApply);
   navApply();
+
+  /* ============================================================
+     Ask AI - assistant on every screen (same design as the Omnicane
+     procurement portal's AI agent). Lives outside #sib-root so a
+     re-render never wipes the conversation. The data Suitelet's
+     'askAi' op finds the records the question is about (within the
+     user's portal role), asks NetSuite's N/llm, and returns the answer
+     with links that open each record here.
+     ============================================================ */
+  var AI = { open: false, busy: false, hist: [], seq: 0, wired: false };
+  try { AI.hist = JSON.parse(sessionStorage.getItem('sib_ask_ai') || '[]') || []; } catch (e) { AI.hist = []; }
+  var AI_SUGGEST = {
+    home: ['Which placing orders are waiting for approval?', 'Which policies are due for renewal?', 'Show unpaid customer invoices'],
+    leads: ['Show leads created this month', 'Which leads are not yet qualified?'],
+    prospects: ['Which prospects still need a CRA?', 'Show prospects created this month'],
+    customers: ['Find a customer by name', 'Which customers have unpaid invoices?'],
+    opportunities: ['Show opportunities created this month', 'Which opportunities close soonest?'],
+    specs: ['Show specification slips this month'],
+    quotations: ['Show quotations this month', 'Which quotations are not yet placed?'],
+    cra: ['Which risk assessments are pending approval?'],
+    placing: ['Which placing orders are waiting for approval?'],
+    bills: ['Show vendor bills this month'],
+    policies: ['Which policies are due for renewal?', 'Show policies issued this month'],
+    invoices: ['Show unpaid customer invoices', 'Which invoices are overdue?'],
+    payments: ['Show payments received this month'],
+    endorsements: ['Show recent endorsements'],
+    claims: ['Show open claims'],
+    record: ['Summarise this record', 'What is the next step on this record?', 'What else do we have for this client?']
+  };
+  function aiSave() { try { sessionStorage.setItem('sib_ask_ai', JSON.stringify(AI.hist.slice(-20))); } catch (e) {} }
+  function aiEl(id) { return document.getElementById(id); }
+  function aiCtx() {
+    if (S.screen === 'record' && S.type && S.id) return { screen: 'record', resource: S.type, id: S.id, label: (SINGULAR[S.type] || '') + ' ' + S.id };
+    if (S.screen === 'list' && S.type) return { screen: 'list: ' + (TITLES[S.type] || S.type), resource: S.type, label: TITLES[S.type] };
+    return { screen: S.screen || 'home', label: '' };
+  }
+  function aiFmt(text) {
+    var lines = esc(text).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').split(/\n/), out = '', inList = false;
+    lines.forEach(function (l) {
+      var m = l.match(/^\s*[-•*]\s+(.*)$/);
+      if (m) { if (!inList) { out += '<ul>'; inList = true; } out += '<li>' + m[1] + '</li>'; }
+      else { if (inList) { out += '</ul>'; inList = false; } if (l.trim()) out += '<p>' + l + '</p>'; }
+    });
+    return out + (inList ? '</ul>' : '');
+  }
+  function aiBuild() {
+    if (AI.wired || !document.body) return; AI.wired = true;
+    var css = document.createElement('style');
+    css.textContent =
+      '#aiFab{position:fixed;right:18px;bottom:46px;z-index:900;display:none;align-items:center;gap:8px;height:44px;padding:0 18px 0 12px;border:0;border-radius:999px;background:var(--primary,#1c1a18);color:#fff;font:600 14px/1 var(--oj-font,sans-serif);box-shadow:0 10px 26px rgba(28,26,24,.28);cursor:pointer}' +
+      '#aiFab:hover{background:var(--primary-hover,#000)}#aiFab .ai-dot{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#9fd6e6,#227e9e 65%,#155a73);display:flex;align-items:center;justify-content:center;color:#fff}' +
+      '#aiPanel{position:fixed;top:12px;right:12px;bottom:12px;width:420px;max-width:calc(100vw - 24px);z-index:901;background:#fff;border:1px solid var(--edge,#ece8e4);border-radius:18px;box-shadow:0 24px 60px rgba(22,21,19,.22);display:none;flex-direction:column;overflow:hidden;font-family:var(--oj-font,sans-serif);color:#161513}' +
+      '#aiPanel.open{display:flex}#aiHead{padding:14px 16px;border-bottom:1px solid #f0ece8;display:flex;align-items:center;gap:10px}' +
+      '#aiHead .ai-logo{width:34px;height:34px;border-radius:10px;background:var(--primary,#1c1a18);display:flex;align-items:center;justify-content:center;color:#9fd6e6}' +
+      '#aiHead .ai-t{font-size:15px;font-weight:700}#aiCtx{font-size:12px;color:#8a837c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '#aiHead button{border:0;background:none;cursor:pointer;color:#8a837c;font:600 12px var(--oj-font,sans-serif)}#aiClose{width:30px;height:30px;border-radius:8px!important;background:#f4f2ef!important;font-size:18px!important;color:#5c5650!important}' +
+      '#aiMsgs{flex:1;overflow-y:auto;padding:14px 16px;background:#faf9f7}' +
+      '.ai-u{display:flex;justify-content:flex-end;margin:8px 0}.ai-u div{max-width:85%;padding:9px 12px;border-radius:14px 14px 4px 14px;background:var(--primary,#1c1a18);color:#fff;font-size:13.5px;line-height:1.45;white-space:pre-wrap}' +
+      '.ai-a{margin:8px 0}.ai-b{max-width:95%;padding:10px 12px;border-radius:14px 14px 14px 4px;background:#fff;border:1px solid #ece8e4;font-size:13.5px;line-height:1.5}' +
+      '.ai-b p{margin:2px 0}.ai-b ul{margin:4px 0 4px 18px;padding:0}.ai-b li{margin:2px 0}.ai-b .ai-err{color:var(--oj-danger,#b3311f)}' +
+      '.ai-src{font-size:10.5px;color:#a39d97;margin-top:6px}' +
+      '.ai-chip{display:inline-flex;margin:4px 6px 0 0;padding:6px 10px;border:1px solid #e4e1dd;border-radius:999px;background:#fff;font:600 12px/1.2 var(--oj-font,sans-serif);color:#3a3631;cursor:pointer;text-align:left}.ai-chip:hover{border-color:#1c1a18}' +
+      '.ai-link{display:flex;align-items:center;gap:8px;width:100%;margin-top:6px;padding:8px 10px;border:1px solid #ece8e4;border-radius:10px;background:#fff;cursor:pointer;text-align:left;font:inherit}.ai-link:hover{border-color:#227e9e;background:#f4f9fb}' +
+      '.ai-link .k{font-size:11px;font-weight:700;color:#8a837c;min-width:92px}.ai-link .n{flex:1;font-size:13px;font-weight:600;color:#161513;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ai-link .s{font-size:11.5px;color:#5c5650}.ai-link .g{color:#227e9e;font-weight:700}' +
+      '#aiFoot{padding:10px 12px;border-top:1px solid #f0ece8;background:#fff}#aiRow{display:flex;gap:8px;align-items:flex-end}' +
+      '#aiInput{flex:1;min-height:40px;max-height:120px;padding:10px 12px;border:1px solid #e4e1dd;border-radius:12px;font:500 13.5px/1.35 var(--oj-font,sans-serif);resize:none;outline:none;box-sizing:border-box}#aiInput:focus{border-color:#227e9e;box-shadow:0 0 0 3px rgba(34,126,158,.15)}' +
+      '#aiSend{width:40px;height:40px;border:0;border-radius:12px;background:var(--primary,#1c1a18);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}' +
+      '.ai-note{font-size:10.5px;color:#a39d97;margin-top:6px}.ai-empty{padding:24px 8px;text-align:center;color:#8a837c;font-size:13px;line-height:1.55}.ai-empty b{display:block;font-size:15px;color:#3a3631;margin-bottom:6px}' +
+      '.ai-busy{margin:8px 0;font-size:13px;color:#8a837c}';
+    document.head.appendChild(css);
+    var spark = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"></path></svg>';
+    var fab = document.createElement('button');
+    fab.id = 'aiFab'; fab.type = 'button'; fab.setAttribute('aria-label', 'Ask AI');
+    fab.innerHTML = '<span class="ai-dot">' + spark + '</span>Ask AI';
+    document.body.appendChild(fab);
+    var p = document.createElement('div');
+    p.id = 'aiPanel'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Ask AI');
+    p.innerHTML = '<div id="aiHead"><span class="ai-logo">' + spark.replace(/14/g, '17') + '</span>' +
+        '<div style="flex:1;min-width:0"><div class="ai-t">Ask AI</div><div id="aiCtx"></div></div>' +
+        '<button id="aiClear" type="button" title="New conversation">Clear</button>' +
+        '<button id="aiClose" type="button" title="Close" aria-label="Close">&times;</button></div>' +
+      '<div id="aiMsgs"></div>' +
+      '<div id="aiFoot"><div id="aiSugg" style="margin-bottom:6px"></div>' +
+        '<div id="aiRow"><textarea id="aiInput" rows="1" placeholder="Ask about this page, a record number or a client…"></textarea>' +
+        '<button id="aiSend" type="button" aria-label="Send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"></path><path d="M22 2 15 22l-4-9-9-4 20-7z"></path></svg></button></div>' +
+        '<div class="ai-note">Answers come from NetSuite records your portal role can see. AI can make mistakes - open the linked record to confirm.</div></div>';
+    document.body.appendChild(p);
+    fab.onclick = function () { aiOpen(true); };
+    aiEl('aiClose').onclick = function () { aiOpen(false); };
+    aiEl('aiClear').onclick = function () { AI.hist = []; AI.seq++; AI.busy = false; aiSave(); aiRender(); };
+    aiEl('aiSend').onclick = function () { aiAsk(aiEl('aiInput').value); };
+    var inp = aiEl('aiInput');
+    inp.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiAsk(this.value); } if (e.key === 'Escape') aiOpen(false); });
+    inp.addEventListener('input', function () { this.style.height = 'auto'; this.style.height = Math.min(120, this.scrollHeight) + 'px'; });
+    p.addEventListener('click', function (e) { e.stopPropagation(); });
+    aiRender();
+  }
+  function aiOpen(v) {
+    AI.open = !!v;
+    aiEl('aiPanel').classList.toggle('open', AI.open);
+    askAiSync();
+    if (AI.open) { aiCtxRender(); aiRender(); setTimeout(function () { var i = aiEl('aiInput'); if (i) i.focus(); }, 50); }
+  }
+  /** Called after every render(): the button shows only once signed in. */
+  function askAiSync() {
+    aiBuild();
+    var fab = aiEl('aiFab'), panel = aiEl('aiPanel');
+    if (!fab) return;
+    if (!S.authed) { fab.style.display = 'none'; panel.classList.remove('open'); AI.open = false; return; }
+    fab.style.display = AI.open ? 'none' : 'flex';
+    if (AI.open) aiCtxRender();
+  }
+  function aiCtxRender() {
+    var c = aiCtx(), t = aiEl('aiCtx');
+    if (t) t.textContent = c.label ? 'Looking at: ' + c.label : 'Ask about clients, policies, invoices, claims…';
+    var s = aiEl('aiSugg'); if (!s) return;
+    var key = c.screen === 'record' ? 'record' : (c.resource || 'home');
+    var list = AI_SUGGEST[key] || AI_SUGGEST.home;
+    var sig = key + '|' + list.join('|');
+    if (s.getAttribute('data-sig') === sig) return;
+    s.setAttribute('data-sig', sig);
+    s.innerHTML = list.map(function (q) { return '<button type="button" class="ai-chip" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('');
+    Array.prototype.forEach.call(s.querySelectorAll('[data-q]'), function (b) { b.onclick = function () { aiAsk(b.getAttribute('data-q')); }; });
+  }
+  function aiBubble(m, i) {
+    if (m.role === 'user') return '<div class="ai-u"><div>' + esc(m.text) + '</div></div>';
+    var links = (m.links || []).map(function (l, j) {
+      return '<button type="button" class="ai-link" data-m="' + i + '" data-l="' + j + '"><span class="k">' + esc(l.kind) + '</span><span class="n">' + esc(l.label) + '</span>' +
+        (l.status ? '<span class="s">' + esc(l.status) + '</span>' : '') + '<span class="g">&rsaquo;</span></button>';
+    }).join('');
+    var fu = (m.followUps || []).map(function (q) { return '<button type="button" class="ai-chip" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('');
+    return '<div class="ai-a"><div class="ai-b">' + (m.error ? '<span class="ai-err">' + esc(m.text) + '</span>' : aiFmt(m.text)) + links +
+      (m.source === 'records' ? '<div class="ai-src">NetSuite AI was not available, so this lists the matching records.</div>' : '') +
+      '</div>' + (fu ? '<div>' + fu + '</div>' : '') + '</div>';
+  }
+  function aiRender() {
+    var box = aiEl('aiMsgs'); if (!box) return;
+    box.innerHTML = AI.hist.length
+      ? AI.hist.map(aiBubble).join('') + (AI.busy ? '<div class="ai-busy">Looking it up in NetSuite…</div>' : '')
+      : '<div class="ai-empty"><b>How can I help?</b>Ask about the record on screen, a record number (e.g. POL/SIB/512), a client, or things like unpaid invoices and policies due for renewal. Every record I mention links straight to it.</div>';
+    Array.prototype.forEach.call(box.querySelectorAll('[data-l]'), function (b) {
+      b.onclick = function () {
+        var m = AI.hist[Number(b.getAttribute('data-m'))], l = m && m.links[Number(b.getAttribute('data-l'))];
+        if (!l) return;
+        go('record', l.type, l.id); render();
+        if (window.innerWidth < 900) aiOpen(false);
+      };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-q]'), function (b) { b.onclick = function () { aiAsk(b.getAttribute('data-q')); }; });
+    box.scrollTop = box.scrollHeight;
+  }
+  /** Sample-data mode (no NetSuite): match the question against the records already in the page. */
+  function aiLocal(q) {
+    var words = q.toLowerCase().split(/[^a-z0-9\/]+/).filter(function (w) { return w.length >= 3; }), links = [];
+    Object.keys(TITLES).forEach(function (t) {
+      (S.data[t] || []).forEach(function (r) {
+        var hay = (String(r.id) + ' ' + String(r.name || '') + ' ' + String(r.insurer || '')).toLowerCase();
+        if (links.length < 8 && words.some(function (w) { return hay.indexOf(w) !== -1; }))
+          links.push({ type: t, id: r.id, kind: SINGULAR[t], label: r.id + (r.name ? ' · ' + r.name : ''), status: r.status || '' });
+      });
+    });
+    return { answer: (links.length ? 'This is sample data, so NetSuite AI is not connected. Records matching your question:' : 'This is sample data, so NetSuite AI is not connected. Ask AI answers from live NetSuite records once the portal runs in NetSuite.'),
+      links: links, followUps: [], source: 'sample' };
+  }
+  function aiAsk(q) {
+    q = String(q || '').trim(); if (!q || AI.busy) return;
+    var inp = aiEl('aiInput'); if (inp) { inp.value = ''; inp.style.height = 'auto'; }
+    var c = aiCtx();
+    var history = AI.hist.slice(-6).map(function (m) { return { role: m.role, text: m.text }; });
+    AI.hist.push({ role: 'user', text: q }); AI.busy = true; aiRender(); aiSave();
+    var my = ++AI.seq;
+    var done = function (m) { if (my !== AI.seq) return; AI.busy = false; AI.hist.push(m); aiRender(); aiSave(); };
+    if (!LIVE) { var loc = aiLocal(q); setTimeout(function () { done({ role: 'ai', text: loc.answer, links: loc.links, followUps: [], source: loc.source }); }, 300); return; }
+    postFull('askAi', { question: q, screen: c.screen, resource: c.resource || '', id: c.id || '', history: history }).then(function (j) {
+      if (!j || !j.data) done({ role: 'ai', error: true, text: (j && j.message) || 'Ask AI is not available right now. Please try again.' });
+      else done({ role: 'ai', text: j.data.answer, links: j.data.links || [], followUps: j.data.followUps || [], source: j.data.source });
+    });
+  }
 
   /* ============================================================
      Boot

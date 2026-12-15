@@ -1,350 +1,299 @@
 # SIB Portal: what to build on each screen
 
-_Updated 10 Dec 2026. Based on SIB's own NetSuite setup in SIB SB (8332859-sb1, subsidiary **Safelane Insurance Brokers Ltd**), with the Omnicane portal used only as the benchmark for how complete a screen should feel._
+_Version 3, updated 15 Dec 2026. Version 2 was written on 10 Dec. This version records what has been built since then (commits `f7b08e9` → `2c77998`, by Haya and Nusayhah) and what is still left. Based on SIB's own NetSuite setup in SIB SB (8332859-sb1, subsidiary 11, **Safelane Insurance Brokers Ltd**). The Omnicane portal is used only as the benchmark for how complete a screen should feel._
 
 ## The idea in one paragraph
 
-Everything SIB does already exists in NetSuite: the records, the fields, the statuses, the approval rules, the buttons ITBS added. The portal's job is to **show those same records and do those same actions in a simpler screen**. It should not invent its own rules. Where NetSuite already decides something (who approves, what number a record gets, what a button does), the portal should **ask NetSuite to do it** and then show the result. Omnicane is only the yardstick for *how complete* each screen should be (real data, real buttons, history, printing, emails), not for *how SIB works*.
+Everything SIB does already exists in NetSuite: the records, the fields, the statuses, the approval rules, the buttons ITBS added. The portal's job is to **show those same records and do those same actions in a simpler screen**. It should not invent its own rules. Where NetSuite already decides something (who approves, what number a record gets, what a button does), the portal asks NetSuite to do it and then shows the result. Omnicane is only the yardstick for *how complete* each screen should be, not for *how SIB works*.
 
-## How to read each screen
+## How to read this document
 
+Each section has a status:
+- **Done**: built and in git.
+- **Partly done**: works, but something listed under *Still to do* is missing.
+- **Not started**: nothing built yet.
+
+Then:
 - **What it's for**: the job the screen does for SIB staff.
-- **Today**: what the portal does right now.
-- **Tasks**: what to build, numbered. Each task says what the user does, what happens in NetSuite, and anything to watch out for.
+- **What changed since v2**: what was built, in plain words.
+- **Still to do**: numbered tasks. Each says what the user does, what happens in NetSuite, and anything to watch out for.
 - **Nice to have**: extras for later.
 
----
-
-## Part A. Things every screen needs (do these first)
-
-These sit underneath all the screens. Without them a screen can look right but not actually work.
-
-### A1. Make the buttons actually do something
-**The problem:** in live mode, buttons like *Convert to Opportunity*, *Approve* and *Reject* send a request called `action` to the server, and the server doesn't know it, so it replies "Unsupported operation". Nothing happens in NetSuite.
-**The task:** add an `action` handler to `suitelet/itbs_sl_portal_data.js`. It receives "which record, which button", checks that the signed-in user is allowed to press it, does the step in NetSuite, writes the audit log, and tells the screen which record to open next. One small function per button, kept in its own `lib/` file per record (like `portal_leads.js` already is).
-
-### A2. Show real data on every list
-**The problem:** only Leads, Prospects, Opportunities and Quotations read from NetSuite. The other 9 lists show rows typed into `portal.html` on 9 Sep.
-**The task:** add each remaining list to `lib/portal_data.js` with a SuiteQL query, **limited to subsidiary 11** (this NetSuite account also holds Speedfreight and other companies, so without that filter SIB staff would see their records). Insurance Policy needs one NetSuite permission added to the integration role first (it currently answers 403).
-
-### A3. Search and filters that look at everything
-**The problem:** search and the Motor / Non-Motor / rep buttons only look at the 25 rows on screen. The rep names are typed into the code.
-**The task:** send the search text, date range and filters to the server and add them to the SuiteQL query (as parameters, never pasted into the SQL text). Open each list on the last 30 days so it's fast, with a date picker to go further back. Fill the rep / insurer / class filter options from NetSuite.
-
-### A4. Open the full record, not just the list row
-**The problem:** when you open a record, the portal only shows the few columns it had in the list. Some fields are made up (sales rep "K. Dowlut", quotation expiry "10/09/2026", cover lines worked out from the premium).
-**The task:** add a `getRecord` operation per record type that loads the whole NetSuite record (header fields + lines + related records) and fill the detail screen from it. Remove every made-up value.
-
-### A5. Copy what NetSuite's browser-side scripts check
-**Why:** when the portal saves a record, NetSuite runs the **User Event** scripts (the ones marked UE), but **not** the **Client** scripts (marked CS). Client scripts only run in NetSuite's own browser form. SIB has several, and the portal must repeat their checks itself:
-
-| Record | Client script in NetSuite | What the portal must repeat |
-|---|---|---|
-| Lead | SFL \| CS \| Lead Name Duplications | Warn when a lead with the same name already exists |
-| Opportunity, Quotation, PO, Invoice | ITBS \| CS \| Set new amount | Recalculate the amount the same way when lines change |
-| Endorsement | ITBS \| CS \| Set Difference Endorsement | Work out the difference in sum insured / premium |
-| Risk Assessment | ITBS \| CS \| Get Risk Profile Lines | Load the questions for the chosen risk profile |
-| Credit Memo | ITBS \| CS \| Credit Memo Validation | Same validation before saving |
-| Invoice | ITBS \| CS \| Disable Due Date Field | Don't let the user change the due date |
-
-Before building each form, open the script file in the File Cabinet and copy its rules into the portal's server code.
-
-### A6. Use the same buttons ITBS already built in NetSuite
-SIB's NetSuite already has buttons added by ITBS scripts. The portal's buttons should **do the same thing**, ideally by calling the same code, not a new copy:
-
-| Record | NetSuite script | Button it adds |
-|---|---|---|
-| Customer | ITBS \| UE \| BTN \| Customer | Print (client / CIF printout) |
-| Customer | ITBS \| UE \| On Hold Btn / Un Hold Customer | Put a client on hold / take off hold |
-| Prospect | ITBS \| UE \| PROSPECT \| BTN | Prospect button (check what it does, likely Print CIF / convert) |
-| Specification Slip | ITBS \| UE \| Specification slip modal | The pop-up used to fill cover details |
-| Quotation (Estimate) | ITBS \| UE \| Create PO Btn | **Create Placing Order** |
-| Endorsement | ITBS \| UE \| Cover Detail Btn / Set Fleet Detail Btn | Edit cover details, edit fleet vehicles |
-| Endorsement | TBS \| UE \| Update Policy From Endorse | Updates the policy when the endorsement is saved (runs by itself) |
-| Invoice / Credit Memo | ITBS \| UE \| Display E-Inv Button + E-Invoice Handler | Send the invoice to MRA (e-invoicing) |
-
-### A7. Who can do what, checked on the server
-**The problem:** the Roles & Permissions screen is a fixed table in the code, and "can approve" is only checked in the browser. The server only checks that someone is signed in.
-**The task:** add tick-boxes to the **SIB Portal Role** record (`customrecord_itbs_smp_role`) for each record type: *View*, *Create*, *Edit*, plus special rights (*Set slip Won*, *Approve CRA*, *Issue policy*, *Accept payment*). Read them at sign-in and check them in every server operation. Hide buttons the user can't use (a view-only role sees no *New* button). Also decide each role's scope, for example a CSO sees only their own clients and a Team Leader sees the team's.
-
-### A8. History on every record
-**The problem:** the server already writes every portal action to **SIB Portal Audit Log**, but the Audit Trail screen only shows what happened in your browser since you opened it, and it empties on refresh.
-**The task:** read the audit log from NetSuite. Show it on the Audit Trail screen with filters, and as a side panel on each record ("who did what on this record and when"), adding NetSuite's own system notes (field X changed from A to B).
-
-### A9. Printing, emailing and notes
-- **Print:** use NetSuite's own PDF templates (the same printout as in NetSuite), shown in a preview with Print and Download. Today *Print CIF* and *Print Quotation* only show a message.
-- **Email:** send a record's PDF to the client or insurer from NetSuite, so the email is saved on the record's *Communication* tab.
-- **Notes and activities:** add a note, log a call, create a task, on any record. Leads already show activities, but read-only.
-
-### A10. Links that survive a refresh
-Put the open screen and record in the web address (for example `#/policies/POL-SIB-512`) so refresh, back and shared links work. Show a breadcrumb trail (Dashboard › Policies › POL/SIB/512).
+"Built" means the code is in git. How to test each part in the sandbox is in [portal-changes-A1-A10.md](portal-changes-A1-A10.md).
 
 ---
 
-## Part B. How approvals work at SIB (not the same as Omnicane)
+## What changed since v2, in short
 
-Omnicane uses a custom approval engine built inside its portal. **SIB doesn't need one, because SIB already has approvals set up in NetSuite.** The portal should use them.
+1. **The buttons work.** A new server step (`action`) does each next step in NetSuite, checks the user's role, writes the audit log, and opens the record it created.
+2. **All 13 lists read from NetSuite**, always limited to SIB (subsidiary 11), 25 rows per page.
+3. **Search and filters run in NetSuite**, not just on the rows on screen. Lists open on the last 30 days. Lists also have one-click views, your own saved views, and **Export to Excel**.
+4. **Record pages show the full NetSuite record** (fields, lines, linked records). Every made-up value was removed.
+5. **The browser-side NetSuite checks are copied to the server**: duplicate leads, Won needs an insurer, CRA lines must be scored, endorsement differences.
+6. **The ITBS buttons are ported**: Create Placing Order (line for line), Print CIF, Cover details, Fleet details.
+7. **Permissions come from the SIB Portal Role** and are checked on the server, with an own / team / all scope.
+8. **History**: an Audit Trail screen from NetSuite, and a History tab on every record that combines portal actions and NetSuite system notes in plain words.
+9. **Print, Email, notes, calls, tasks.** Print and Email sit in the record header (only when there is a printout). Notes, calls, tasks and emails are on the **Communication** tab, as in Omnicane.
+10. **Web addresses per screen** (`#/policies/POL/SIB/512`), so Back / Forward and shared links work, plus a breadcrumb.
+11. **Screens rebuilt in depth:** Leads (enhancement register ENH-001…036, WhatsApp, attachments), Opportunities (ENH-038…061, edit, lost reason, print), Vehicles Insured (new), Specification Slips (create, edit, insurer list, waiting days, Set Lost, every NetSuite section), Quotations (edit), Prospects (create on the SIB Prospect Form), Customers (new: create, edit, print client form).
+12. **Look:** sidebar that slides in like the Procurement portal, top bar with Back and breadcrumb. The "design F" restyle was tried and rolled back.
 
-What exists in SIB NetSuite today:
+One thing to know: when a list comes back empty from NetSuite (even without the 30-day limit), it **shows sample records with a note** so it can still be tested (`277fdc2`). Remember to remove this before SIB uses the portal for real, or users may mistake sample rows for real ones.
 
-| What gets approved | How NetSuite does it | Who approves | Waiting now |
+---
+
+## Part A. Things every screen needs
+
+| # | What | Status | What changed / what's left |
 |---|---|---|---|
-| **Placing Orders** (Purchase Orders to insurers) | **SuiteApprovals** rule *SIB Placing Slip Approval* (amount 0 and up, one level) | NetSuite group **SIB Placing Slip Motor**: any member can approve | 6 pending, 22 rejected |
-| **Internal Purchase Orders** (SIB buying for itself) | SuiteApprovals rule *SIB Internal Purchase Order Approval* | Group **SIB Purchase Order Internal** | (in the same PO counts) |
-| **Journals** | SuiteApprovals rule *SIB Journal Approval* | One employee (Bryan Yip Sing Cheung) | 298 pending, 875 rejected |
-| **Client Risk Assessments** | Fields on the Risk Assessment record (*Approval Status*, *Next Approver*, *Reject Reason*), driven by the script *ITBS \| UE \| Risk Assessment* | The next approver set on the record | 10 pending (all High risk) |
+| A1 | Buttons that do the step in NetSuite | **Done** | Server step `action` in `lib/portal_actions.js`: role check → find the record by its number within your scope → NetSuite step → audit entry → open the new record. Two steps still open NetSuite instead (Issue Policy, Create Customer Invoice), see C13 / C14. |
+| A2 | Real data on every list | **Done** | All 13 lists in `lib/portal_data.js`, subsidiary 11 only. **Left:** remove the sample fallback before go-live. |
+| A3 | Search and filters in NetSuite | **Done** | Search, date, status, rep, insurer, class, department filters sent as SuiteQL parameters; options from NetSuite; saved views; Export to Excel. |
+| A4 | Full record, not the list row | **Done** | `getRecord` in `lib/portal_records.js`: real fields, lines, linked records. Invented values removed. |
+| A5 | Copy NetSuite's browser-side checks | **Done** | `lib/portal_validation.js`. **Left:** add the check for each new form as it's built (CRA questions, endorsement create). |
+| A6 | Same logic as the ITBS buttons | **Mostly done** | Create Placing Order, Create Quotation / Specification, Set Won, Print CIF, Cover details, Fleet details ported. **Not ported:** MRA e-invoicing (the portal only shows NetSuite's MRA status). Hold / unhold turned out to be Speedfreight-only, so not needed. |
+| A7 | Permissions on the server | **Done** | `lib/portal_perms.js` reads the role on every request; buttons and menu items hidden; own / team / all scope; NetSuite Administrator gets full rights. **Left:** merge the two CSO role records (ids 1 and 2). Add the optional create / edit tick-boxes if SIB wants them separate from view. |
+| A8 | History on every record | **Done** | Audit Trail screen from the audit log record; History tab per record, shown as a plain timeline. |
+| A9 | Print, email, notes | **Done** | NetSuite PDF in a preview, email saved on the record, notes / calls / tasks on the Communication tab. |
+| A10 | Links that survive a refresh | **Done** | Hash routes, Back / Forward, breadcrumb, old links rewritten. |
+| A11 | **Ask AI** assistant on every screen | **Built, not yet tested in NetSuite** | New, 15 Dec. Same design as the Omnicane portal's AI agent. An *Ask AI* button (bottom right) opens a chat panel. Server step `askAi` (`lib/portal_ai.js`) finds the records the question is about (the record on screen, record numbers, client names, unpaid / overdue invoices, policies due for renewal, placing orders waiting for approval, lists by date), always within the user's portal role. It sends them to NetSuite's own AI (`N/llm`), which answers in a few lines, and each record it mentions is a link that opens it. If NetSuite AI is off or its free monthly usage is used up, it still answers by listing the matching records. Each question is written to the audit log. **Left:** upload `lib/portal_ai.js`, the data Suitelet and `portal.html`, and check that Generative AI is turned on in SIB SB (Setup > Company > Enable Features > SuiteCloud > *Generative AI*). |
 
-Two notes:
-- The *Invoice Approval Chain / Config / Level* records belong to **Speedfreight** (another company in the same account), not SIB. SIB invoices are not approved.
-- The approval matrix named in this repo's `lib/constants.js` (`customrecord_itbs_app_rule_matrix`) **does not exist in SIB's account**. Remove it from the plan.
+---
 
-**What the Approvals screen must do:**
-1. **List what's waiting for me.** Placing Orders and internal POs where `approvalstatus` = Pending Approval and I'm in the approver group named on the rule (or I'm a delegate, since SuiteApprovals has its own delegation screen). Risk Assessments where *Approval Status* = Pending and *Next Approver* = me. Show the amount, client, insurer, who asked, and how long it has been waiting.
-2. **Approve / Reject by pressing NetSuite's own button.** SuiteApprovals puts Approve / Reject buttons on the record through a workflow. From the portal, press that same button with `N/workflow.trigger` (record, workflow id, button action id), so SuiteApprovals writes its own history, emails and locks exactly as it does in NetSuite. Don't just change the status field, because that skips SuiteApprovals. Find the workflow and button ids in the sandbox first.
-3. **Ask for a reason on Reject.** SuiteApprovals has a reject-reason step. Capture the reason in the portal and pass it along.
-4. **Show the history.** Read SuiteApprovals' *Approval History* records for the transaction and show who approved or rejected, when, and why.
-5. **Risk Assessment approve / reject:** set the fields the same way the ITBS script expects (open `ITBS | UE | Risk Assessment` to confirm what it does on approval: it probably clears Next Approver and updates the client's "CRA Completed").
-6. **Nice to have:** a delegation shortcut that opens SuiteApprovals' own *Approval Delegation* page, and approve from the email link (SuiteApprovals already sends emails with links).
+## Part B. Approvals (SIB's own setup, not Omnicane's)
+
+**Status: Partly done.**
+
+**How SIB approves in NetSuite:** placing slips through **SuiteApprovals** (rule *SIB Placing Slip Approval*, group **SIB Placing Slip Motor**), internal POs through rule *SIB Internal Purchase Order Approval* (group **SIB Purchase Order Internal**), journals through *SIB Journal Approval* (Bryan Yip Sing Cheung), and Risk Assessments through their own approval fields.
+
+**What changed since v2:**
+- **Approve / Reject on a placing order** presses NetSuite's own workflow buttons, so SuiteApprovals keeps its history and emails. The reject reason is saved as a note. This needs **3 settings on the data Suitelet deployment** (workflow id, approve button id, reject button id). Without them the user gets a clear "not set" message.
+- **Approve / Reject on a Risk Assessment** from the CRA record. Approve is refused while any risk line is unscored.
+- The **Approvals screen** reads the real pending placing orders.
+
+**Still to do:**
+1. **Fill in the 3 workflow settings** on the deployment (flag F1). Until then, Approve / Reject on placing orders doesn't work in live.
+2. **Show only what's waiting for me.** The queue lists *every* pending placing order to anyone who can view placing orders. Filter it to the members of the SuiteApprovals group on the rule (and their delegates), so a CSO doesn't see approvals that aren't theirs.
+3. **Add Risk Assessments to the Approvals screen** (10 pending, all High risk), as a second tab, for users whose *Next Approver* field names them.
+4. **Separate placing slips from internal POs** using the same saved searches SuiteApprovals uses (4946 / 4947).
+5. **Show SuiteApprovals' own approval history** (its *Approval History* records) on the placing order, not just the portal's.
+6. **Nice to have:** a link to SuiteApprovals' delegation page, and Journals in the portal for the Accounts role, if SIB wants it.
 
 ---
 
 ## Part C. Screen by screen
 
-### C1. Sign-in
+### C1. Sign-in. Status: Partly done
 **What it's for:** let SIB staff in safely, without a NetSuite login.
-**Today:** password + optional Google Authenticator, a cookie that lasts 2 days. A demo role picker.
-**Tasks:**
-1. **Hide the demo role picker** in the live portal so nobody can pick a role they don't have.
-2. **Lock the account after several wrong passwords** (for example 5), unlock after 15 minutes or by an admin. Every failed and successful sign-in goes into the audit log.
-3. **Sign out after inactivity** (for example 1 hour, as Omnicane does), with a warning a few minutes before.
-4. **Forgot password:** send a one-time link by email that lets the user set a new password. Force a password change on first sign-in.
+**What changed since v2:** nothing.
+**Still to do:**
+1. **Forgot password is fake.** The button only shows "A reset link would be sent to …". Build a real one: email a one-time link (valid about 30 minutes) that lets the user set a new password on their SIB Portal Access record.
+2. **Lock the account after about 5 wrong passwords** for 15 minutes, or until an admin unlocks it. `lib/portal_auth.js` has no lockout today.
+3. **Sign out after inactivity** (for example 1 hour, as Omnicane does), with a warning first. Today the sign-in lasts 2 days.
+4. **Hide the "Sign in as" role picker** in the live portal. It's for the demo only.
 
-**Nice to have:** "last signed in on … from …" after login.
-
-### C2. Dashboard
+### C2. Dashboard. Status: Not started (live)
 **What it's for:** the first screen each morning, showing what needs doing and how the business is going.
-**Today:** every number comes from the sample rows. "+18% on August" and "Oldest is 2 days old" are typed in. The target is a fixed number.
-**Tasks:**
-1. **One server call that returns all dashboard figures** from NetSuite (subsidiary 11, and only the user's own book if their role is limited):
-   - Premium placed this month and this year (policies by start date).
-   - Placing orders waiting for approval: count and the oldest.
-   - Money clients owe: open invoice balance (469 open today), split by age (0–30, 31–60, 61–90, 90+ days).
-   - Open claims.
-   - **Policies to renew:** ending in the next 30 / 60 / 90 days (129 / 134 / 169 today).
-   - Open opportunities (989 in progress) and specification slips still *Submitted* (2,381).
-2. **Make every number clickable.** It opens the matching list already filtered (for example "Renewals – next 30 days"), with a chip to clear the filter.
-3. **"Needs your attention" from real rules:** placing orders waiting more than 2 days, slips submitted with no insurer answer after X days, overdue invoices on my clients, CRAs waiting for approval, policies ending this month that have no renewal started.
-4. **Target from NetSuite**, per rep or for the team (NetSuite sales quota, or a small custom record), instead of the fixed number.
+**What changed since v2:** only the "awaiting approval" count is live. Everything else is still worked out from the sample rows, and "+18% on August" and "Oldest is 2 days old" are still typed into the code.
+**Still to do:**
+1. **One server step (for example `dashboard`) returning SIB's real figures** (subsidiary 11, limited to the user's scope): premium placed this month and this year; open invoice balance by age (0–30 / 31–60 / 61–90 / 90+ days); open claims; **policies ending in 30 / 60 / 90 days** (129 / 134 / 169 today); placing orders waiting and the oldest; slips still Submitted.
+2. **Every number opens its list already filtered**, using the filters that already exist (A3).
+3. **"Needs your attention" from real rules:** placing orders waiting more than 2 days, slips Submitted 7+ days (the slip list already counts *waiting days*), overdue invoices on my clients, CRAs waiting for me, policies ending this month with no renewal started.
+4. **Target from NetSuite** (sales quota or a small custom record) instead of the fixed number.
 
-**Nice to have:** this year vs last year, a Team Leader view by rep, and a "Lead → Policy → Paid" tracker showing where cases get stuck.
+**Nice to have:** this year vs last year, Team Leader view by rep.
 
-### C3. Notifications
+### C3. Notifications. Status: Partly done
 **What it's for:** tell each user what changed that concerns them.
-**Today:** 5 messages typed into the code.
-**Tasks:**
-1. **Build the list from NetSuite for the signed-in user:** approvals waiting for me, my placing orders or CRAs approved or rejected, my clients' policies ending soon, my clients' invoices now overdue, claims on my clients updated.
-2. **Read / unread** stored in NetSuite (a small custom record per notification), a count on the sidebar, *Mark all read*, and a click opens the record.
+**What changed since v2:** in live mode the sample messages are gone. The screen lists placing orders awaiting approval, but only for users who can approve. Everyone else sees an empty page.
+**Still to do:**
+1. **Add notifications for everyone:** my clients' policies ending soon, my placing orders or CRAs approved / rejected, overdue invoices on my clients, claims on my clients updated, tasks assigned to me.
+2. **Read / unread stored in NetSuite** (a small custom record), a count on the sidebar, *Mark all read*, and a click opens the record.
 
-**Nice to have:** a daily email summary, and a scheduled script that sends renewal reminders at 60 / 30 / 7 days.
+**Nice to have:** a daily email summary, and renewal reminders by scheduled script.
 
-### C4. Approvals
-**What it's for:** one place to approve or reject what's waiting on you.
-**Today:** cards from the sample data. Buttons work only in demo mode.
-**Tasks:** everything in **Part B**: list what's waiting from SuiteApprovals and the Risk Assessment fields, approve / reject by pressing NetSuite's own button, reason on reject, history. Add tabs for *Placing Orders*, *Internal POs*, *Risk Assessments* (and *Journals* for the Accounts role, if SIB wants them in the portal).
+### C4. Approvals. Status: Partly done
+See **Part B**.
 
-### C5. Leads
+### C5. Leads. Status: Done (small items left)
 **What it's for:** capture a new enquiry (person or company) and follow it until it becomes an opportunity.
-**Today:** the most finished screen. A real list, create a lead with the right fields for company or individual, change its status, see its opportunities and activities, attachments.
-**Tasks:**
-1. **Convert to Opportunity, for real.** The user presses *Convert to Opportunity* on a qualified lead and fills in: policy class, motor / non-motor, expected close date. The server creates a NetSuite **Opportunity** for this lead (sales rep, department, location copied from the lead), and the portal opens the new opportunity.
-2. **Duplicate check before saving a new lead,** because NetSuite's duplicate-name check is a client script and doesn't run from the portal (see A5). Check name, NIC / passport, BRN, email and mobile. If a match exists, show it and let the user open it instead.
-3. **Edit the lead.** Today only the status can change. Let the user edit the other fields the create form already supports (same allowed-field list in `portal_leads.js`).
-4. **Log a call / send an email / add a task** from the lead (see A9). They appear in the lead's Activities.
-5. **Mark as lost** with a reason. **Reassign** to another sales rep (Team Leader only).
-6. **Remove or fill the empty columns.** "Line of business" and "Readiness" are always empty because those fields aren't used in NetSuite. Either drop them or agree with SIB on a field to use.
+**What changed since v2:**
+- **Convert to Opportunity works in NetSuite.** It asks for title, Motor / Non-Motor, policy class and expected close, creates the opportunity, and the lead becomes a prospect.
+- **Duplicate check** (name, NIC / passport, BRN, email, mobile) with *Create anyway*.
+- **The form follows the enhancement register (ENH-001…036):** Title label, Gender "Others", NIC / passport optional, Business Activity as NetSuite's own dropdown, Phone required, Home Phone removed, subsidiary hidden (always SIB), and for companies a required Contact Person (saved as a NetSuite contact) and Office Number.
+- **WhatsApp Number** (ENH-027).
+- **Attachments on the New lead form**, uploaded right after the lead is created.
+- **Saving no longer fails** on NetSuite-only mandatory fields.
+- Edit status, related opportunities and activities, Communication and History tabs.
 
-**Nice to have:** board view by status (drag a card to change it), import leads from a spreadsheet, automatic follow-up task two days after creation.
+**Still to do:**
+1. **Edit the whole lead**, not just its status (the allowed-field list already exists in `portal_leads.js`).
+2. **Mark as lost** with a reason, and **reassign** to another rep (Team Leader only).
+3. **Drop or fill "Line" and "Readiness"** on the list if they're still empty in NetSuite.
 
-### C6. Opportunities
+**Nice to have:** board view by status, import from a spreadsheet, automatic follow-up task.
+
+### C6. Opportunities. Status: Done (small items left)
 **What it's for:** a client wants cover. Record what they want and track the chance of winning it.
-**Today:** real list. The detail screen only shows list columns. Linked slips and quotations are sample data. The sales rep is typed in.
-**Tasks:**
-1. **Open the full opportunity** (A4): sales rep, client, policy class, motor / non-motor, vehicle (`custbody_itbs_ins_opportunity_vehicle`), cover type wanted, sum insured, probability, expected close.
-2. **Show the real linked records:** specification slips and quotations raised from this opportunity.
-3. **Create Specification Slip.** The user presses it, and the server creates a NetSuite **Specification Slip** (`customsale_itbs_ins_specif_slip`) linked to the opportunity, with client, class and vehicle copied, then opens it for the cover details.
-4. **New / edit opportunity form** saved to NetSuite (today the form exists but only saves in demo).
-5. **Close as lost** with the lost reason (NetSuite's win/loss reason).
+**What changed since v2:** full record from NetSuite; **create and edit** saved to NetSuite; register items ENH-038…061 (Motor and Non-Motor fields); a lost Motor opportunity needs a lost reason; **Print**; **Create Specification** copies the header, lines and first vehicle onto a new slip; Motor / Non-Motor picked in the Type field; vehicle link.
+**Still to do:**
+1. **Check the new-opportunity Save button.** In `saveForm`, an opportunity form clears the generic Save button. Make sure the opportunity form's own Save works for every role.
+2. **Nice to have:** pipeline board by status, weighted pipeline per rep.
 
-**Nice to have:** pipeline board by status, weighted pipeline per rep.
+### C7. Vehicles Insured (new screen). Status: Done
+**What it's for:** the vehicles linked to motor opportunities and slips.
+**What changed since v2:** new screen and record page, create a vehicle from an opportunity, print.
+**Still to do:** nothing planned. Check with SIB whether they also want a fleet view (Fleet / Vehicle Fleet records).
 
-### C7. Specification Slips
+### C8. Specification Slips. Status: Done (one big extra left)
 **What it's for:** describe the risk and covers so insurers can quote, then mark which insurer won.
-**Today:** sample data. The perils, construction and security text is invented, and the cover lines are calculated from the premium.
-**Tasks:**
-1. **Real list and record** from NetSuite (6,066 slips: 2,381 Submitted, 3,685 Won), with the real cover lines (*Specification Covers* / *Cover Details*: cover, sum insured, rate, premium) and the real perils / construction / security fields.
-2. **Create / edit slip.** Copy what NetSuite's *Specification slip modal* does for cover details (A6) and save to NetSuite. *Set Specification Cover on Header* runs by itself on save.
-3. **Set as Won.** The user picks the winning insurer and premium, and the slip status becomes Won in NetSuite.
-4. **Create Quotation** from a Won slip. The server creates the NetSuite **Quotation (Estimate)** linked to the slip and the opportunity, with the premium lines.
+**What changed since v2:**
+- **New slips save to NetSuite.** Picking the opportunity fills Type, Customer, Class, rep, department, location and vehicle. The period defaults to one year. Posting period, subsidiary and location are filled in for the user.
+- **Insurer** is a type-or-pick list of the insurers SIB uses.
+- **Edit** a saved slip: insurer, premium, sum insured, period, memo.
+- **Set Won** (needs an insurer), **Set Lost** with a reason, **Create Quotation** (refuses a duplicate).
+- **Cover details** pop-up (port of the ITBS one) and a **Premium lines** tab.
+- The page shows **every NetSuite section** in NetSuite's order. Unused NetSuite tabs and dead buttons were removed, and rare fields fold away.
+- The list shows **Waiting** days for Submitted slips (amber from 7, red from 14).
 
-**Nice to have (big win):** **send the slip to several insurers and compare their answers.** Email the slip PDF to 3–4 insurers, type in (or upload) each insurer's premium, excess and conditions, see them side by side, pick the winner. This is the idea of Omnicane's RFQ screen, applied to insurers. Later, a small insurer portal where insurers type their own quotes.
+**Still to do:**
+1. **Set Lost needs a "Lost" status** (status C) added to the slip type in NetSuite. Check it exists in the sandbox.
+2. **Nice to have (big win):** send the slip to several insurers, type in or upload each answer, and compare side by side (Omnicane's RFQ idea, for insurers).
 
-### C8. Quotations
-**What it's for:** the price you give the client, which becomes the placing order once accepted.
-**Today:** real list. The detail screen has typed-in expiry, probability, lead source and "created by". Lines are fake *PREMIUM / LEVY*. Stage is always "Processed".
-**Tasks:**
-1. **Open the full quotation** with its real lines (premium, levy, fees, tax), expiry date, sales rep, created by.
-2. **Create Placing Order.** The same as NetSuite's *Create PO* button (`ITBS | UE | Create PO Btn`). Find what that button calls and call the same thing, so the PO is built exactly as in NetSuite (insurer, premium, brokerage, links back to the quotation). Then open the new placing order.
-3. **Print Quotation** with NetSuite's quotation PDF template (A9).
-4. **Email the quotation to the client** with the PDF attached, saved on the record.
+### C9. Quotations. Status: Done
+**What it's for:** the price for the client, which becomes the placing order.
+**What changed since v2:** full record with real lines; **Edit** saved to NetSuite (with tax codes); **Create Placing Order** is a line-for-line port of the ITBS button (form map, item 4851 skipped, placing-order ref written back); **Print** and **Email** with the PDF.
+**Still to do (nice to have):** quote-expiry reminder, revised quotation as a new version.
 
-**Nice to have:** quote-expiry reminder, revised quotation (copy to a new version), client accepts online through a link.
+### C10. Risk Assessment (CRA). Status: Partly done
+**What it's for:** the compliance check on each client (Low / Medium / High). High risk needs approval.
+**What changed since v2:** live list and record with the risk lines; **Approve / Reject** from the record (Approve refused while lines are unscored; Reject makes NetSuite blacklist and deactivate the client).
+**Still to do:**
+1. **New assessment form.** Today *New* on this list **pretends to save** ("saved — write-back arrives with the data Suitelet") and nothing is created. Build it: pick the client and risk profile, load that profile's questions (copy NetSuite's *Get Risk Profile Lines*), score each, save. NetSuite's *ITBS | UE | Risk Assessment* works out the level and sends High risk for approval.
+2. **Periodic reviews due:** a filter or tab for clients whose review date has passed, with *Start review*.
+3. **Put pending CRAs on the Approvals screen** (Part B, task 3).
+4. **Warn on the placing order** when the client's CRA is missing, pending or High.
 
-### C9. Client Risk Assessment (CRA)
-**What it's for:** the compliance check on each client (Low / Medium / High risk) before placing cover. High risk needs approval.
-**Today:** sample data. The recommendation is a fixed sentence.
-**Tasks:**
-1. **Real list and record** from *Risk Assessment* (2,132 records): client, date, review type (On-boarding / Periodic Review), profile, total score, risk level, assessor note, approval status, next approver.
-2. **New assessment form.** The user picks the client and risk profile. The portal loads the questions for that profile (copy *Get Risk Profile Lines*, A5), the user answers, and the server saves. NetSuite's *ITBS | UE | Risk Assessment* works out the score and level and sends High risk for approval.
-3. **Approve / reject** from the Approvals screen (Part B).
-4. **Mark the client "CRA Completed"** when approved, if NetSuite's script doesn't already do it (check).
-5. **Periodic review:** list clients whose review is due (by the *Interval Review* / *Date of Review* fields) and let the user start the review from there.
+### C11. Prospects / CIF. Status: Done (small items left)
+**What it's for:** a lead that has an opportunity becomes a prospect. The CIF holds their full details.
+**What changed since v2:** **New prospect** saved on the SIB Prospect Form (default status *Prospect-02-In Discussion*), with the same duplicate, permission and audit checks as leads; attachments on the form; **Print CIF** runs the ITBS CIF Suitelets (individual and corporate); full record page.
+**Still to do:**
+1. **Edit a prospect** (if the customer edit doesn't already cover prospects, reuse it).
+2. **KYC documents checklist** per client type, with upload and a "received" tick.
+3. **DSU:** the record has 0 records in SIB. Ask SIB whether it's still used before building anything.
 
-**Nice to have:** warn on the placing order screen when the client's CRA is missing, pending or High risk.
+### C12. Customers (new screen). Status: Partly done
+**What it's for:** everything about one client on one page.
+**What changed since v2:** new list and record; **create** and **edit** customers; **Print client form** (Client Form for individuals, Corporate Form for companies).
+**Still to do:**
+1. **Tabs on the customer page** for policies (with end dates), quotations, endorsements, claims, invoices with balance, and payments, so this becomes the real "Client 360".
+2. **Statement of account:** print or email what the client owes.
 
-### C10. Prospects / CIF
-**What it's for:** a lead that has an opportunity becomes a prospect. The CIF (Client Information Form) holds their full details.
-**Today:** real list. Address, DSU and CIF status always show "-" or "Pending". *Print CIF* only shows a message.
-**Tasks:**
-1. **Open the full prospect:** contact details, addresses, KYC fields, PEP / blacklisted flags, CRA status, linked opportunities.
-2. **Print CIF.** Do what NetSuite's prospect / customer print button does (`ITBS | UE | PROSPECT | BTN`, `ITBS | UE | BTN | Customer`) and show the PDF.
-3. **Edit prospect details** and save to NetSuite.
-4. **KYC documents:** a checklist per client type (individual: NIC, proof of address; company: BRN, certificate of incorporation, directors' IDs), each with an upload and a "received" tick.
-5. **Drop or confirm the DSU part.** The DSU record has 0 records in SIB, so confirm with SIB whether it is still used before building it.
+### C13. Placing Orders. Status: Partly done
+**What it's for:** place the risk with the chosen insurer, approved before the insurer is billed.
+**What changed since v2:** live list and record; created from a quotation with the ITBS logic; **Approve / Reject** through the SIB workflow; **Create Vendor Bill** (PO turned into a bill) once approved.
+**Still to do:**
+1. **Workflow settings** (Part B, task 1).
+2. ***New* placing order pretends to save.** Placing orders should only be created from a quotation, so **hide the *New* button** on this list.
+3. **Commission:** show the brokerage and the net amount due to the insurer. Ask SIB whether the *Brokerage Commission* field or the *Commission Rates* record is right.
+4. **Email the placing slip to the insurer** after approval (Email already exists, so make it the suggested step).
 
-**Nice to have:** read the NIC / BRN certificate from an uploaded photo to fill fields.
+### C14. Vendor Bills (insurer bills). Status: Partly done
+**What it's for:** what SIB owes each insurer.
+**What changed since v2:** live list and record; created from an approved placing order.
+**Still to do:**
+1. ***Issue Policy* only opens NetSuite** (flag F2). Ask SIB how a policy is raised from a bill today, then build that step in the portal.
+2. ***New* vendor bill pretends to save.** Hide it (bills come from placing orders), or build it.
+3. **Pay an insurer:** one bill payment covering several bills.
 
-### C11. Clients (new screen, important)
-**What it's for:** everything about one client on one page. Today the information is spread across 13 screens.
-**Tasks:**
-1. **Client list** (customers of subsidiary 11) with search.
-2. **Client page** with tabs: details & KYC, CRA, **policies** (with end dates), quotations, endorsements, claims, invoices & balance, payments, notes & emails, documents.
-3. **Put on hold / take off hold,** the same as NetSuite's *On Hold* buttons (A6).
-4. **Statement of account:** print or email what the client owes.
+**Nice to have:** upload the insurer's debit note and let OCR + AI fill the bill (Omnicane's Quick Capture).
 
-### C12. Placing Orders
-**What it's for:** place the risk with the chosen insurer. It goes for approval before the insurer is billed.
-**Today:** sample data. Next approver and approval limit are typed in. Commission uses one fixed rate.
-**Tasks:**
-1. **Real list and record** (Purchase Orders of subsidiary 11: insurer, client, class, premium, brokerage, sum insured, status). Show **only placing slips** here, not SIB's own internal POs. Use the same rule SuiteApprovals uses to tell them apart (saved searches 4946 / 4947).
-2. **Approval** through SuiteApprovals (Part B). The record shows the real status, who it's waiting on (the *SIB Placing Slip Motor* group) and the history.
-3. **Real commission:** show the brokerage from the PO's *Brokerage Commission* field, or from *Commission Definition / Commission Rates* (confirm with SIB which one is right), and the net amount due to the insurer.
-4. **Email the placing slip to the insurer** with the PDF, once approved.
-5. **Create Vendor Bill** once approved: turn the PO into a bill in NetSuite (record transform) and open it.
+### C15. Policies. Status: Partly done
+**What it's for:** the policy issued by the insurer.
+**What changed since v2:** live list and full record, with linked opportunity, quotation, placing order and vehicle.
+**Still to do:**
+1. ***Create Customer Invoice* only opens NetSuite** (flag F2). Ask SIB, then build it.
+2. ***New* policy pretends to save.** Hide it until *Issue Policy* (C14) is built.
+3. **Cancel policy:** tick *Cancel Policy*, set the date and reason, and create the credit note when money is due back.
+4. **Print the policy schedule / cover note.**
+5. **Tabs** for the policy's endorsements, claims, invoices and payments (if not already in the related records).
 
-### C13. Vendor Bills (insurer bills)
-**What it's for:** what SIB owes each insurer for the policies placed.
-**Today:** 2 sample rows.
-**Tasks:**
-1. **Real list and record** (1,162 open for SIB) with the PO it came from, amounts, due date, paid or not.
-2. **Create from an approved placing order** (task 5 of C12).
-3. **Pay an insurer:** one bill payment covering several bills of the same insurer, using NetSuite's own Bill Payment.
-
-**Nice to have:** upload the insurer's debit note PDF and let OCR + AI fill the bill (the idea of Omnicane's Quick Capture).
-
-### C14. Policies
-**What it's for:** the policy issued by the insurer, the heart of the business.
-**Today:** not live (permission missing). 3 invented rows.
-**Tasks:**
-1. **Get the permission** "Transactions → Insurance Policy" added to the integration role.
-2. **Real list** (3,572 in force): client, insurer, insurer's policy number (`otherrefnum`), class, type, start / end date, sum insured (`custbody_itbs_ins_insured_value`), premium, renewable flag, cancelled or not.
-3. **Full policy page** linked to its opportunity, quotation (`custbody_itbs_sib_quotation_ref`), placing order (`custbody_itbs_ins_placing_order_po`) and vehicle, with tabs for endorsements, claims, invoices, payments and documents.
-4. **Issue Policy** from the placing order / bill: create the NetSuite Insurance Policy with everything copied across.
-5. **Create the client invoice** from the policy.
-6. **Cancel policy:** tick *Cancel Policy*, set the cancel date and reason (`custbody4` holds the reason today, so confirm with SIB), and create the credit note if money is due back.
-7. **Print the policy schedule / cover note.**
-
-### C15. Renewals (new screen, very important)
+### C16. Renewals (new screen). Status: Not started
 **What it's for:** don't lose clients when their policy ends. 432 policies end in the next 90 days.
-**Tasks:**
-1. **Renewals list:** renewable policies (`custbody_itbs_ins_renew_flag`) ending in the next 30 / 60 / 90 days, plus ones already past their end date and not renewed. Show the client, insurer, premium and sales rep.
-2. **Status per policy:** *To contact → Quote sent → Renewed → Lost*, using the existing *Renewal* tick (`custbody_itbs_abc_renewal_check`) plus a renewal status field if SIB agrees.
-3. **Renew button:** creates the renewal opportunity (or specification slip) already filled from the old policy (same client, insurer, cover, vehicle, sums insured) for the sales rep to update and send.
-4. **Reminders** to the sales rep at 60 / 30 / 7 days, and optionally a renewal notice email to the client.
+**Still to do:**
+1. **Renewals list:** renewable policies (`custbody_itbs_ins_renew_flag`) ending in the next 30 / 60 / 90 days, plus those past their end date and not renewed, with client, insurer, premium and rep.
+2. **Status per policy:** *To contact → Quote sent → Renewed → Lost*, using the *Renewal* tick (`custbody_itbs_abc_renewal_check`) plus a renewal status field if SIB agrees.
+3. **Renew button:** creates the renewal opportunity already filled from the old policy, then the normal flow continues (slip → quotation → placing order).
+4. **Reminders** to the rep at 60 / 30 / 7 days (scheduled script), plus an optional client renewal notice.
 
-### C16. Endorsements
-**What it's for:** a change to a live policy (change of vehicle, laid-up notice, sum insured change, cancellation…).
-**Today:** sample data. No link to the policy.
-**Tasks:**
-1. **Real list and record** (617 records): policy, client, insurer, endorsement type and reason, status, start / effective / expiry dates, old and new sum insured, premium difference, vehicle details.
-2. **Create from the policy:** the user opens a policy and presses *New Endorsement*. The form is filled from the policy, the user changes what's different, and the portal works out the difference as NetSuite's *Set Difference* script does (A5).
-3. **Cover details and fleet vehicles:** edit them as NetSuite's *Cover Detail* and *Fleet Detail* buttons do (A6).
-4. **Save to NetSuite.** NetSuite's own scripts then update the policy and its cover details by themselves (*Update Policy From Endorse*, *Update Cover Details*).
-5. **Bill the difference:** extra premium becomes an invoice, a refund becomes a credit note (and the matching insurer bill or credit). Confirm with SIB how they do it today (the record has *SIB Vendor Credit* / *Vendor Endo Positive* fields).
+### C17. Endorsements. Status: Partly done
+**What it's for:** a change to a live policy (vehicle change, laid-up notice, sum insured change, cancellation…).
+**What changed since v2:** live list and record with lines and the difference recomputed; **Cover details** pop-up (starts from the slip's covers and updates the slip like NetSuite does; can be set once); **Fleet details** pop-up (pick fleet and vehicle, new sum insured and its difference, registration, colour, engine, cc).
+**Still to do:**
+1. ***New* endorsement pretends to save.** Build it **from the policy page**: the form is filled from the policy, the user changes what's different, the server works out the difference, and NetSuite's own scripts update the policy.
+2. **Bill the difference:** ask SIB how it's done today (the record has *SIB Vendor Credit* / *Vendor Endo Positive* fields). Then extra premium becomes an invoice, and a refund becomes a credit note, with the matching insurer bill or credit.
 
-### C17. Claims
-**What it's for:** help a client claim from the insurer after an accident or loss, and follow it until paid.
-**Today:** sample data. The documents list and the handler are invented.
-**Tasks:**
-1. **Real list and record** (655 claims): client, policy, insurer, vehicle / fleet vehicle, date and place of loss, what happened, driver, third party, surveyor, repair garage and estimate, liability, excess, amount payable, settled date.
-2. **New claim from the policy:** first notice of loss, with the policy, client and vehicle filled in automatically.
-3. **Status updates** through the claim's stages (surveyor date, authorisation, repairs, settled), using the real dates on the record.
-4. **Documents checklist:** claim form, police report, driving licence, estimates, photos, each uploaded and ticked when received, with a "missing documents" reminder.
+### C18. Claims. Status: Partly done (read-only)
+**What it's for:** help a client claim from the insurer and follow it until paid.
+**What changed since v2:** live list and full record (all the claim form fields, no invented documents or handler).
+**Still to do:**
+1. ***New* claim pretends to save.** Build it **from the policy**: client, policy, insurer and vehicle filled in, plus date / place / description of the loss, driver and third party.
+2. **Move a claim through its stages** using the real dates on the record (surveyor, authorisation, repairs, settled) and the amount payable / excess.
+3. **Documents checklist:** claim form, police report, licence, estimates, photos, each uploaded and ticked, with a "missing documents" reminder.
 
-**Nice to have:** claim photos from a phone, claims report per insurer.
-
-### C18. Customer Invoices
+### C19. Customer Invoices. Status: Partly done
 **What it's for:** bill the client for the premium.
-**Today:** sample data.
-**Tasks:**
-1. **Real list and record** (469 open for SIB) with the policy, amount, balance, due date and days overdue.
-2. **Create from the policy** (task 5 of C14).
-3. **Accept Payment:** turn the invoice into a NetSuite Customer Payment (amount, method, reference, date) and open it.
-4. **Send to MRA (e-invoice):** the same as NetSuite's *E-Invoice* button, and show the MRA status / QR code on the invoice.
-5. **Print and email** the invoice. Show any dunning (reminder) level NetSuite already gives it.
+**What changed since v2:** live list and record; **Accept Payment** turns the invoice into a NetSuite payment (amount, reference); Print and Email.
+**Still to do:**
+1. ***New* invoice pretends to save.** Hide it until *Create Customer Invoice* from a policy is built (C15).
+2. **MRA e-invoice:** the portal only shows NetSuite's MRA status (flag F3). Decide with SIB whether to send to MRA from the portal (port of the ITBS E-Invoice button) or keep it in NetSuite.
+3. **Show days overdue** on the list.
 
-### C19. Payments
+### C20. Payments. Status: Partly done
 **What it's for:** money received from clients.
-**Today:** sample data.
-**Tasks:**
-1. **Real list and record** (4,111 for SIB) with the invoices each payment paid.
+**What changed since v2:** live list and record, with the invoices it paid.
+**Still to do:**
+1. ***New* payment pretends to save.** Hide it, because payments are made with *Accept Payment* on the invoice.
 2. **Print / email the receipt.**
-3. **Refunds and credit notes** view (43 open credit notes, 50 refunds) for the Accounts role.
 
-### C20. Reports
+### C21. Reports. Status: Not started (live)
 **What it's for:** monthly figures for managers.
-**Today:** figures from sample data, including a made-up calculation.
-**Tasks:**
-1. **Use the same real figures as the Dashboard** and remove the made-up calculation.
-2. **Standard reports, each with filters and a CSV / PDF download:** production (premium and brokerage by month, class, insurer, rep), renewals (due, renewed, lost), money owed by clients by age, money owed to insurers, claims register, pipeline by rep.
-3. **Use NetSuite's own reports and saved searches** where SIB already has them, instead of rebuilding them.
+**What changed since v2:** nothing. Still sample data, still the made-up calculation (quotations × 0.4) and "+18% vs Aug". Lists now have Export to Excel, which covers some needs.
+**Still to do:**
+1. **Use the same server figures as the Dashboard** (C2) and remove the made-up calculation.
+2. **Standard reports** with filters and a CSV / PDF download: production by insurer / class / rep, money owed by age, money owed to insurers, renewals, claims register, pipeline by rep.
 
-### C21. Audit Trail
-**What it's for:** prove who did what.
-**Tasks:** A8: read the real audit log with filters (user, record, date, success / failure), plus the side panel on each record.
+### C22. Audit Trail. Status: Done
+**What changed since v2:** reads the real audit log with search, dates, module and result filters, and paging. CSOs see only their own actions.
 
-### C22. Roles & Permissions
-**What it's for:** let an admin see and set what each role can do.
-**Tasks:**
-1. **Show the real SIB Portal Role records** and their tick-boxes (A7), instead of the fixed table.
-2. **Admin can change the boxes and give people access** (SIB Portal Access records) from the portal. Every change goes into the audit log.
+### C23. Roles & Permissions. Status: Partly done
+**What changed since v2:** shows the real SIB Portal Role records with their rights and scope.
+**Still to do:** let an admin change the tick-boxes and give people access (SIB Portal Access records) from the portal, logged in the audit trail. Merge the two CSO roles (flag F5).
 
 ---
 
-## Part D. Order to build in
+## Part D. What to work on next
 
-1. **A1, A2, A4, A7:** buttons that work, real data, full records, server-side permissions.
-2. **Leads → Opportunity → Specification → Quotation** (C5–C8), because Leads already works.
-3. **Approvals with SuiteApprovals** (Part B) and **Placing Orders** (C12), then **CRA** (C9).
-4. **Policies** (C14), **Renewals** (C15), **Clients** (C11).
-5. **Dashboard, Notifications, Reports** (C2, C3, C20) on real figures.
-6. **Invoices, Payments, Vendor Bills** (C18, C19, C13).
-7. **Endorsements, Claims** (C16, C17), then printing / emails / history (A8, A9).
-8. Extras: insurer quote comparison, OCR on debit notes, AI assistant, phone layout.
+**Fix soon (quick and important):**
+1. **Hide the *New* button** on CRA, Placing Orders, Vendor Bills, Policies, Endorsements, Claims, Invoices and Payments until each create is built. Today those forms say "saved" but nothing reaches NetSuite.
+2. **Fill in the 3 approval workflow settings** and **filter the Approvals queue to the right approvers** (Part B).
+3. **Plan how to turn off the sample-data fallback** on lists before go-live.
 
-## Questions to settle with SIB
+**Next big pieces:**
+4. **Dashboard + Reports** (C2, C21): one server step feeds both.
+5. **Renewals** (C16): the highest business value.
+6. **Endorsement and Claim from a policy** (C17, C18) and **new Risk Assessment** (C10).
+7. **Issue Policy and Create Invoice in the portal** (C14, C15), once SIB answers flag F2.
+8. **Sign-in hardening** (C1): real reset link, lockout, inactivity sign-out.
+9. **Ask AI** (A11): test in SIB SB once uploaded, and confirm NetSuite Generative AI is enabled there.
 
-1. Commission: use the **Brokerage Commission** field on the placing order, or the **Commission Rates** record?
-2. Is the **DSU** record still used (it has no records)?
-3. How are endorsement premium differences billed today: an invoice / credit note to the client, plus a bill / credit to the insurer?
-4. Should **Journals** approval be in the portal for the Accounts role, or stay in NetSuite?
-5. Which field holds the **cancellation reason** on a policy (`custbody4` is used today)?
+## Questions still open with SIB
+
+1. **F2:** how is a policy raised from a vendor bill, and an invoice from a policy?
+2. **F3:** should the portal send invoices to MRA, or leave that in NetSuite?
+3. **Commission:** use the *Brokerage Commission* field on the placing order, or the *Commission Rates* record?
+4. **Endorsements:** how are premium differences billed (client invoice / credit note, insurer bill / credit)?
+5. Is the **DSU** record still used?
+6. Should **Journals** approval be in the portal for Accounts?
+7. Which field holds the **policy cancellation reason** (`custbody4` today)?
+8. **F5:** merge the two CSO role records?

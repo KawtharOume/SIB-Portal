@@ -457,6 +457,31 @@
   .opp-rel-h { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:16px 22px;
     border-bottom:1px solid #f1efed; }
   .opp-pills { display:flex; gap:6px; flex-wrap:wrap; background:#f5f4f2; padding:4px; border-radius:8px; }
+  .cus-tabs { padding:16px 18px 0; }
+  .ct-cards { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .ct-card { display:flex; align-items:center; gap:14px; text-align:left; background:#fff; border:1.5px solid #e4e0dc; border-radius:14px; padding:16px 18px; cursor:pointer; transition:border-color .15s, background .15s; }
+  .ct-card:hover:not([disabled]) { border-color:#b9b2ac; }
+  .ct-card.on { border:2px solid #1f1b17; background:#faf9f7; padding:15.5px 17.5px; }
+  .ct-card[disabled] { cursor:default; }
+  .ct-card[disabled]:not(.on) { opacity:.55; }
+  .ct-ic { width:46px; height:46px; border-radius:12px; background:#f3f1ee; display:flex; align-items:center; justify-content:center; color:#1f1b17; flex:none; }
+  .ct-card.on .ct-ic { background:#1f1b17; color:#fff; }
+  .ct-tx { display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .ct-tx b { font-size:15px; font-weight:600; color:#1f1b17; }
+  .ct-tx small { font-size:12.5px; color:#6f6a66; }
+  .ct-tx .ct-form { font-size:11.5px; color:#9a948f; }
+  .ct-chk { margin-left:auto; width:20px; height:20px; border-radius:50%; border:1.5px solid #cfc9c4; flex:none; }
+  .ct-card.on .ct-chk { border:6px solid #1f1b17; }
+  @media (max-width:720px) { .ct-cards { grid-template-columns:1fr; } }
+  .cl-wrap { padding:16px 18px 18px; }
+  .cl-tbl { min-width:900px; }
+  .cl-tbl td { padding:6px 6px; vertical-align:middle; }
+  .cl-tbl .cl-in { height:36px; min-width:120px; font-size:13.5px; }
+  .cl-tbl select.cl-in { min-width:170px; }
+  .cl-doc { display:flex; align-items:center; gap:8px; min-width:150px; }
+  .cl-doc-n { max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+  .cl-pick { cursor:pointer; white-space:nowrap; }
+  .cl-none, .cl-empty { color:var(--muted); font-size:13.5px; padding:14px 6px; }
   .opp-pill { height:36px; padding:0 14px; border-radius:6px; font-size:14px; font-weight:500; color:#655f5b; white-space:nowrap; }
   .opp-pill:hover { color:var(--ink); }
   .opp-pill.on { background:#fff; color:var(--ink); font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.1); }
@@ -1236,7 +1261,35 @@
     'WhatsApp Number': 'custentity_itbs_whatsapp_number'   // ENH-027
   };
   // Customer-only label -> field id (the customer's office number is NetSuite's Alt. Phone).
-  var CUSTOMER_ONLY_NS = { 'Office Number': 'altphone' };
+  var CUSTOMER_ONLY_NS = {
+    'Name of Entity': 'companyname',
+    'Status': 'entitystatus',
+    'Date of Incorporation': 'custentity_itbs_dob',               // Date of Birth, relabelled on the company form
+    'NIC/Passport ID': 'custentity_itbs_customer_nic_passport_id',
+    'Business Registration Number': 'custentity_itbs_brn_number',
+    'Country of Registration': 'custentity_itbs_country_of_issue', // Country of Issue, relabelled on the company form
+    'Alt. Phone': 'altphone',
+    'Fax': 'fax',
+    'Driving License Number': 'custentity_itbs_driving_license_num',
+    'BRN No.': 'custentity_itbs_selfemployed_brn',
+    'Transaction Type': 'custentity_itbs_cust_transaction_type',
+    'Other Insurance Information': 'custentity_itbs_other_insurance_info',
+    'Proceeds from Investment in Subsidiaries': 'custentity_itbs_proceeds_from_investment',
+    'Court Award / Compensation': 'custentity_itbs_court_award_compensation',
+    'Lottery / Casino / Betting': 'custentity_itbs_sib_lottery_casinon',
+    'Head of State': 'custentity3',
+    'Head of Government': 'custentity4',
+    'Senior Politicians': 'custentity5',
+    'Senior Government Officials': 'custentity6',
+    'Senior Judicial Officials': 'custentity7',
+    'Senior Military Officials': 'custentity8',
+    'Senior Executives of State-Owned Corporations': 'custentity1',
+    'Important Political Party Officials': 'custentity10',
+    'Name of PEP / Family Member or Close Associate': 'custentity_itbs_name_of_pep',
+    'Organisation / Institution': 'custentityitbs_organisation_of_pep',
+    'Members of Senior Management in an International Organisation': 'custentity_itbs_organisation_of_pep',
+    'Nature of Prominent Function': 'custentityitbs_nature_of_prominent_'
+  };
   function nsFor(label) {
     return (S.type === 'leads' && LEAD_ONLY_NS[label]) || (S.type === 'customers' && CUSTOMER_ONLY_NS[label]) || LEAD_NS[label];
   }
@@ -2022,99 +2075,130 @@
     })
   };
 
-  // New / Edit customer, on NetSuite's SIB Prospect Form at the Customer stage.
-  // Individuals and companies carry different fields on that form: these are
-  // the ones SIB's own customers have filled in, for each kind.
+  // New / Edit customer, laid out like SIB's customer forms in NetSuite:
+  // "SIB Customer Form Company" (form 1191) and "SIB Customer Form
+  // Individual" (form 1190). Only the subtabs SIB uses are kept:
+  // Politically Exposed Person, Compliance, Insurance Information and
+  // Source of Funds. The individual layout is interim until its form is mapped.
   var CUS_IND = 'Type=Individual', CUS_CO = 'Type=Company';
   FORMS.customers = {
     title: 'Customer',
     idLabel: 'Customer ID',
     actions: [],
-    intro: 'Fill in the customer details and save. The customer is created in NetSuite on the SIB Prospect Form as Customer-06-Closed Won unless you pick another status. Fields marked * are required.',
+    customerForm: true,
+    intro: 'Fill in the customer details and save. Fields marked * are required, as on the NetSuite form.',
     side: [
-      { title: 'System information', rows: [['Custom form', 'SIB Prospect Form'], ['Customer ID', 'To be generated'], ['Stage', 'Customer']] },
       { title: 'What happens next', steps: [
-        ['Customer created in NetSuite', 'Saved under Safelane Insurance Brokers Ltd'],
+        ['Customer created in NetSuite', 'On the SIB Customer Form, under Safelane Insurance Brokers Ltd'],
         ['Print the client form', 'Client Form or Corporate Form, from the customer record'],
         ['Raise an opportunity', 'Pick the customer on New opportunity']
       ] }
     ],
     sections: [
-      { title: 'Customer details', fields: [
-        T('Type', 'g*', ['Individual', 'Company']),
+      { title: 'Customer type', fields: [
+        T('Type', 'g*', ['Company', 'Individual'])
+      ] },
+      { title: 'Primary Information', fields: [
+        T('Custom Form', 'r', 'SIB Customer Form Company', CUS_CO),
+        T('Custom Form', 'r', 'SIB Customer Form Individual', CUS_IND),
+        T('Customer ID', 'r', 'To Be Generated'),
         // Company
-        T('Company Name', 't*', 'e.g. Sample Supplies Ltd', CUS_CO),
-        T('Business Registration Number (BRN)', 't*', 'e.g. C22189134', CUS_CO),
-        T('Certificate of Incorporation', 't', '', CUS_CO),
-        T('Type of Entity', 's', ['Company', 'Public Company', 'Trust', 'Société', 'Association', 'Public Body', 'Parastatal Body', 'Other'], CUS_CO),
-        T('VAT Certificate', 't', '', CUS_CO),
-        T('Tax Reg. Number', 't', '', CUS_CO),
-        // Individual
+        T('Name of Entity', 't*', '', CUS_CO),
+        // Individual (interim)
         T('Mr./Ms.', 's', ['Mr.', 'Mrs.', 'Ms.', 'Miss', 'Dr.'], CUS_IND),
         T('First Name', 't*', '', CUS_IND),
         T('Last Name', 't*', '', CUS_IND),
+        D(T('Status', 's*', ['Customer-06-Closed Won', 'Customer-08-Renewal', 'Customer-09-Lost Customer']), 'Customer-06-Closed Won'),
+        T('Category', 's', ['Corporate', 'Individual', 'SME']),
+        T('Date of Incorporation', 'd', '', CUS_CO),
+        T('NIC/Passport ID', 't', '', CUS_CO),
+        T('Business Registration Number', 't', 'e.g. C22189134', CUS_CO),
+        T('Certificate of Incorporation', 't', '', CUS_CO),
+        T('Country of Registration', 't', 'e.g. Mauritius', CUS_CO),
+        T('Type of Entity', 's', ['Company', 'Public Company', 'Trust', 'Société', 'Association', 'Public Body', 'Parastatal Body', 'Other'], CUS_CO),
+        T('Business Activity', 't'),
+        T('Tax Reg. Number', 't', '', CUS_CO),
         T('Identification Type', 'g', ['NIC', 'Passport'], CUS_IND),
         T('NIC Number', 't*', 'e.g. R1203851234567', CUS_IND + '&Identification Type=NIC'),
         T('Passport Number', 't*', 'e.g. A1234567', CUS_IND + '&Identification Type=Passport'),
         T('Gender', 's', ['Female', 'Male', 'Others'], CUS_IND),
         T('Maiden Name', 't', '', CUS_IND),
         T('Date of Birth', 'd', '', CUS_IND),
-        T('Nationality', 's', ['Residence', 'Non-Residence'], CUS_IND),
-        // Both
-        T('Category', 's*', ['Individual', 'Corporate', 'SME', 'Retail']),
-        D(T('Customer Status', 's*', ['Customer-06-Closed Won', 'Customer-08-Renewal', 'Customer-09-Lost Customer']), 'Customer-06-Closed Won'),
-        T('Lead Source', 's'),
-        T('Sales Rep', 's'),
-        T('Partner', 's'),
-        D(T('Currency', 's*', ['MUR', 'EUR', 'USD', 'GBP', 'ZAR']), 'MUR')
+        T('Nationality', 's', ['Residence', 'Non-Residence'], CUS_IND)
       ] },
-      { title: 'Occupation & business', fields: [
-        T('Occupation Type', 's', ['Employed', 'Self-Employed', 'Retired', 'Unemployed', 'Other'], CUS_IND),
-        T('Occupation', 's', ['<Type then tab>'], CUS_IND),
-        T('Profession', 't', '', CUS_IND),
-        T('Name and Address of Employer', 't', '', CUS_IND),
-        T('Nature of Business', 't'),
-        T('Business Activity', 't'),
-        T('Place of Business', 't'),
-        T('Driving Licence Number', 't', '', CUS_IND),
-        T('Licence Date of Issue', 'd', '', CUS_IND),
-        T('Licence Country of Issue', 't', '', CUS_IND)
-      ] },
-      { title: 'Contact & address', fields: [
+      { title: 'Email | Phone | Address', fields: [
         T('Email', 't', 'name@example.com'),
-        T('Phone', 't*', 'e.g. 5711 3451'),
+        T('Phone', 't', 'e.g. 5711 3451'),
         T('Mobile Phone', 't', '', CUS_IND),
-        T('Home Phone', 't', '', CUS_IND),
-        T('Office Number', 't', 'e.g. 208 1234', CUS_CO),
+        T('Alt. Phone', 't'),
+        T('Fax', 't', '', CUS_CO),
         T('Address Line 1', 't'), T('Address Line 2', 't'),
         T('City', 't', 'e.g. Port Louis'), D(T('Country', 's', ['Mauritius', 'Other']), 'Mauritius')
       ] },
-      { title: 'Source of funds', fields: [
-        T('Salary / Income from Employment', 'c', '', CUS_IND),
-        T('Retirement Benefit / Pension', 'c', '', CUS_IND),
-        T('Savings', 'c', '', CUS_IND),
-        T('Gift or Inheritance', 'c', '', CUS_IND),
-        T('Income from Trading', 'c'),
-        T('Investment from Shareholders / UBOs', 'c', '', CUS_CO),
-        T('Company Dividends / Profits / Interest', 'c', '', CUS_CO),
-        T('Rental of Properties / Equipment', 'c', '', CUS_CO),
-        T('Loan from Shareholders / UBOs', 'c', '', CUS_CO),
-        T('Loan from Financial Institutions', 'c', '', CUS_CO),
-        T('Sale of Company Property / Assets', 'c', '', CUS_CO),
-        T('Sale of Company Shares or Assets', 'c'),
-        T('Other Source of Funds', 't', 'Please specify')
+      { title: 'Classification | Occupation Details', fields: [
+        T('Primary Subsidiary', 'r', 'Safelane Insurance Brokers Ltd'),
+        T('Sales Rep', 's'),
+        T('Driving License Number', 't'),
+        T('BRN No.', 't'),
+        T('CRA Completed', 'c'),
+        T('Transaction Type', 's*', ['Business to Business', 'Business to Consumer', 'Business to Government',
+          'Taxable supplies made to exempt bodies or persons', 'Zero rated supplies - Exports']),
+        T('Occupation Type', 's', ['Employed', 'Self-Employed', 'Retired', 'Unemployed', 'Other'], CUS_IND),
+        T('Occupation', 's', ['<Type then tab>'], CUS_IND),
+        T('Profession', 't', '', CUS_IND),
+        T('Name and Address of Employer', 't', '', CUS_IND)
       ] },
-      { title: 'Policies held', fields: [
+      { title: 'Politically Exposed Person', tab: true, fields: [
+        T('Politically Exposed Person', 'c'),
+        T('Head of Government', 'c'),
+        T('Senior Politicians', 'c'),
+        T('Senior Government Officials', 'c'),
+        T('Senior Judicial Officials', 'c'),
+        T('Senior Military Officials', 'c'),
+        T('Senior Executives of State-Owned Corporations', 'c'),
+        T('Important Political Party Officials', 'c'),
+        T('Head of State', 'c'),
+        T('Members of Senior Management in an International Organisation', 'c'),
+        T('Name of PEP / Family Member or Close Associate', 't'),
+        T('Organisation / Institution', 't'),
+        T('Nature of Prominent Function', 't', 'Describe the nature of prominent function that the person is or has been entrusted')
+      ] },
+      { title: 'Compliance', tab: true, compliance: true, fields: [] },
+      { title: 'Insurance Information', tab: true, fields: [
+        T('Other Insurance Information', 't'),
         T('Motor Policy', 'c'), T('Household Policy', 'c'), T('Health Policy', 'c'), T('Travel Policy', 'c')
       ] },
-      { title: 'Compliance', fields: [
-        T('Politically Exposed Person', 'c'),
-        T('CRA Completed', 'c'),
-        T('Blacklisted', 'c'),
-        T('Comments', 'a')
+      { title: 'Source of Funds And Wealth', tab: true, fields: [
+        T('Income from Trading', 'c'),
+        T('Proceeds from Investment in Subsidiaries', 'c'),
+        T('Investment from Shareholders / UBOs', 'c'),
+        T('Loan from Financial Institutions', 'c'),
+        T('Loan from Shareholders / UBOs', 'c'),
+        T('Court Award / Compensation', 'c'),
+        T('Sale of Company Shares or Assets', 'c'),
+        T('Rental of Properties / Equipment', 'c'),
+        T('Sale of Company Property / Assets', 'c'),
+        T('Salary / Income from Employment', 'c'),
+        T('Gift or Inheritance', 'c'),
+        T('Savings', 'c'),
+        T('Retirement Benefit / Pension', 'c'),
+        T('Lottery / Casino / Betting', 'c')
       ] }
     ]
   };
+
+  // Compliance subtab columns for the demo (live, they come from the NetSuite form).
+  var DEMO_COMPLIANCE_COLS = [
+    { id: 'custrecord1_3', label: 'Compliance Item', type: 'select', options: [{ id: '1', name: 'Certificate of Incorporation' }, { id: '2', name: 'BRN Certificate' },
+      { id: '3', name: 'Proof of Address' }, { id: '4', name: 'Directors\' ID' }] },
+    { id: 'custrecord31', label: 'Document', type: 'file' },
+    { id: 'custrecord32', label: 'Document Reference', type: 'text' },
+    { id: 'custrecord33', label: 'Document Date', type: 'date' },
+    { id: 'custrecord3', label: 'General Location', type: 'select', options: [{ id: '1', name: 'Port Louis' }] },
+    { id: 'custrecord4', label: 'Expiry Date', type: 'date' },
+    { id: 'custrecord5', label: 'Override Date', type: 'date' },
+    { id: 'custrecord2', label: 'Status', type: 'select', options: [{ id: '1', name: 'Valid' }, { id: '2', name: 'Expired' }] }
+  ];
 
   /* ============================================================
      State
@@ -2132,7 +2216,7 @@
   }
 
   var S = {
-    oppLines: [], itemModal: null, formFiles: [], formLog: [], entityPick: { q: '', hits: [], open: false, loading: false, chosen: null },
+    oppLines: [], itemModal: null, formFiles: [], compLines: [], cusTab: 0, formLog: [], entityPick: { q: '', hits: [], open: false, loading: false, chosen: null },
     authed: false,
     screen: 'home', type: null, id: null, tab: 0,
     query: '', lineFilter: '- All -', repFilter: '- All -', stageFilter: '- All -',
@@ -2751,8 +2835,10 @@
         g('Contact', [fld('EMAIL', r.email), fld('PHONE', r.phone)]),
         g('Compliance', [fld('CRA COMPLETED', r.cra === 'CRA completed' ? 'Yes' : 'No')])
       ];
-      subs = [{ title:'Opportunities', cols:['ID','Policy Class','Status','Amount'], rows: [],
-        empty: 'Sample data has no linked records. Live, the customer\'s opportunities, quotations and policies come from NetSuite.' }];
+      subs = [{ title:'Compliance items', cols: DEMO_COMPLIANCE_COLS.map(function (c) { return c.label; }), rows: r.compliance || [],
+          empty: 'No compliance items yet. Use Edit to add them.' },
+        { title:'Opportunities', cols:['ID','Policy Class','Status','Amount'], rows: [],
+          empty: 'Sample data has no linked records. Live, the customer\'s opportunities, quotations and policies come from NetSuite.' }];
     } else if (type === 'prospects') {
       groups = [
         g('Primary information', [fld('PROSPECT ID', r.id), fld('NAME', r.name), fld('TYPE', r.type),
@@ -4880,7 +4966,7 @@
     var def = FORMS[type];
     if (!def) { say('No form defined for ' + (SINGULAR[type] || type) + ' yet'); return; }
     S.screen = 'form'; S.type = type; S.id = null; S.query = '';
-    S.custEdit = null;
+    S.custEdit = null; S.compLines = []; S.cusTab = 0;
     S.formFrom = null; S.formPre = {}; S.oppLines = []; S.itemModal = null; S.formFiles = []; S.formLog = [];
     S.entityPick = { q: '', hits: [], open: false, loading: false, chosen: null }; S.formMissing = null; S.oppSaving = false;
     formLog('Draft opened');
@@ -4976,9 +5062,24 @@
         return '<label><input type="radio" name="' + esc(key) + '" value="' + esc(o) + '" data-bind="formVals.' + esc(key) + '"' +
           (val === o ? ' checked' : '') + '><span>' + esc(o) + '</span></label>';
       }).join('') + '</div>';
+    } else if (t === 'g' && S.type === 'customers' && f.label === 'Type') {
+      // Company or individual: two picture cards (each opens its own NetSuite form).
+      var ctCur = segVal(f.label), ctLocked = !!S.custEdit;
+      var CT = { Company: ['building', 'Business with a BRN', 'SIB Customer Form Company'], Individual: ['user', 'Person with an NIC', 'SIB Customer Form Individual'] };
+      return '<div style="min-width:0;grid-column:1/-1"><div class="ct-cards">' + opts.map(function (o) {
+        var c = CT[o] || ['user', '', ''];
+        return '<button type="button" class="ct-card' + (ctCur === o ? ' on' : '') + '" ' +
+          (ctLocked ? 'disabled title="Company or individual can\'t be changed on an existing customer"' : act('seg', key + '|' + o)) + '>' +
+          '<span class="ct-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            (c[0] === 'building'
+              ? '<path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 8h1M9 12h1M9 16h1M14 8h1M14 12h1M14 16h1"/>'
+              : '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>') + '</svg></span>' +
+          '<span class="ct-tx"><b>' + esc(o) + '</b><small>' + esc(c[1]) + '</small><small class="ct-form">' + esc(c[2]) + '</small></span>' +
+          '<span class="ct-chk" aria-hidden="true"></span></button>';
+      }).join('') + '</div></div>';
     } else if (t === 'g') {
       var cur = segVal(f.label);
-      var segLocked = S.type === 'customers' && S.custEdit && f.label === 'Type';
+      var segLocked = false;
       body = '<div><div class="f-seg">' + opts.map(function (o) {
         return '<button type="button" class="' + (cur === o ? 'on' : '') + '" ' +
           (segLocked ? 'disabled title="Individual or company can\'t be changed on an existing customer"' : act('seg', key + '|' + o)) + '>' + esc(o) + '</button>';
@@ -5284,6 +5385,19 @@
       formLog('File attached: ' + f.name); added++;
     }
     if (added) render();
+  }
+
+  /** Attachments card of a new-record form: files wait here and are attached when the record is saved. */
+  function formFilesCardHtml(note) {
+    var files = S.formFiles.length ? '<div class="fs-files">' + S.formFiles.map(function (f, i) {
+      return '<div class="fs-file">' + fileBadge(f.name) + '<div style="min-width:0;flex:1"><b>' + esc(f.name) + '</b><small>' + sizeText(f.size) + ' · attached on save</small></div>' +
+            '<button type="button" class="fs-eye" ' + act('ffview', String(i)) + ' title="Preview" aria-label="Preview ' + esc(f.name) + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
+        '<button class="li-rm" ' + act('ffrm', String(i)) + ' aria-label="Remove ' + esc(f.name) + '">&times;</button></div>';
+    }).join('') + '</div>' : '';
+    return '<div class="card fs-card"><div class="fs-h">' + ICON.clip + 'Attachments</div>' +
+        '<div class="fs-s">' + esc(note) + '</div>' + files +
+        '<label class="fs-drop" data-formdrop="1">' + ICON.up + '<b>Drop files here or <u>browse</u></b><small>PDF, images, Word, Excel · max 8 MB</small>' +
+          '<input type="file" multiple class="form-file-input" hidden></label></div>';
   }
 
   function formSideCardsHtml() {
@@ -5770,9 +5884,62 @@
       (S.oppLines && S.oppLines.length ? '' : '<div class="onf-sub" style="margin:-8px 4px 0">No lines added: the opportunity\'s lines are copied when you save.</div>');
   }
 
+  /* ---------------- Customer form: NetSuite's sections, its subtabs as tabs, Compliance lines ---------------- */
+
+  function cusComplianceCols() {
+    if (!LIVE) return DEMO_COMPLIANCE_COLS;
+    var o = entityFormOpts('customers');
+    return o ? (o.compliance || []) : null;
+  }
+
+  function complianceEditorHtml() {
+    var cols = cusComplianceCols();
+    if (cols === null) return '<div class="cl-empty">Loading the compliance items from NetSuite…</div>';
+    if (!cols.length) return '<div class="cl-empty">This NetSuite form has no Compliance items list.</div>';
+    var rows = S.compLines.map(function (l, i) {
+      if (l.remove) return '';
+      return '<tr>' + cols.map(function (c) {
+        var b = 'data-bind="cl.' + i + '.' + c.id + '"', v = l.values[c.id] === undefined ? '' : String(l.values[c.id]);
+        if (c.type === 'select') {
+          return '<td><select class="fld f-in cl-in" ' + b + '><option value=""></option>' + (c.options || []).map(function (o) {
+            return '<option value="' + esc(o.id) + '"' + (String(o.id) === v ? ' selected' : '') + '>' + esc(o.name) + '</option>';
+          }).join('') + '</select></td>';
+        }
+        if (c.type === 'date') return '<td><input type="date" class="fld f-in cl-in" value="' + esc(v) + '" ' + b + '></td>';
+        if (c.type === 'file') {
+          var nm = l.file ? l.file.name : (l.texts && l.texts[c.id]) || '';
+          return '<td><div class="cl-doc">' + (nm ? '<span class="cl-doc-n" title="' + esc(nm) + '">' + esc(nm) + '</span>' : '') +
+            '<label class="line-btn cl-pick">' + (nm ? 'Change' : 'Choose file') + '<input type="file" class="cl-file" data-i="' + i + '" hidden></label></div></td>';
+        }
+        return '<td><input class="fld f-in cl-in" value="' + esc(v) + '" ' + b + '></td>';
+      }).join('') + '<td><button class="li-rm" ' + act('clrm', String(i)) + ' aria-label="Remove line">&times;</button></td></tr>';
+    }).join('');
+    var any = S.compLines.some(function (l) { return !l.remove; });
+    return '<div class="tbl-wrap"><table class="data cl-tbl"><thead><tr>' +
+      cols.map(function (c) { return '<th>' + esc(c.label) + '</th>'; }).join('') + '<th></th></tr></thead><tbody>' +
+      (any ? rows : '<tr><td colspan="' + (cols.length + 1) + '" class="cl-none">No compliance items yet.</td></tr>') +
+      '</tbody></table></div>' +
+      '<div style="padding:12px 0 0"><button class="line-btn" ' + act('cladd') + '>+ Add compliance item</button></div>';
+  }
+
+  function customerFormHtml(fd) {
+    var secs = fd.v.sections || [];
+    var plain = secs.filter(function (s) { return !s.tab; }), tabs = secs.filter(function (s) { return s.tab; });
+    var ti = Math.min(S.cusTab || 0, tabs.length - 1), cur = tabs[ti];
+    var meta = (S.custEdit ? 'Editing ' + esc(S.custEdit.id) : 'New') + ' · ' + (S.custEdit ? '' : 'Created by ') + '<b>' + esc(user().name) + '</b>';
+    var tabCard = '<div class="card form-card"><div class="cus-tabs"><div class="opp-pills">' + tabs.map(function (t, i) {
+        return '<button class="opp-pill' + (i === ti ? ' on' : '') + '" ' + act('custab', String(i)) + '>' + esc(t.title) + '</button>';
+      }).join('') + '</div></div>' +
+      (cur.compliance ? '<div class="cl-wrap">' + complianceEditorHtml() + '</div>'
+        : '<div class="fgrid form-grid">' + cur.fields.filter(fieldShown).map(fieldHtml).join('') + '</div>') + '</div>';
+    return '<div class="form-layout"><div class="form-main">' + formSectionsHtml(plain, meta) + tabCard + '</div>' +
+      '<div class="form-side">' + formSideCardsHtml() + formSideHtml(fd.def.side) + '</div></div>';
+  }
+
   function formHtmlGeneric() {
     var fd = formDef();
     if (!fd) return '<div class="card"><div class="empty"><b>No form defined</b></div></div>';
+    if (S.type === 'customers') return customerFormHtml(fd);
     if (S.type === 'opportunities' && fd.variants) return oppNewFormHtml(fd);
     if (S.type === 'specs' && fd.variants) return specNewFormHtml(fd);
     var def = fd.def, v = fd.v;
@@ -5782,7 +5949,10 @@
     var meta = 'New · Created by <b>' + esc(user().name) + '</b>';
     if (def.side) {
       html += '<div class="form-layout"><div class="form-main">' + formSectionsHtml(v.sections, meta) + '</div>' +
-        '<div class="form-side">' + formSideHtml(def.side) + '</div></div>';
+        '<div class="form-side">' + formSideHtml(def.side) +
+        // New lead / prospect: documents (NIC, BRN certificate...) attached once NetSuite has created the record.
+        (S.type === 'leads' || S.type === 'prospects' ? formFilesCardHtml('ID, BRN certificate and other documents. They are attached when you save.') : '') +
+        '</div></div>';
     } else {
       html += '<div class="rec"><div class="rec-main">' +
         formSectionsHtml(v.sections, meta) + formSubtabCardHtml(v) +
@@ -5836,7 +6006,8 @@
     if (S.formSaving) return;
     if (!entityFormOpts(S.type)) { say('Still loading the form lists from NetSuite'); return; }
     var lead = leadPayload(ltype);
-    var missing = [['category', 'Category'], ['entitystatus', S.type === 'customers' ? 'Customer status' : S.type === 'prospects' ? 'Prospect status' : 'Lead status'], ['currency', 'Currency']]
+    var missing = (S.type === 'customers' ? [['entitystatus', 'Status'], ['custentity_itbs_cust_transaction_type', 'Transaction Type']]
+      : [['category', 'Category'], ['entitystatus', S.type === 'prospects' ? 'Prospect status' : 'Lead status'], ['currency', 'Currency']])
       .filter(function (m) { return !lead.values[m[0]]; }).map(function (m) { return m[1]; });
     if (!lead.subsidiary && S.type === 'prospects') missing.push('Primary subsidiary');
     if (missing.length) { say(missing.join(', ') + (missing.length > 1 ? ' are' : ' is') + ' required'); return; }
@@ -5861,11 +6032,24 @@
       if (!res || !res.id) { render(); return; }  // postFull() already showed NetSuite's message
       // The Suitelet already wrote the audit log entry - only the local feed here.
       S.audit.unshift({ text: word + ' ' + res.id + ' created', meta: res.id + ' · ' + user().name, time: 'Just now', dot: '#508223' });
-      say(word + ' ' + res.id + ' created in NetSuite' + (res.contactSaved === false ? ' - the contact person could not be added, add it in NetSuite' : ''));
-      S.formVals = {};
-      if (type === 'customers') { go('record', 'customers', res.id); return; }
-      go('list', type);
-      refresh(type, 1);
+      var contactNote = res.contactSaved === false ? ' - the contact person could not be added, add it in NetSuite' : '';
+      if (type === 'customers') { afterCustomerSave(res.id); return; }
+      // Lead / prospect: attach the waiting files now that the record exists in NetSuite.
+      var files = S.formFiles.slice(), failed = [], chain = Promise.resolve();
+      files.forEach(function (f) {
+        chain = chain.then(function () { return readFileAsDataUri(f.file); })
+          .then(function (uri) { return postFull('uploadFile', { resource: type, id: res.id, name: f.name, dataUri: uri }); })
+          .then(function (r) { if (!r || r.status !== 'ok') failed.push(f.name); })
+          .catch(function () { failed.push(f.name); });
+      });
+      chain.then(function () {
+        say(word + ' ' + res.id + ' created in NetSuite' +
+          (files.length && !failed.length ? ' with ' + files.length + ' attachment' + (files.length > 1 ? 's' : '') : '') +
+          (failed.length ? ' · could not attach ' + failed.join(', ') : '') + contactNote);
+        S.formVals = {}; S.formFiles = [];
+        go('list', type);
+        refresh(type, 1);
+      });
     });
   }
 
@@ -5881,9 +6065,10 @@
       S.custEdit = { id: id };
       S.formVals[fKey('Type')] = r.type === 'Company' ? 'Company' : 'Individual';
       var parts = String(r.name || '').split(' ');
-      if (r.type === 'Company') S.formVals[fKey('Company Name')] = r.name;
+      if (r.type === 'Company') S.formVals[fKey('Name of Entity')] = r.name;
       else { S.formVals[fKey('First Name')] = parts[0] || ''; S.formVals[fKey('Last Name')] = parts.slice(1).join(' '); S.formVals[fKey('NIC Number')] = r.idno === '—' ? '' : r.idno; }
-      if (r.type === 'Company') S.formVals[fKey('Business Registration Number (BRN)')] = r.idno;
+      if (r.type === 'Company') S.formVals[fKey('Business Registration Number')] = r.idno === '—' ? '' : r.idno;
+      S.formVals[fKey('Transaction Type')] = 'Business to Business';
       S.formVals[fKey('Phone')] = r.phone; S.formVals[fKey('Email')] = r.email === '—' ? '' : r.email;
       render();
       return;
@@ -5916,6 +6101,7 @@
       var a = d.address || {};
       S.formVals[fKey('Address Line 1')] = a.addr1 || ''; S.formVals[fKey('Address Line 2')] = a.addr2 || '';
       S.formVals[fKey('City')] = a.city || ''; S.formVals[fKey('Country')] = a.country || 'Mauritius';
+      S.compLines = (d.compliance || []).map(function (l) { return { line: l.line, values: l.values || {}, texts: l.texts || {} }; });
       formLog('Loaded ' + id + ' from NetSuite for editing');
       render();
     });
@@ -5932,8 +6118,43 @@
         for (var i = 0; i < list.length; i++) if (list[i].id === id) list[i] = res.row;
       }
       S.audit.unshift({ text: 'Customer ' + id + ' updated', meta: id + ' · ' + user().name, time: 'Just now', dot: '#227e9e' });
-      say('Customer ' + id + ' saved in NetSuite');
-      S.custEdit = null; S.formVals = {};
+      afterCustomerSave(id);
+    });
+  }
+
+  /**
+   * The customer is saved: now its attachments, then the Compliance subtab
+   * (each line's Document is uploaded first, so the line can point at it).
+   */
+  function afterCustomerSave(id) {
+    var files = S.formFiles.slice(), lines = S.compLines.slice(), cols = cusComplianceCols() || [];
+    var fileCol = cols.filter(function (c) { return c.type === 'file'; })[0];
+    var failed = [], chain = Promise.resolve();
+    S.formSaving = true; render();
+    var upload = function (f) {
+      return readFileAsDataUri(f).then(function (uri) { return postFull('uploadFile', { resource: 'customers', id: id, name: f.name, dataUri: uri }); });
+    };
+    files.forEach(function (f) {
+      chain = chain.then(function () { return upload(f.file); }).then(function (r) { if (!r || r.status !== 'ok') failed.push(f.name); })
+        .catch(function () { failed.push(f.name); });
+    });
+    lines.forEach(function (l) {
+      if (!l.file || !fileCol) return;
+      chain = chain.then(function () { return upload(l.file); }).then(function (r) {
+        if (r && r.status === 'ok' && r.data && r.data.id) l.values[fileCol.id] = String(r.data.id); else failed.push(l.file.name);
+      }).catch(function () { failed.push(l.file.name); });
+    });
+    var send = lines.filter(function (l) { return l.remove || l.line !== undefined || Object.keys(l.values).some(function (k) { return String(l.values[k] || '') !== ''; }); });
+    if (send.length) {
+      chain = chain.then(function () {
+        return postFull('customerCompliance', { id: id, lines: send.map(function (l) { return { line: l.line, remove: !!l.remove, values: l.values }; }) })
+          .then(function (r) { if (!r || r.status !== 'ok') failed.push('compliance items'); });
+      });
+    }
+    chain.then(function () {
+      S.formSaving = false;
+      say('Customer ' + id + ' saved in NetSuite' + (failed.length ? ' - could not save: ' + failed.join(', ') : ''));
+      S.custEdit = null; S.formVals = {}; S.formFiles = []; S.compLines = [];
       S.recDet = null;
       go('record', 'customers', id);
     });
@@ -5947,7 +6168,19 @@
     if (isEntityForm(type)) {
       var ltype = segVal('Type');
       var name, nic = '';
-      if (ltype === 'Company') {
+      if (type === 'customers') {
+        if (ltype === 'Company') {
+          name = String(pick('Name of Entity')).trim();
+          if (!name) { say('Name of entity is required'); return; }
+        } else {
+          var cfn = String(pick('First Name')).trim(), cln = String(pick('Last Name')).trim();
+          if (!cfn || !cln) { say('First and last name are required'); return; }
+          name = [pick('Mr./Ms.'), cfn, cln].filter(Boolean).join(' ');
+          nic = String(pick(segVal('Identification Type') === 'Passport' ? 'Passport Number' : 'NIC Number')).trim();
+          if (!nic) { say(segVal('Identification Type') + ' number is required'); return; }
+        }
+        if (!LIVE && !pick('Transaction Type')) { say('Transaction Type is required'); return; }
+      } else if (ltype === 'Company') {
         name = String(pick('Company Name')).trim();
         if (!name) { say('Company name is required'); return; }
         if (!String(pick('Business Registration Number (BRN)')).trim()) { say('BRN is required'); return; }
@@ -5963,12 +6196,20 @@
         nic = String(pick(idType === 'Passport' ? 'Passport Number' : 'NIC Number')).trim();
         if (!nic && type !== 'leads') { say(idType + ' number is required'); return; } // optional on leads (ENH-005)
       }
-      if ((type === 'leads' || type === 'customers') && !String(pick('Phone')).trim()) { say('Phone is required'); return; }
+      if (type === 'leads' && !String(pick('Phone')).trim()) { say('Phone is required'); return; }
       if (LIVE) { createLeadLive(ltype); return; }
       if (type === 'customers') {
         var demoRow = { name: name, type: ltype, status: 'Customer-06-Closed Won', category: ltype === 'Company' ? 'Corporate' : 'Individual',
-          phone: pick('Phone'), email: pick('Email') || '—', idno: ltype === 'Company' ? pick('Business Registration Number (BRN)') : nic,
-          rep: '—', cra: pick('CRA Completed') ? 'CRA completed' : 'CRA pending', created: '15/12/2026' };
+          phone: pick('Phone') || '—', email: pick('Email') || '—', idno: (ltype === 'Company' ? pick('Business Registration Number') : nic) || '—',
+          rep: '—', cra: pick('CRA Completed') ? 'CRA completed' : 'CRA pending', created: '15/12/2026',
+          compliance: S.compLines.filter(function (l) { return !l.remove; }).map(function (l) {
+            return DEMO_COMPLIANCE_COLS.map(function (c) {
+              var v = l.values[c.id] || '';
+              if (c.type === 'file') return l.file ? l.file.name : (l.texts && l.texts[c.id]) || '';
+              if (c.type === 'select') { var o = (c.options || []).filter(function (x) { return x.id === v; })[0]; return o ? o.name : ''; }
+              return v;
+            });
+          }) };
         var cid = S.custEdit ? S.custEdit.id : 'CUS/SIB/' + (3554 + S.data.customers.length);
         var cl = S.data.customers, ci = -1;
         for (var k = 0; k < cl.length; k++) if (cl[k].id === cid) ci = k;
@@ -7416,6 +7657,13 @@
     if (a === 'noop') { say('Edit mode — not in this build'); return; }
     if (a === 'editlead') { startLeadEdit(); return; }
     if (a === 'custedit') { startCustomerEdit(); return; }
+    if (a === 'custab') { S.cusTab = Number(arg) || 0; render(); return; }
+    if (a === 'cladd') { S.compLines.push({ values: {}, texts: {} }); render(); return; }
+    if (a === 'clrm') {
+      var cl = S.compLines[Number(arg)];
+      if (cl) { if (cl.line !== undefined) cl.remove = true; else S.compLines.splice(Number(arg), 1); }
+      render(); return;
+    }
     if (a === 'editsave') { saveLeadEdit(); return; }
     if (a === 'editcancel') { S.edit = null; render(); return; }
   });
@@ -7426,6 +7674,11 @@
     if (!el) return;
     var path = el.getAttribute('data-bind');
     var v = el.type === 'checkbox' ? el.checked : el.value;
+    if (path.indexOf('cl.') === 0) {
+      var cp = path.split('.'), cline = S.compLines[Number(cp[1])];
+      if (cline) cline.values[cp.slice(2).join('.')] = v;
+      return;
+    }
     if (path === 'flt.q') {
       // Search as you type (in NetSuite when live); wait for a pause first.
       if (ev.type !== 'input' || !S.type) return;
@@ -7633,6 +7886,18 @@
     var parts = el.getAttribute('data-arg').split('|');
     for (var fi = 0; fi < el.files.length; fi++) uploadAttachment(parts[0], parts[1], el.files[fi]);
     el.value = '';
+  });
+
+  // A compliance item's Document, uploaded when the customer is saved.
+  document.addEventListener('change', function (ev) {
+    var el = ev.target.closest && ev.target.closest('.cl-file');
+    if (!el || !el.files || !el.files[0]) return;
+    var line = S.compLines[Number(el.getAttribute('data-i'))];
+    if (!line) return;
+    if (el.files[0].size > 8 * 1024 * 1024) { say('File is too large (8MB max)'); el.value = ''; return; }
+    line.file = el.files[0];
+    el.value = '';
+    render();
   });
 
   // Draft attachments on the new opportunity form.

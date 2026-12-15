@@ -471,6 +471,13 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'createCustomer': handleCreateLead(res, body, user, p, 'CUSTOMER'); return;
       case 'customerEdit': simple(res, () => { const row = findRow('customers', body.id, p); perms.require(p, 'edit', 'customers', 'edit customers'); return portalLeads.customerEditData(row.id); }, 'Could not load the customer for editing.'); return;
       case 'customerUpdate': handleUpdateCustomer(res, body, user, p); return;
+      case 'customerCompliance': simple(res, () => {
+        const row = findRow('customers', body.id, p);
+        perms.require(p, 'edit', 'customers', 'edit customers');
+        const r = portalLeads.saveCompliance(row.id, body.lines);
+        audit.write({ action: 'customerCompliance', module: 'Pipeline', ok: true, message: row.id + ': compliance items saved', recordType: 'customer', recordId: row.nsid, user: who(user) });
+        return r;
+      }, 'Could not save the compliance items.'); return;
       case 'leadRelated': simple(res, () => { findRow('leads', body.id, p); return portalLeads.related(body.id); }, "Could not load the lead's opportunities and activities."); return;
       case 'vehiclePrefill': simple(res, () => { findRow('opportunities', body.oppId, p); return portalVehicle.prefill(body.oppId); }, 'Could not load the opportunity.'); return;
       case 'allVehicles': simple(res, () => { needView('opportunities'); return portalVehicle.listAll(body.q, body.page, body.pageSize, { make: body.make, model: body.model }); }, 'Could not load the vehicles from NetSuite.'); return;

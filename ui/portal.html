@@ -539,6 +539,42 @@
   table.opp-tbl td.opp-key { font-weight:700; color:var(--ink); }
   .opp-empty { padding:40px 20px; text-align:center; color:#8b8580; font-size:14px; display:flex; flex-direction:column; align-items:center; gap:10px; }
   .opp-empty svg { width:30px; height:30px; color:#bcb6b1; }
+  /* Communication feed */
+  .act-chips { display:flex; gap:8px; flex-wrap:wrap; padding:16px 22px 4px; }
+  .act-chip { height:32px; padding:0 13px; border-radius:999px; border:1px solid var(--line); background:#fff; font-size:13.5px; color:#655f5b; }
+  .act-chip b { margin-left:4px; font-weight:700; color:var(--ink); }
+  .act-chip:hover { border-color:#cfc9c4; }
+  .act-chip.on { background:var(--ink); border-color:var(--ink); color:#fff; }
+  .act-chip.on b { color:#fff; }
+  .act-feed { padding:6px 22px 14px; }
+  .act-i { display:flex; gap:14px; padding:14px 0; border-bottom:1px solid #f1efed; }
+  .act-i:last-child { border-bottom:none; }
+  .act-ic { flex:0 0 38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; }
+  .act-ic svg { width:18px; height:18px; }
+  .act-b { flex:1; min-width:0; }
+  .act-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .act-t { font-size:15px; font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .act-x { margin-top:4px; font-size:14px; color:#4a4540; line-height:1.45; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; white-space:pre-line; }
+  .act-m { margin-top:6px; display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12.5px; color:#8b8580; }
+  .act-k { font-weight:700; }
+  .act-none { padding:44px 20px 48px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .act-none-i { width:44px; height:44px; padding:11px; border-radius:12px; background:#f4f2ef; color:#8b8580; }
+  .act-none-t { font-size:16px; font-weight:700; color:var(--ink); margin-top:4px; }
+  .act-none-s { font-size:14px; color:#8b8580; max-width:420px; line-height:1.5; }
+  .soft-st { display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:999px; font-size:12.5px; font-weight:700; white-space:nowrap; }
+  .soft-st.ok { background:#ecf3e4; color:#3f6b1a; }
+  .soft-st.wait { background:#f8efe0; color:#8a5a10; }
+  .soft-st.bad { background:#fbe9e6; color:#a83a2a; }
+  /* Compliance tab */
+  .cmp { padding:8px 0 10px; }
+  .cmp-flag { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:14px 22px 6px; padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:#fbfaf9; }
+  .cmp-flag-t { font-size:14.5px; font-weight:700; color:var(--ink); }
+  .cmp-flag-s { font-size:13px; color:#8b8580; margin-top:2px; }
+  .cmp-sec { margin-top:14px; }
+  .cmp-h { padding:8px 22px 10px; font-size:14px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:8px; }
+  .cmp-n { font-size:12px; font-weight:700; color:#655f5b; background:#f1efed; border-radius:999px; padding:1px 8px; }
+  .cmp-none { margin:0 22px; padding:16px; border:1px dashed var(--line); border-radius:10px; font-size:13.5px; color:#8b8580; text-align:center; }
+  table.cmp-tbl td { font-size:14px; }
   /* Opportunity layout 3: two detail cards + side panel + attachments card */
   .opp-split { display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap; }
   .opp-left { flex:1 1 560px; min-width:0; display:flex; flex-direction:column; gap:16px; }
@@ -2612,7 +2648,7 @@
   }
   function go(screen, type, id) {
     S.screen = screen; S.type = type || null; S.id = id || null;
-    S.tab = 0; S.query = ''; S.edit = null; S.oppEdit = null; S.qEdit = null; S.filterOpen = null;
+    S.tab = 0; S.actFilter = 'all'; S.query = ''; S.edit = null; S.oppEdit = null; S.qEdit = null; S.filterOpen = null;
     S.navPush = true;  // A10: each screen is its own browser history entry
     if (S.modal && !S.modal.min) closeModal();  // a minimised PDF stays open across pages
     if (screen === 'record') fetchRecordIfMissing(type, id);
@@ -3743,6 +3779,8 @@
         '</div></div>';
       if (active.loading) {
         html += '<div class="opp-empty">' + ldHtml('Loading…') + '</div>';
+      } else if (active.feed || active.compliance) {
+        html += richSubHtml(active);
       } else if (active.rows.length) {
         html += '<div class="tbl-wrap opp-scroll"><table class="opp-tbl' + (active.wide ? ' wide' : '') + '"><thead><tr>' +
           active.cols.map(function (c, i) {
@@ -4178,6 +4216,71 @@
     return v === null || v === undefined || v === '' ? '—' : String(v);
   }
 
+  /* ---------- Communication feed and Compliance tab (record subtabs) ---------- */
+  var ACT_KINDS = [
+    { k: 'Note', label: 'Notes', color: '#227e9e', bg: '#e6f2f6', icon: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z M14 3v6h6 M8 13h8 M8 17h5' },
+    { k: 'Call', label: 'Calls', color: '#508223', bg: '#ecf3e4', icon: 'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z' },
+    { k: 'Task', label: 'Tasks', color: '#ac6d14', bg: '#f8efe0', icon: 'M9 11l3 3L22 4 M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11' },
+    { k: 'Email', label: 'Emails', color: '#7a5aa6', bg: '#f0ebf7', icon: 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M22 6l-10 7L2 6' }
+  ];
+  function actKind(k) { for (var i = 0; i < ACT_KINDS.length; i++) if (ACT_KINDS[i].k === k) return ACT_KINDS[i]; return ACT_KINDS[0]; }
+  function actIcon(path, cls) {
+    return '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      path.split(' M').map(function (d, i) { return '<path d="' + (i ? 'M' : '') + d + '"/>'; }).join('') + '</svg>';
+  }
+  /** Status in plain colours: done green, open/pending amber, rejected/overdue red. */
+  function softStatus(v) {
+    var t = String(v || '').trim();
+    if (!t || t === '—') return '';
+    var c = /complet|approv|done|sent|valid|received/i.test(t) ? 'ok' : /reject|overdue|expired|fail|cancel/i.test(t) ? 'bad' : 'wait';
+    return '<span class="soft-st ' + c + '">' + esc(t) + '</span>';
+  }
+  function activityFeedHtml(active) {
+    var all = active.feed || [], f = S.actFilter || 'all';
+    if (!all.length) {
+      return '<div class="act-none">' + actIcon(ACT_KINDS[0].icon, 'act-none-i') +
+        '<div class="act-none-t">No activity yet</div>' +
+        '<div class="act-none-s">Notes, calls, tasks and emails for this record will show here, newest first. Use the buttons above to add one; it is saved in NetSuite too.</div></div>';
+    }
+    var chips = '<div class="act-chips"><button class="act-chip' + (f === 'all' ? ' on' : '') + '" ' + act('actfilter', 'all') + '>All <b>' + all.length + '</b></button>' +
+      ACT_KINDS.map(function (k) {
+        var n = all.filter(function (x) { return x.kind === k.k; }).length;
+        return n ? '<button class="act-chip' + (f === k.k ? ' on' : '') + '" ' + act('actfilter', k.k) + '>' + esc(k.label) + ' <b>' + n + '</b></button>' : '';
+      }).join('') + '</div>';
+    var shown = all.filter(function (x) { return f === 'all' || x.kind === f; });
+    if (!shown.length) shown = all;
+    return chips + '<div class="act-feed">' + shown.map(function (x) {
+      var k = actKind(x.kind);
+      return '<div class="act-i"><span class="act-ic" style="color:' + k.color + ';background:' + k.bg + '">' + actIcon(k.icon) + '</span>' +
+        '<div class="act-b"><div class="act-top"><span class="act-t">' + esc(x.title || '(no title)') + '</span>' + softStatus(x.status) + '</div>' +
+        (x.text ? '<div class="act-x">' + esc(x.text) + '</div>' : '') +
+        '<div class="act-m"><span class="act-k" style="color:' + k.color + '">' + esc(x.kind) + '</span>' +
+        [x.who, x.date].filter(Boolean).map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('') + '</div></div></div>';
+    }).join('') + '</div>';
+  }
+  function complianceTabHtml(c) {
+    var flag = '<div class="cmp-flag"><div><div class="cmp-flag-t">Senior Executives of State-Owned Corporations</div>' +
+      '<div class="cmp-flag-s">Ticked on the lead in NetSuite when the client is a senior executive of a state-owned corporation.</div></div>' +
+      '<span class="soft-st ' + (c.senior ? 'bad' : 'ok') + '">' + (c.senior ? 'Yes' : 'No') + '</span></div>';
+    return '<div class="cmp">' + flag + (c.parts || []).map(function (p) {
+      var body = p.rows.length
+        ? '<div class="tbl-wrap opp-scroll"><table class="opp-tbl cmp-tbl"><thead><tr>' + p.cols.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') +
+          '</tr></thead><tbody>' + p.rows.map(function (row, ri) {
+            var ln = p.links && p.links[ri];
+            return '<tr>' + row.map(function (v, i) {
+              var isSt = /status/i.test(p.cols[i] || '');
+              var cell = (i === 0 && ln) ? '<a href="#" class="opp-rowlink" ' + act(ln[0], ln[1]) + '>' + esc(v) + '</a>' : isSt ? (softStatus(v) || '—') : esc(v);
+              return '<td' + (i === 0 ? ' class="opp-key"' : '') + '>' + cell + '</td>';
+            }).join('') + '</tr>';
+          }).join('') + '</tbody></table></div>'
+        : '<div class="cmp-none">' + esc(p.empty || 'None yet.') + '</div>';
+      return '<div class="cmp-sec"><div class="cmp-h">' + esc(p.title) + (p.rows.length ? ' <span class="cmp-n">' + p.rows.length + '</span>' : '') + '</div>' + body + '</div>';
+    }).join('') + '</div>';
+  }
+  function richSubHtml(active) {
+    return active.feed ? activityFeedHtml(active) : active.compliance ? complianceTabHtml(active.compliance) : '';
+  }
+
   /** Activity and History tabs, from op getRecord. */
   function liveExtraSubs(d) {
     var acts = d.activity || [];
@@ -4189,8 +4292,8 @@
       return [n.date, n.user || '—', n.field || n.type || 'Change', change];
     }));
     return [
-      { title: 'Communication' + (acts.length ? ' (' + acts.length + ')' : ''), cols: ['Date', 'Type', 'Title', 'By', 'Status'],
-        rows: acts.map(function (x) { return [x.date || '—', x.kind, x.title + (x.text ? ' — ' + x.text : ''), x.who || '—', x.status || '']; }),
+      { title: 'Communication' + (acts.length ? ' (' + acts.length + ')' : ''), cols: [], rows: [],
+        feed: acts.slice().sort(function (a, b) { return whenNum(b.date) - whenNum(a.date); }),
         empty: 'No notes, calls, tasks or emails on this record yet.',
         // Omnicane keeps these on the Communication tab, not in the record header.
         actions: [{ act: 'activity', arg: 'note', label: 'Add note' }, { act: 'activity', arg: 'call', label: 'Log call' },
@@ -4265,7 +4368,11 @@
 
   function liveSubs(d) {
     return (d.subs || []).map(function (s) {
-      return { title: s.title, cols: s.cols, rows: (s.rows || []).map(function (row) { return row.map(liveVal); }), links: s.links, empty: s.empty };
+      var o = { title: s.title, cols: s.cols, rows: (s.rows || []).map(function (row) { return row.map(liveVal); }), links: s.links, empty: s.empty };
+      if (s.compliance) o.compliance = { senior: !!s.compliance.senior, parts: (s.compliance.parts || []).map(function (p) {
+        return { title: p.title, cols: p.cols || [], rows: (p.rows || []).map(function (row) { return row.map(liveVal); }), links: p.links, empty: p.empty };
+      }) };
+      return o;
     });
   }
 
@@ -7439,6 +7546,8 @@
         '</div>';
       if (active.loading) {
         main += '<div class="opp-empty">' + ldHtml('Loading…') + '</div>';
+      } else if (active.feed || active.compliance) {
+        main += richSubHtml(active);
       } else if (active.timeline) {
         main += active.timeline.length ? timelineHtml(active.timeline) : '<div class="opp-empty"><div>' + esc(active.empty) + '</div></div>';
       } else if (active.rows.length) {
@@ -7534,6 +7643,7 @@
           (active.actions || []).map(function (b) { return '<button class="opp-btn" ' + act(b.act, b.arg) + '>' + esc(b.label) + '</button>'; }).join('') +
           '</div>' : '') + '</div>';
       if (active.loading) html += '<div class="opp-empty">' + ldHtml('Loading…') + '</div>';
+      else if (active.feed || active.compliance) html += richSubHtml(active);
       else if (active.timeline) html += active.timeline.length ? timelineHtml(active.timeline) : '<div class="opp-empty"><div>' + esc(active.empty) + '</div></div>';
       else if (active.rows.length) {
         html += '<div class="tbl-wrap opp-scroll"><table class="opp-tbl"><thead><tr>' +
@@ -8193,6 +8303,7 @@
     if (a === 'quotesave') { quoteEditSave(); return; }
     if (a === 'quotecancel') { S.qEdit = null; render(); return; }
     if (a === 'activity') { openActivity(arg); return; }
+    if (a === 'actfilter') { S.actFilter = arg; render(); return; }
     if (a === 'modalx') { closeModal(); render(); return; }
     // A file picked on a form but not saved yet opens in the same window as Print.
     if (a === 'ffview') {

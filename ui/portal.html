@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>InsurIQ</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -54 100 108'%3E%3Cpath d='M0 -46 L38 -32 V2 C38 26 20 40 0 48 C-20 40 -38 26 -38 2 V-32 Z' fill='%23EC1F27' stroke='%23B8161D' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M-18 -20L6 -28M6 -28L22 -6M-18 -20L-4 4M6 -28L-4 4M22 -6L-4 4M-4 4L16 20M-4 4L-18 18M22 -6L16 20M-18 18L0 34M16 20L0 34' stroke='%23fff' stroke-opacity='.7' stroke-width='3' fill='none'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='-18' cy='-20' r='5'/%3E%3Ccircle cx='6' cy='-28' r='5'/%3E%3Ccircle cx='22' cy='-6' r='5'/%3E%3Ccircle cx='-4' cy='4' r='5'/%3E%3Ccircle cx='16' cy='20' r='5'/%3E%3Ccircle cx='-18' cy='18' r='5'/%3E%3Ccircle cx='0' cy='34' r='5'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-42 -49 84 102'%3E%3Cdefs%3E%3CradialGradient id='iqr-f' cx='.35' cy='.25' r='.9'%3E%3Cstop offset='0' stop-color='%23FF6066'/%3E%3Cstop offset='.6' stop-color='%23E21C24'/%3E%3Cstop offset='1' stop-color='%23A8111A'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M0 -46 L38 -32 V2 C38 26 20 40 0 48 C-20 40 -38 26 -38 2 V-32 Z' transform='translate(0 3)' fill='%236D6D70' opacity='.55'/%3E%3Cpath d='M0 -46 L38 -32 V2 C38 26 20 40 0 48 C-20 40 -38 26 -38 2 V-32 Z' fill='url(%23iqr-f)'/%3E%3Cpath d='M0 -46 L38 -32 V2 C38 26 20 40 0 48 C-20 40 -38 26 -38 2 V-32 Z' fill='none' stroke='%238E9196' stroke-width='2.5'/%3E%3Cpath d='M-18 -20L6 -28M6 -28L22 -6M-18 -20L-4 4M6 -28L-4 4M22 -6L-4 4M-4 4L16 20M-4 4L-18 18M22 -6L16 20M-18 18L0 34M16 20L0 34' stroke='%23fff' stroke-opacity='.7' stroke-width='2.6' fill='none'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='-18' cy='-20' r='4.5'/%3E%3Ccircle cx='6' cy='-28' r='4.5'/%3E%3Ccircle cx='22' cy='-6' r='4.5'/%3E%3Ccircle cx='-4' cy='4' r='4.5'/%3E%3Ccircle cx='16' cy='20' r='4.5'/%3E%3Ccircle cx='-18' cy='18' r='4.5'/%3E%3Ccircle cx='0' cy='34' r='4.5'/%3E%3C/g%3E%3C/svg%3E">
 <!--
   SIB Operations Portal — Safelane Insurance Brokers Ltd
   itelligence Business Solutions · ITBS-SIB-DEP-001
@@ -216,6 +216,10 @@
   .empty span { display:block; font-size:14px; color:var(--oj-core-text-color-secondary); margin-top:6px; }
   .rec { display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; }
   .rec-main { flex:1 1 520px; min-width:0; }
+  .fcols { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 28px; padding:20px; }
+  .fcol { display:flex; flex-direction:column; gap:20px; min-width:0; }
+  .fcols .f-v { white-space:pre-line; overflow-wrap:anywhere; }
+  @media (max-width:900px) { .fcols { grid-template-columns:1fr; } .fcol + .fcol { margin-top:20px; } }
   .fgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:20px 28px; padding:20px; }
   .f-l { font-size:13px; color:var(--oj-core-text-color-secondary); font-weight:400; margin-bottom:4px; }
   .f-v { font-size:14px; word-break:break-word; line-height:1.45; }
@@ -1022,8 +1026,13 @@
   .search:focus { box-shadow:0 0 0 3px rgba(28,26,24,.06), 0 1px 2px rgba(28,26,24,.06); }
   .of-search:focus-within { border-color:#bcb6b1; box-shadow:0 0 0 3px rgba(28,26,24,.06); }
   /* Risk assessment form */
-  .cra-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
-  @media (max-width:900px) { .cra-grid { grid-template-columns:1fr; } }
+  .cra-cols { padding:18px 22px 22px; gap:0 24px; }
+  .cra-cols .fcol { gap:16px; }
+  .cra-cols textarea.fld { height:110px; min-height:110px; resize:vertical; padding-top:10px; }
+  .cra-tabs { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .cra-chk { display:flex; align-items:center; gap:8px; font-size:14px; color:#3d3935; cursor:pointer; }
+  .cra-chk input { width:16px; height:16px; }
+  .cra-out { margin:0 22px 14px; }
   .cra-ro { background:#f6f4f2; color:#3d3935; display:flex; align-items:center; min-height:44px; box-sizing:border-box; cursor:default; }
   .cra-total { font-weight:700; }
   .cra-ro.cra-lvl-low, .cra-chip.cra-lvl-low { color:#2f6b1f; } .cra-ro.cra-lvl-medium, .cra-chip.cra-lvl-medium { color:#9a5b00; } .cra-ro.cra-lvl-high, .cra-chip.cra-lvl-high { color:#b3261e; }
@@ -1053,7 +1062,7 @@
   .cra-prog { height:6px; border-radius:3px; background:#efebe7; overflow:hidden; margin:4px 0 6px; }
   .cra-prog i { display:block; height:100%; background:#1c1a18; border-radius:3px; transition:width .2s; }
   .cra-side small { color:#8b8580; font-size:12.5px; }
-  .cra-out { margin-top:14px; padding:12px 14px; border-radius:10px; background:#eef6ea; color:#2f4d24; font-size:13.5px; line-height:1.5; }
+  .cra-out { padding:12px 14px; border-radius:10px; background:#eef6ea; color:#2f4d24; font-size:13.5px; line-height:1.5; }
   .cra-out.hi { background:#fdeeed; color:#7a1d17; }
   /* InsurIQ mark (see iqMark / iqWord / iqLoader), coloured and lettered like KinetIQ: grey name, solid red IQ,
      small spaced capitals for the tagline, right-aligned, last word red; Montserrat (KinetIQ's geometric look). --t scales the timing (1 = loading screen,
@@ -1061,13 +1070,26 @@
   .iq { --c1:#EC1F27; --c2:#6D6D70; --cw:#828486; --ct:#6D6D70; --bg:#fff; --c3:#E6E6E8; --t:1; --el:0s;
     display:flex; align-items:center; gap:14px; font-family:'Montserrat', var(--oj-font), sans-serif; }
   .iq.dk { --c1:#F0333A; --c2:#8C8D91; --cw:#fff; --ct:#CBD2D7; --bg:var(--side-bg, #312d2a); --c3:#4A4A4E; }
-  .iq-mk { overflow:visible; flex:none; --c2:#B8161D; } /* flat red shield, as KinetIQ's mark is flat */
+  .iq-mk { overflow:visible; flex:none; }
+  /* KinetIQ's mark in its own colours: red and grey arrows, cube top grey, left light grey, right red. */
+  .iq, .iq-ldr { --kl:#B1BAC0; }
+  .iq.dk { --kl:#CBD2D7; }
+  .iq-ka, .iq-kr { fill:var(--c1); } .iq-kg, .iq-kt { fill:var(--c2); } .iq-kl { fill:var(--kl); }
+  /* Intro (option C): the ring spins in fast and slows to a stop on a clean hexagon, the cube drops in and
+     lands; the name rises at the same time. On the loading screen the ring then steps round and the cube breathes. */
+  .iq .iq-kring { opacity:0; transform:rotate(-300deg) scale(.7); }
+  .iq.go .iq-kring { animation:iqIn calc(1s*var(--t)) cubic-bezier(.15,.75,.2,1) calc(0s - var(--el)) forwards; }
+  .iq .iq-kcube { opacity:0; transform:translateY(-70px); }
+  .iq.go .iq-kcube { animation:iqIn calc(.6s*var(--t)) cubic-bezier(.3,1.25,.5,1) calc(.45s*var(--t) - var(--el)) forwards; }
+  .iq-splash.go .iq-kspin { animation:iqStep 4.2s cubic-bezier(.65,0,.3,1) 1.6s infinite; }
+  .iq-splash.go .iq-kcube { animation:iqIn calc(.6s*var(--t)) cubic-bezier(.3,1.25,.5,1) calc(.45s*var(--t)) forwards, iqBr 4.2s ease-in-out 1.6s infinite; }
+  .iq.done .iq-kring, .iq.done .iq-kcube { opacity:1; transform:none; }
   .iq-tx { display:flex; flex-direction:column; }
   .iq-ring { fill:none; stroke:var(--c2); stroke-width:2.5; opacity:0; transform-box:fill-box; transform-origin:center; }
   .iq.go .iq-ring { animation:iqRing 1s ease-out calc(.65s*var(--t) - var(--el)) both, iqRing2 3.4s ease-out 4s infinite; }
   .iq-fill { opacity:0; transform:scale(.8); transform-box:fill-box; transform-origin:center; }
   .iq.go .iq-fill { animation:iqPop calc(.45s*var(--t)) cubic-bezier(.3,1.5,.5,1) calc(.55s*var(--t) - var(--el)) forwards; }
-  .iq-out { fill:none; stroke:var(--c1); stroke-width:3.5; stroke-linejoin:round; stroke-dasharray:1; stroke-dashoffset:1; }
+  .iq-out { fill:none; stroke:#8E9196; stroke-width:2; stroke-linejoin:round; stroke-dasharray:1; stroke-dashoffset:1; }
   .iq.go .iq-out { animation:iqDraw calc(.55s*var(--t)) cubic-bezier(.6,0,.3,1) calc(.05s*var(--t) - var(--el)) forwards; }
   .iq-ln { fill:none; stroke:var(--c1); stroke-width:1.8; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:1; opacity:.8; }
   .iq.go .iq-ln { animation:iqDraw calc(.35s*var(--t)) ease-out calc((.15s + var(--k)*.03s)*var(--t) - var(--el)) forwards, iqTol calc(.3s*var(--t)) ease calc(.6s*var(--t) - var(--el)) forwards; }
@@ -1101,16 +1123,25 @@
   .iq.done .iq-nd { animation:iqTw 2.6s ease-in-out calc(var(--k)*-.37s - var(--el)) infinite; }
   .iq.done .iq-g { animation:iqShine2 6s ease-in-out calc(1.5s - var(--el)) infinite; }
   /* Loader */
-  .iq-ldr { --c1:#EC1F27; --c2:#6D6D70; --c3:#E6E6E8; flex:none; }
-  .iq-lt { fill:none; stroke:var(--c3); stroke-width:8; stroke-linejoin:round; }
+  .iq-ldr { --c1:#EC1F27; --c2:#6D6D70; --c3:#E6E6E8; flex:none; overflow:visible; }
+  .iq-ldr .iq-kspin { animation:iqStep 2.4s cubic-bezier(.65,0,.3,1) infinite; }
+  .iq-ldr .iq-kcube { animation:iqHop 2.4s cubic-bezier(.65,0,.3,1) infinite; }
+  .iq-lt { fill:none; stroke:#C3C6CA; stroke-width:8; stroke-linejoin:round; }
   .iq-lc, .iq-lh { fill:none; stroke-width:8; stroke-linecap:round; stroke-linejoin:round; animation:iqRun 1.3s linear infinite; }
   .iq-lc { stroke:var(--c1); stroke-dasharray:30 70; }
   .iq-lh { stroke:var(--c2); stroke-dasharray:6 94; stroke-dashoffset:-24; }
   .iq-ll { fill:none; stroke:var(--c3); stroke-width:3; }
   .iq-lnod { fill:var(--c1); opacity:.25; transform-box:fill-box; transform-origin:center; animation:iqBlink 1.2s ease-in-out calc(var(--k)*.2s) infinite; }
   .iq-ld { display:inline-flex; flex-direction:column; align-items:center; gap:10px; }
-  .iq-ld.row { flex-direction:row; gap:9px; }
+  .iq-ld.row { flex-direction:row; gap:9px; vertical-align:middle; }
+  .iq-ldf { display:flex; align-items:center; justify-content:flex-start; padding-left:14px; height:44px; box-sizing:border-box; background:#faf9f7; }
+  .empty .iq-ld, .opp-empty .iq-ld { margin:6px auto; }
   @keyframes iqDraw { to { stroke-dashoffset:0; } }
+  @keyframes iqIn { to { opacity:1; transform:none; } }
+  @keyframes iqStep { 0% { transform:rotate(0); } 16.67% { transform:rotate(60deg); } 33.33% { transform:rotate(120deg); } 50% { transform:rotate(180deg); }
+    66.67% { transform:rotate(240deg); } 83.33% { transform:rotate(300deg); } 100% { transform:rotate(360deg); } }
+  @keyframes iqBr { 0%,100% { transform:none; } 50% { transform:scale(.88); } }
+  @keyframes iqHop { 0%,10%,26.67%,43.33%,60%,76.67%,93.33%,100% { transform:none; } 5%,21.67%,38.33%,55%,71.67%,88.33% { transform:translateY(-6px); } }
   @keyframes iqPop { to { opacity:1; transform:none; } }
   @keyframes iqRing { 0% { opacity:.7; transform:scale(1); } 100% { opacity:0; transform:scale(1.4); } }
   @keyframes iqRing2 { 0% { opacity:.5; transform:scale(1); } 40% { opacity:0; transform:scale(1.35); } 100% { opacity:0; } }
@@ -1127,9 +1158,9 @@
   @media (prefers-reduced-motion: reduce) {
     .iq *, .iq-ldr * { animation:none !important; }
     .iq .iq-out, .iq .iq-ln, .iq .iq-qt path { stroke-dashoffset:0; }
-    .iq .iq-fill, .iq .iq-ch, .iq .iq-w { opacity:1; transform:none; filter:none; }
+    .iq .iq-fill, .iq .iq-ch, .iq .iq-w, .iq .iq-kring, .iq .iq-kcube { opacity:1; transform:none; filter:none; }
     .iq .iq-nd { opacity:1; fill:#fff; } .iq .iq-ln { stroke:#fff; opacity:.55; }
-    .iq-ldr .iq-lc { animation:iqRun 6s linear infinite !important; }
+    .iq-ldr .iq-kspin { animation:iqStep 7.2s cubic-bezier(.65,0,.3,1) infinite !important; }
   }
   /* Loading screen */
   #sib-splash { position:fixed; inset:0; z-index:9999; background:#262628; display:flex; align-items:center; justify-content:center; transition:opacity .45s ease, visibility .45s; }
@@ -1141,7 +1172,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div id="sib-splash" role="status" aria-label="Loading InsurIQ"><div class="iq dk iq-splash go" style="--t:1" role="img" aria-label="InsurIQ, insurance broking simplified"><svg class="iq-mk" viewBox="-60 -62 120 124" width="96" height="99" aria-hidden="true"><defs><linearGradient id="iqg-splash" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--c1)"/><stop offset="1" style="stop-color:var(--c2)"/></linearGradient></defs><path class="iq-ring" d="M0 -46 L38 -32 V2 C38 26 20 40 0 48 C-20 40 -38 26 -38 2 V-32 Z"/><path class="iq-fill" d="M0 -46 L38 -32 V2 C38 26 20 40 0 48 C-20 40 -38 26 -38 2 V-32 Z" fill="url(#iqg-splash)"/><path class="iq-out" pathLength="1" d="M0 -46 L38 -32 V2 C38 26 20 40 0 48 C-20 40 -38 26 -38 2 V-32 Z"/><path class="iq-ln" pathLength="1" style="--k:0" d="M-18 -20 L6 -28"/><path class="iq-ln" pathLength="1" style="--k:1" d="M6 -28 L22 -6"/><path class="iq-ln" pathLength="1" style="--k:2" d="M-18 -20 L-4 4"/><path class="iq-ln" pathLength="1" style="--k:3" d="M6 -28 L-4 4"/><path class="iq-ln" pathLength="1" style="--k:4" d="M22 -6 L-4 4"/><path class="iq-ln" pathLength="1" style="--k:5" d="M-4 4 L16 20"/><path class="iq-ln" pathLength="1" style="--k:6" d="M-4 4 L-18 18"/><path class="iq-ln" pathLength="1" style="--k:7" d="M22 -6 L16 20"/><path class="iq-ln" pathLength="1" style="--k:8" d="M-18 18 L0 34"/><path class="iq-ln" pathLength="1" style="--k:9" d="M16 20 L0 34"/><circle class="iq-nd" r="4" cx="-18" cy="-20" style="--k:0;--dx:-70px;--dy:-40px"/><circle class="iq-nd" r="4" cx="6" cy="-28" style="--k:1;--dx:30px;--dy:-80px"/><circle class="iq-nd" r="4" cx="22" cy="-6" style="--k:2;--dx:80px;--dy:-20px"/><circle class="iq-nd" r="4" cx="-4" cy="4" style="--k:3;--dx:-60px;--dy:10px"/><circle class="iq-nd" r="4" cx="16" cy="20" style="--k:4;--dx:70px;--dy:50px"/><circle class="iq-nd" r="4" cx="-18" cy="18" style="--k:5;--dx:-80px;--dy:60px"/><circle class="iq-nd" r="4" cx="0" cy="34" style="--k:6;--dx:10px;--dy:90px"/></svg><div class="iq-tx"><div class="iq-word" style="font-size:62px" aria-hidden="true"><span class="iq-ch" style="--i:0">I</span><span class="iq-ch" style="--i:1">n</span><span class="iq-ch" style="--i:2">s</span><span class="iq-ch" style="--i:3">u</span><span class="iq-ch" style="--i:4">r</span><span class="iq-ch iq-g" style="--i:5;--bp:0%">I</span><span class="iq-ch iq-g iq-q" style="--i:6;--bp:100%">O<svg class="iq-qt" viewBox="0 0 20 16"><path class="k" pathLength="1" d="M2 6 L8 13 L19 1"/><path class="v" pathLength="1" d="M2 6 L8 13 L19 1"/></svg></span></div><div class="iq-tag" aria-hidden="true"><span class="iq-w" style="--i:0">Insurance</span> <span class="iq-w" style="--i:1">broking,</span> <span class="iq-w" style="--i:2">simplified</span></div><div class="iq-pb"><i></i></div></div></div></div>
+<div id="sib-splash" role="status" aria-label="Loading InsurIQ"><div class="iq dk iq-splash go" style="--t:1" role="img" aria-label="InsurIQ, insurance broking simplified"><svg class="iq-mk" viewBox="-64 -64 128 128" width="96" height="96" aria-hidden="true"><g class="iq-kspin"><g class="iq-kring"><polygon class="iq-ka" points="-51.83,23.73 -44.41,10.19 -35.69,16.04 -35.69,-20.6 0,-41.21 34.81,-21.11 43.11,-15.54 51.19,-30.3 0,-59.85 -51.83,-29.93"/><polygon class="iq-kg" points="51.83,-23.73 44.41,-10.19 35.69,-16.04 35.69,20.6 0,41.21 -34.81,21.11 -43.11,15.54 -51.19,30.3 0,59.85 51.83,29.93"/></g></g><g class="iq-kcube"><polygon class="iq-kt" points="-19.74,-12.4 0,-1 19.74,-12.4 0,-23.8"/><polygon class="iq-kl" points="-20.61,-10.9 -20.61,11.9 -0.87,23.3 -0.87,0.5"/><polygon class="iq-kr" points="0.87,0.5 0.87,23.3 20.61,11.9 20.61,-10.9"/></g></svg><div class="iq-tx"><div class="iq-word" style="font-size:62px" aria-hidden="true"><span class="iq-ch" style="--i:0">I</span><span class="iq-ch" style="--i:1">n</span><span class="iq-ch" style="--i:2">s</span><span class="iq-ch" style="--i:3">u</span><span class="iq-ch" style="--i:4">r</span><span class="iq-ch iq-g" style="--i:5;--bp:0%">I</span><span class="iq-ch iq-g iq-q" style="--i:6;--bp:100%">O<svg class="iq-qt" viewBox="0 0 20 16"><path class="k" pathLength="1" d="M2 6 L8 13 L19 1"/><path class="v" pathLength="1" d="M2 6 L8 13 L19 1"/></svg></span></div><div class="iq-tag" aria-hidden="true"><span class="iq-w" style="--i:0">Insurance</span> <span class="iq-w" style="--i:1">broking,</span> <span class="iq-w" style="--i:2">simplified</span></div><div class="iq-pb"><i></i></div></div></div></div>
 <div id="sib-root"></div>
 
 <script>
@@ -1166,16 +1197,28 @@
      seals, the letters rise and the Q's tail is a tick. Used by the
      loading screen, the sidebar / sign-in lockup and the loaders.
      ============================================================ */
+  // Outer edge of the InsurIQ shield (option F, soft 3D: rounded, red glow, soft grey shadow edge).
   var IQ_SH = 'M0 -46 L38 -32 V2 C38 26 20 40 0 48 C-20 40 -38 26 -38 2 V-32 Z';
   var IQ_N = [[-18, -20, -70, -40], [6, -28, 30, -80], [22, -6, 80, -20], [-4, 4, -60, 10], [16, 20, 70, 50], [-18, 18, -80, 60], [0, 34, 10, 90]];
   var IQ_L = [[0, 1], [1, 2], [0, 3], [1, 3], [2, 3], [3, 4], [3, 5], [2, 4], [5, 6], [4, 6]];
-  function iqMark(w, ring, uid) {
-    var id = 'iqg-' + uid;
-    var lines = IQ_L.map(function (p, k) { var a = IQ_N[p[0]], b = IQ_N[p[1]]; return '<path class="iq-ln" pathLength="1" style="--k:' + k + '" d="M' + a[0] + ' ' + a[1] + ' L' + b[0] + ' ' + b[1] + '"/>'; }).join('');
-    var nodes = IQ_N.map(function (p, k) { return '<circle class="iq-nd" r="4" cx="' + p[0] + '" cy="' + p[1] + '" style="--k:' + k + ';--dx:' + p[2] + 'px;--dy:' + p[3] + 'px"/>'; }).join('');
-    return '<svg class="iq-mk" viewBox="-60 -62 120 124" width="' + w + '" height="' + Math.round(w * 124 / 120) + '" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--c1)"/><stop offset="1" style="stop-color:var(--c2)"/></linearGradient></defs>' +
-      (ring ? '<path class="iq-ring" d="' + IQ_SH + '"/>' : '') + '<path class="iq-fill" d="' + IQ_SH + '" fill="url(#' + id + ')"/><path class="iq-out" pathLength="1" d="' + IQ_SH + '"/>' + lines + nodes + '</svg>';
+  /** Shield F: red lit from the top left (radial glow), a soft grey shadow below it and a
+   *  grey edge (the edge is .iq-out, which draws itself on during the intro). */
+  function iqShieldDefs(uid) {
+    return '<defs><radialGradient id="iqr-' + uid + '" cx=".35" cy=".25" r=".9"><stop offset="0" stop-color="#FF6066"/><stop offset=".6" stop-color="#E21C24"/><stop offset="1" stop-color="#A8111A"/></radialGradient></defs>';
   }
+  function iqShieldArt(uid) {
+    return '<path d="' + IQ_SH + '" transform="translate(0 3)" fill="#6D6D70" opacity=".55"/><path d="' + IQ_SH + '" fill="url(#iqr-' + uid + ')"/>';
+  }
+  // KinetIQ's mark: a red and a grey arrow forming a hexagon ring around a three-colour cube.
+  var IQ_KA = '-51.83,23.73 -44.41,10.19 -35.69,16.04 -35.69,-20.6 0,-41.21 34.81,-21.11 43.11,-15.54 51.19,-30.3 0,-59.85 -51.83,-29.93';
+  var IQ_KG = '51.83,-23.73 44.41,-10.19 35.69,-16.04 35.69,20.6 0,41.21 -34.81,21.11 -43.11,15.54 -51.19,30.3 0,59.85 51.83,29.93';
+  function iqKinetMark(cls, w) {
+    return '<svg class="' + cls + '" viewBox="-64 -64 128 128" width="' + w + '" height="' + w + '" aria-hidden="true">' +
+      '<g class="iq-kspin"><g class="iq-kring"><polygon class="iq-ka" points="' + IQ_KA + '"/><polygon class="iq-kg" points="' + IQ_KG + '"/></g></g>' +
+      '<g class="iq-kcube"><polygon class="iq-kt" points="-19.74,-12.4 0,-1 19.74,-12.4 0,-23.8"/><polygon class="iq-kl" points="-20.61,-10.9 -20.61,11.9 -0.87,23.3 -0.87,0.5"/>' +
+      '<polygon class="iq-kr" points="0.87,0.5 0.87,23.3 20.61,11.9 20.61,-10.9"/></g></svg>';
+  }
+  function iqMark(w) { return iqKinetMark('iq-mk', w); }
   function iqWord(fs) {
     var tick = '<svg class="iq-qt" viewBox="0 0 20 16"><path class="k" pathLength="1" d="M2 6 L8 13 L19 1"/><path class="v" pathLength="1" d="M2 6 L8 13 L19 1"/></svg>';
     return '<div class="iq-word" style="font-size:' + fs + 'px" aria-hidden="true">' + 'Insur'.split('').map(function (c, i) { return '<span class="iq-ch" style="--i:' + i + '">' + c + '</span>'; }).join('') +
@@ -1183,18 +1226,13 @@
   }
   /** The loading-screen lockup: mark, name, tagline and a running bar. */
   function iqSplash() {
-    return '<div class="iq dk iq-splash go" style="--t:1" role="img" aria-label="InsurIQ, insurance broking simplified">' + iqMark(96, true, 'splash') +
+    return '<div class="iq dk iq-splash go" style="--t:1" role="img" aria-label="InsurIQ, insurance broking simplified">' + iqMark(96) +
       '<div class="iq-tx">' + iqWord(62) + '<div class="iq-tag" aria-hidden="true">' +
       ['Insurance', 'broking,', 'simplified'].map(function (w, i) { return '<span class="iq-w" style="--i:' + i + '">' + w + '</span>'; }).join(' ') +
       '</div><div class="iq-pb"><i></i></div></div></div>';
   }
-  /** Small loader: a comet circles the shield; from 28px up the network blinks inside. */
-  function iqLoader(s) {
-    var nd = [[-12, -8], [12, -14], [2, 14]];
-    var inner = s >= 28 ? '<path class="iq-ll" d="M-12 -8 L12 -14 L2 14 Z"/>' + nd.map(function (p, k) { return '<circle class="iq-lnod" r="6" cx="' + p[0] + '" cy="' + p[1] + '" style="--k:' + k + '"/>'; }).join('') : '';
-    return '<svg class="iq-ldr" viewBox="-50 -56 100 112" width="' + s + '" height="' + s + '" aria-hidden="true"><path class="iq-lt" d="' + IQ_SH + '"/>' + inner +
-      '<path class="iq-lc" pathLength="100" d="' + IQ_SH + '"/><path class="iq-lh" pathLength="100" d="' + IQ_SH + '"/></svg>';
-  }
+  /** Small loader: KinetIQ's ring steps round a sixth at a time and the cube hops on each step. */
+  function iqLoader(s) { return iqKinetMark('iq-ldr', s); }
 
   /** InsurIQ lockup for the sidebar (dark) and sign-in (light). Plays once when the loading
    *  screen lifts (IQ_T0); re-renders during the intro skip ahead, after it it stays still. */
@@ -1205,11 +1243,16 @@
     // the finished lockup with its idle twinkle and shine (kept in step across re-renders by --el).
     var state = !IQ_T0 || el < 0 ? '' : el < 1600 ? ' go' : ' done';
     return '<div class="iq' + (dark ? ' dk' : '') + state + '" style="--t:.6;--el:' + Math.max(0, el) + 'ms;gap:' + (dark ? 1 : 9) + 'px" role="img" aria-label="InsurIQ">' +
-      iqMark(w || 40, false, dark ? 'side' : 'login') + iqWord(fs || 30) + '</div>';
+      iqMark(w || 40) + iqWord(fs || 30) + '</div>';
   }
   /** A loader with its words, for the "Loading…" placeholders. */
   function ldHtml(text, row) {
-    return '<span class="iq-ld' + (row ? ' row' : '') + '">' + iqLoader(row ? 20 : 40) + '<span>' + esc(text) + '</span></span>';
+    // Just the loader where NetSuite is loading; the words are kept for screen readers.
+    return '<span class="iq-ld' + (row ? ' row' : '') + '" role="status" aria-label="' + esc(text || 'Loading') + '">' + iqLoader(row ? 22 : 44) + '</span>';
+  }
+  /** A field-shaped box with the loader, for a dropdown still loading its list from NetSuite. */
+  function ldField(cls) {
+    return '<div class="fld iq-ldf' + (cls ? ' ' + cls : '') + '" role="status" aria-label="Loading from NetSuite">' + iqLoader(20) + '</div>';
   }
 
   // ProcureIQ wordmark (from OMN-Procurement-Portal/logos): light for the dark sidebar, colour for white backgrounds
@@ -2863,7 +2906,7 @@
   }
 
   function leadStatusField(r) {
-    if (!S.leadStatuses) return { label: 'LEAD STATUS *', html: '<div class="f-v" style="color:var(--muted)">Loading statuses…</div>' };
+    if (!S.leadStatuses) return { label: 'LEAD STATUS *', html: '<div class="f-v">' + ldHtml('Loading statuses…', true) + '</div>' };
     var opts = S.leadStatuses.filter(function (st) { return st.stage === 'LEAD'; }).map(function (st) {
       return '<option value="' + esc(st.id) + '"' + (st.id === S.editStatusId ? ' selected' : '') + '>' + esc(st.label) + '</option>';
     }).join('');
@@ -2939,9 +2982,11 @@
       subs = [
         { title:'Opportunities', cols:['ID','Policy Class','Status','Amount'],
           empty: relMsg('No opportunities yet. Use Convert to Opportunity once the lead is qualified.'),
+          loading: !!(rel && rel.loading),
           rows: (rel ? rel.opportunities || [] : by('opportunities','lead',r.id)).map(function (o) { return [o.id,o.policyClass,o.status,money(o.amount)]; }) },
         { title:'Activities', cols:['Date','Type','Owner','Subject'],
           empty: relMsg('No calls, tasks or events logged against this lead in NetSuite.'),
+          loading: !!(rel && rel.loading),
           rows: rel ? (rel.activities || []).map(function (x) { return [x.date, x.type, x.owner, x.subject]; })
                     : [[r.created,'Call',r.rep,'Introductory call'],[r.created,'Email',r.rep,'Sent product summary']] }
       ];
@@ -3032,11 +3077,16 @@
       subs = [{ title:'Items', cols:['Item','Description','Amount'], rows: [],
         empty: 'Sample data has no item lines. Live, the quotation\'s lines are read from NetSuite.' }];
     } else if (type === 'cra') {
+      var colOf = function (f, c) { f.col = c; return f; };
+      var craInt = /high/i.test(r.risk || '') ? '6' : /medium/i.test(r.risk || '') ? '12' : '';
       groups = [
-        g('Primary information', [fld('ASSESSMENT #', r.id), fld('CLIENT', r.name), fld('POLICY CLASS', r.policyClass),
-          fld('RISK RATING', r.risk), fld('STATUS', r.status), fld('DATE', r.created), fld('ASSESSOR', r.rep || '—')]),
-        g('Assessment notes', [fld('FINDINGS', r.notes || '—')])
+        g('Primary Information', [colOf(fld('ID', r.id), 0), colOf(fld('Customer', r.name), 0), colOf(fld('Customer Type', 'Customer'), 0),
+          colOf(fld('Review Type', r.reviewType || 'On-boarding'), 0), colOf(fld('Assessment Date', r.created), 0), colOf(fld('Risk Profile', r.policyClass), 0),
+          colOf(fld('Total Score', r.score === undefined ? '' : String(r.score)), 1), colOf(fld('Risk Level', r.risk), 1), colOf(fld('Interval of review', craInt), 1),
+          colOf(fld('Approval Status', r.status), 1), colOf(fld('Next Approver', /pending/i.test(r.status || '') ? 'Sachin Sumputh' : ''), 1),
+          colOf(fld('Reject Reason', r.rejectReason || ''), 2), colOf(fld('Risk Assessor Note', CRA_NOTE), 2), colOf(fld('Inactive', 'No'), 2)])
       ];
+      if (r.lines) subs = [{ title: 'Risk Results', cols: ['Risk Factors', 'Category', 'Risk Scoring'], rows: r.lines }];
     } else if (type === 'customers') {
       var isCo = r.type === 'Company';
       groups = [
@@ -3384,7 +3434,7 @@
     } else if (kind === 's') {
       var opts = veh.lists[list];
       if (opts === null) {
-        body = '<select class="' + cls + '" disabled><option>Loading…</option></select>';
+        body = ldField(cls);
       } else {
         opts = opts || [];
         body = '<select class="' + cls + '" ' + bind + '><option value=""></option>' +
@@ -3412,7 +3462,7 @@
     if (veh.fromList) {
       var picker = vehOppPickerHtml();
       if (!veh.oppId) return picker;
-      if (veh.loading || veh.error) return picker + '<div class="card"><div class="empty"><b>' + esc(veh.error || 'Loading ' + veh.oppId + '…') + '</b></div></div>';
+      if (veh.loading || veh.error) return picker + '<div class="card"><div class="empty">' + (veh.error ? '<b>' + esc(veh.error) + '</b>' : ldHtml('Loading ' + veh.oppId + '…')) + '</div></div>';
       return picker + vehicleFormBody(veh);
     }
     if (veh.loading) return '<div class="card"><div class="empty">' + ldHtml('Loading ' + veh.oppId + '…') +
@@ -3623,7 +3673,7 @@
     var count = a && a.list ? a.list.length : 0;
     var body;
     if (!a || a.loading) {
-      body = '<div class="opp-empty" style="padding:20px">Loading…</div>';
+      body = '<div class="opp-empty" style="padding:20px">' + ldHtml('Loading…') + '</div>';
     } else if (a.error) {
       body = '<div class="err" style="margin:0">' + esc(a.error) + '</div>';
     } else {
@@ -3665,7 +3715,7 @@
     var editing = S.oppEdit && S.oppEdit.id === r.id && !S.oppEdit.loading;
 
     var html = '<div class="card opp-main' + (editing ? ' opp-editing' : '') + '"><div class="opp-main-l"><div class="opp-h2">Main information' +
-      (S.oppEdit && S.oppEdit.id === r.id ? '<span class="opp-h2-note">' + (S.oppEdit.loading ? 'Loading…' : 'Editing') + '</span>' : '') + '</div>' +
+      (S.oppEdit && S.oppEdit.id === r.id ? '<span class="opp-h2-note">' + (S.oppEdit.loading ? ldHtml('Loading…', true) : 'Editing') + '</span>' : '') + '</div>' +
       '<div class="opp-grid">' + info.map(function (f) {
         var v = (f[1] === null || f[1] === undefined || f[1] === '' || f[1] === '-') ? '—' : f[1];
         if (editing && f[3]) return '<div><label class="opp-l">' + esc(f[0]) + (f[3] === 'status' || f[3] === 'expClose' || (f[3] === 'winLoss' && isMotorOpp(r) && isLostStatus(S.oppEdit.lists, S.oppEdit.values.status)) ? REQ_STAR : '') + '</label>' + oppEditInputHtml(f[3]) + '</div>';
@@ -4221,7 +4271,7 @@
 
   function liveDetail(type, r) {
     var rd = recDetFor(type, r.id);
-    if (!rd || rd.loading) return { groups: [{ title: 'Loading from NetSuite…', fields: [] }], summary: null, subs: [] };
+    if (!rd || rd.loading) return { groups: [{ title: '', fields: [], loading: true }], summary: null, subs: [] };
     if (!rd.data) return { groups: [{ title: rd.error || 'Could not load this record.', fields: [] }], summary: null, subs: [] };
     var d = rd.data;
     var groups = (d.groups || []).map(function (g) {
@@ -4474,7 +4524,7 @@
   }
 
   function coversModalBody(m) {
-    if (m.loading) return '<div class="md-txt">Loading the cover lists from NetSuite…</div>';
+    if (m.loading) return '<div class="md-txt">' + ldHtml('Loading the cover lists from NetSuite…') + '</div>';
     var ro = m.locked || m.busy;
     var inp = function (bind, v, ph) { return '<input class="fld cov-in" inputmode="decimal" data-bind="' + bind + '" value="' + esc(v || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (ro ? ' disabled' : '') + '>'; };
     var h = '<div class="cov-h">' + (m.type === 'endorsements' && !m.locked ? 'Covers for this endorsement' : 'Covers on this record') + ' (' + m.lines.length + ')</div>' +
@@ -4491,7 +4541,7 @@
         list.map(function (o) { return '<option value="' + esc(o.id) + '"' + (String(o.id) === String(m.pick[key]) ? ' selected' : '') + '>' + esc(o.name) + '</option>'; }).join('') + '</select></label>';
     };
     h += '<div class="cov-h">Add covers</div><div class="cov-pick">' + sel('pt', m.opts.policyTypes, 'Policy type') + sel('ct', m.opts.coverTypes, 'Cover type') + '</div>';
-    if (m.found === 'loading') h += '<div class="md-txt">Loading covers…</div>';
+    if (m.found === 'loading') h += '<div class="md-txt">' + ldHtml('Loading covers…', true) + '</div>';
     else if (Array.isArray(m.found)) {
       h += m.found.length ? '<div class="tbl-wrap"><table class="data cov-t"><thead><tr><th>Cover</th><th>Sum insured</th><th>Premium</th><th></th></tr></thead><tbody>' +
         m.found.map(function (c) {
@@ -4715,7 +4765,7 @@
     if (S.type === 'quotations' && (d.canEdit || can('edit', 'quotations'))) h += '<button class="' + cls + '" ' + act('quoteedit') + (S.busy ? ' disabled' : '') + '>Edit</button>';
     if (S.type === 'specs' && can('edit', 'specs')) h += '<button class="' + cls + '" ' + act('specedit') + (S.busy ? ' disabled' : '') + '>Edit</button>';
     if ((S.type === 'prospects' || S.type === 'customers') && can('create', 'cra')) h += '<button class="' + cls + '" ' + act('cranew', S.id) + '>Risk assessment</button>';
-    if (S.type === 'customers' && can('edit', 'customers')) h += '<button class="' + cls + '" ' + act('custedit') + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Loading…' : 'Edit') + '</button>';
+    if (S.type === 'customers' && can('edit', 'customers')) h += '<button class="' + cls + '" ' + act('custedit') + (S.busy ? ' disabled' : '') + '>' + (S.busy ? ldHtml('Loading…', true) : 'Edit') + '</button>';
     if ((S.type === 'specs' || S.type === 'endorsements') && can('edit', S.type)) h += '<button class="' + cls + '" ' + act('covers') + '>Cover details</button>';
     if (S.type === 'endorsements' && can('edit', 'endorsements')) h += '<button class="' + cls + '" ' + act('fleet') + '>Fleet details</button>';
     if (d.canPrint) {
@@ -5282,6 +5332,7 @@
         (olist ? '<option value=""></option>' + olist.map(function (o) {
           return '<option value="' + esc(o.id) + '"' + (String(o.id) === String(val || '') ? ' selected' : '') + '>' + esc(o.name) + '</option>';
         }).join('') : '<option>Loading from NetSuite…</option>') + '</select>';
+      if (!olist) body = ldField();
       return '<div style="min-width:0">' + lbl() + body + '</div>';
     }
     if (S.screen === 'form' && t === 's' && f.label === 'Type' && FORMS[S.type] && FORMS[S.type].variants) {
@@ -5297,7 +5348,7 @@
     if (t === 's' && S.type === 'customers') {
       var cst = selectState(f);
       var cmiss = S.formMissing && !cst.val && S.formMissing.indexOf(f.label) !== -1;
-      body = cst.loading ? '<select class="fld f-in" disabled><option>Loading from NetSuite…</option></select>'
+      body = cst.loading ? ldField()
         : fselHtml('f:' + key, cst.opts, cst.val, cmiss, !(f.type.slice(-1) === '*'), f.label);
     } else if (t === 's') {
       var st = selectState(f);
@@ -5307,6 +5358,7 @@
         (st.loading ? '<option>Loading from NetSuite…</option>' : list.map(function (o) {
           return '<option value="' + esc(o.id) + '"' + (o.id === st.val ? ' selected' : '') + '>' + esc(o.name) + '</option>';
         }).join('')) + '</select>';
+      if (st.loading) body = ldField();
     } else if (t === 'a') {
       body = '<textarea class="fld f-area" rows="3" data-bind="formVals.' + esc(key) + '">' + esc(val || '') + '</textarea>';
     } else if (t === 'm') {
@@ -5585,7 +5637,7 @@
     }
     var chosen = {};
     m.sel.forEach(function (s) { chosen[s.item.id] = true; });
-    var rows = !list ? '<tr><td colspan="4" class="im-empty">Loading items…</td></tr>' : (function () {
+    var rows = !list ? '<tr><td colspan="4" class="im-empty">' + ldHtml('Loading items…') + '</td></tr>' : (function () {
       var hits = itemMatches(m.q);
       return hits.length ? hits.map(function (i) {
         return '<tr class="' + (chosen[i.id] ? 'on' : '') + '" ' + act('imtoggle', i.id) + '>' +
@@ -6187,6 +6239,7 @@
       var CRA_LBL = { customer: 'Customer', reviewType: 'Review Type', profile: 'Risk Profile' };
       S.cra.missing = S.cra.missing.filter(function (x) { return x !== CRA_LBL[ck]; });
       if (ck === 'profile' && was !== id) craLoadQuestions();   // a new profile brings its own questions
+      if (ck === 'customer' && id) craDefaultReview();
     }
   }
   function fselOpen(key) {
@@ -6207,7 +6260,7 @@
 
   function complianceEditorHtml() {
     var cols = cusComplianceCols();
-    if (cols === null) return '<div class="cl-empty">Loading the compliance items from NetSuite…</div>';
+    if (cols === null) return '<div class="cl-empty">' + ldHtml('Loading the compliance items from NetSuite…') + '</div>';
     if (!cols.length) return '<div class="cl-empty">This NetSuite form has no Compliance items list.</div>';
     var rows = S.compLines.map(function (l, i) {
       if (l.remove) return '';
@@ -6344,8 +6397,16 @@
       var hit = (o.customers || []).filter(function (x) { return x.code === c.wantClient || x.id === c.wantClient; })[0];
       if (hit) c.v.customer = hit.id;
     }
-    if (!c.v.reviewType) { var ob = (o.reviewType || []).filter(function (x) { return /on-?boarding/i.test(x.name); })[0]; if (ob) c.v.reviewType = ob.id; }
+    craDefaultReview();
     if (!c.v.profile && (o.profile || []).length === 1) { c.v.profile = o.profile[0].id; craLoadQuestions(); }
+  }
+
+  // NetSuite fills On-boarding (its first Review Type) - match loosely, the list may use a different dash.
+  function craDefaultReview() {
+    var c = S.cra, list = (c && c.opts && c.opts.reviewType) || [];
+    if (!c || c.v.reviewType || !list.length) return;
+    var ob = list.filter(function (x) { return /boarding/i.test(String(x.name)); })[0] || list.slice().sort(function (a, b) { return Number(a.id) - Number(b.id); })[0];
+    c.v.reviewType = String(ob.id);
   }
 
   function craLoadQuestions() {
@@ -6406,25 +6467,21 @@
     var outcome = !calc.count ? '' : calc.high ? 'Pending Approval' : 'Approved';
     var meta = 'New · Created by <b>' + esc(user().name) + '</b>';
 
+    var col = function (items) { return '<div class="fcol">' + items.join('') + '</div>'; };
     var primary = '<div class="card form-card"><div class="card-h"><span>Primary Information</span><span class="form-meta">' + meta + '</span></div>' +
-      '<div class="fgrid form-grid cra-grid">' +
-        ro('ID', 'To Be Generated') +
-        sel('Customer', 'customer', custList, true) +
-        ro('Customer Type', cl ? cl.stage : '') +
-        sel('Review Type', 'reviewType', o.reviewType || [], true) +
-        '<div style="min-width:0">' + lab('Assessment Date', true) + '<input type="date" class="fld f-in' + (miss('Assessment Date') ? ' f-miss' : '') + '" value="' + esc(c.v.date) + '" data-bind="cra.date"></div>' +
-        sel('Risk Profile', 'profile', o.profile || [], true) +
-      '</div></div>';
-
-    var result = '<div class="card form-card"><div class="card-h"><span>Result &amp; approval</span></div>' +
-      '<div class="fgrid form-grid cra-grid">' +
-        ro('Total Score', calc.count ? String(calc.total) : '0', true, 'cra-total') +
-        ro('Risk Level', calc.count && calc.done ? band.level : '', false, calc.done ? 'cra-lvl-' + String(band.level || '').toLowerCase() : '') +
-        ro('Interval of Review', calc.done && band.interval ? band.interval + ' months' : '') +
-        ro('Approval Status', calc.complete ? outcome : '') +
-        ro('Next Approver', calc.complete && calc.high ? 'Set by NetSuite on save' : '') +
-        '<div style="min-width:0;grid-column:1/-1">' + lab('Reject Reason') + '<textarea class="fld f-in" rows="2" data-bind="cra.reject">' + esc(c.v.reject) + '</textarea></div>' +
-        '<div style="min-width:0;grid-column:1/-1">' + lab('Risk Assessor Note') + '<div class="cra-note">' + esc(c.v.note).replace(/\n/g, '<br>') + '</div></div>' +
+      '<div class="fcols cra-cols">' +
+        col([ro('ID', 'To Be Generated'), sel('Customer', 'customer', custList, true), ro('Customer Type', cl ? 'Customer' : ''),
+          sel('Review Type', 'reviewType', o.reviewType || [], true),
+          '<div style="min-width:0">' + lab('Assessment Date', true) + '<input type="date" class="fld f-in' + (miss('Assessment Date') ? ' f-miss' : '') + '" value="' + esc(c.v.date) + '" data-bind="cra.date"></div>',
+          sel('Risk Profile', 'profile', o.profile || [], true)]) +
+        col([ro('Total Score', calc.count ? String(calc.total) : '0', true, 'cra-total'),
+          ro('Risk Level', calc.done ? band.level : '', false, calc.done ? 'cra-lvl-' + String(band.level || '').toLowerCase() : ''),
+          ro('Interval of Review', calc.done ? band.interval : ''),
+          ro('Approval Status', calc.complete ? outcome : '', false, calc.complete ? (calc.high ? 'cra-lvl-high' : 'cra-lvl-low') : ''),
+          ro('Next Approver', calc.complete && calc.high ? 'Set by NetSuite on save' : '')]) +
+        col(['<div style="min-width:0">' + lab('Reject Reason') + '<textarea class="fld f-in" rows="4" data-bind="cra.reject">' + esc(c.v.reject) + '</textarea></div>',
+          '<div style="min-width:0">' + lab('Risk Assessor Note') + '<div class="cra-note">' + esc(c.v.note).replace(/\n/g, '<br>') + '</div></div>',
+          '<label class="cra-chk"><input type="checkbox" data-bind="cra.inactive"' + (c.v.inactive ? ' checked' : '') + '> Inactive</label>']) +
       '</div></div>';
 
     // Risk Results: the profile's questions, grouped by category, each scored with NetSuite's score list.
@@ -6448,24 +6505,17 @@
         }).join('') + '</tbody></table></div>';
     }
     var lowest = (o.scores || [])[0];
-    var tabCard = '<div class="card form-card"><div class="card-h"><span>Risk Results</span>' +
+    var outLine = calc.complete
+      ? '<div class="cra-out' + (calc.high ? ' hi' : '') + '">' + (calc.high
+        ? '<b>Total ' + calc.total + ' · ' + esc(band.level) + ' — goes for approval.</b> ' + (calc.pep ? 'A PEP is scored 50. ' : '') + 'CRA Completed is ticked once the next approver approves it.'
+        : '<b>Total ' + calc.total + ' · ' + esc(band.level) + ' — approved on save.</b> CRA Completed is ticked on ' + esc(cl ? cl.code : 'the client') + '.') + '</div>'
+      : '';
+    var tabCard = '<div class="card form-card"><div class="cus-tabs cra-tabs"><div class="opp-pills"><button class="opp-pill on" type="button">Risk Results</button></div>' +
       (Array.isArray(c.qs) && c.qs.length ? '<span class="form-meta">' + calc.done + ' of ' + calc.count + ' scored' +
         (lowest && calc.done < calc.count ? ' · <button class="cra-link" ' + act('craall') + '>Score the rest ' + esc(lowest.name) + ' (lowest)</button>' : '') + '</span>' : '') +
-      '</div>' + lines + '</div>';
+      '</div>' + outLine + lines + '</div>';
 
-    // Side: the live result, so the user sees before saving whether it goes for approval.
-    var side = '<div class="card fs-card cra-side"><div class="fs-h">Result</div>' +
-      '<div class="cra-big"><b>' + calc.total + '</b><span>total score</span></div>' +
-      (calc.done ? '<div class="cra-chip cra-lvl-' + String(band.level || '').toLowerCase() + '">' + esc(band.level || '—') + ' risk</div>' : '') +
-      '<div class="cra-prog"><i style="width:' + (calc.count ? Math.round(calc.done / calc.count * 100) : 0) + '%"></i></div>' +
-      '<small>' + (calc.count ? calc.done + ' of ' + calc.count + ' risk factors scored' : 'No questions yet') + '</small>' +
-      (calc.complete ? '<div class="cra-out' + (calc.high ? ' hi' : '') + '">' + (calc.high
-        ? '<b>Goes for approval.</b> ' + (calc.pep ? 'A PEP is scored 50, so the' : 'The') + ' total is in the High band; the CRA is approved by the next approver before CRA Completed is ticked.'
-        : '<b>Approved on save.</b> CRA Completed is ticked on ' + esc(cl ? cl.code : 'the client') + '.') + '</div>' : '') +
-      '</div>';
-
-    return '<div class="form-layout"><div class="form-main">' + primary + tabCard + result + '</div>' +
-      '<div class="form-side fs-sticky">' + side + '</div></div>' +
+    return primary + tabCard +
       '<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">' +
         '<button class="btn" ' + act('save') + (c.saving ? ' disabled' : '') + '>' + (c.saving ? 'Saving to NetSuite…' : 'Save') + '</button>' +
         '<button class="btn-2" ' + act('nav', 'list|cra') + '>Cancel</button></div>';
@@ -6487,7 +6537,7 @@
     }
     if (!Array.isArray(c.qs)) { say('Wait for the questions to load'); return; }
     var cl = craClient(), band = calc.band || {};
-    var values = { customer: c.v.customer, reviewType: c.v.reviewType, date: c.v.date, profile: c.v.profile, rejectReason: c.v.reject, note: c.v.note };
+    var values = { customer: c.v.customer, reviewType: c.v.reviewType, date: c.v.date, profile: c.v.profile, rejectReason: c.v.reject, note: c.v.note, inactive: c.v.inactive === true };
     var lines = c.qs.map(function (q) { return { risk: q.id, score: c.sc[q.id] }; });
     if (!LIVE) {
       var n = 2138;
@@ -6495,7 +6545,9 @@
       var id = 'RSK-' + (n + 1), prof = (c.opts.profile || []).filter(function (p) { return p.id === c.v.profile; })[0];
       var st = calc.high ? 'Pending Approval' : 'Approved';
       (S.data.cra = S.data.cra || []).unshift({ id: id, name: cl ? cl.name : '', policyClass: prof ? prof.name : '', risk: band.level, status: st,
-        created: c.v.date.split('-').reverse().join('/'), notes: 'Total score ' + calc.total + ' (' + band.level + ')', score: calc.total });
+        created: c.v.date.split('-').reverse().join('/'), notes: 'Total score ' + calc.total + ' (' + band.level + ')', score: calc.total,
+        reviewType: ((c.opts.reviewType || []).filter(function (x) { return x.id === c.v.reviewType; })[0] || {}).name, rejectReason: c.v.reject,
+        lines: c.qs.map(function (q) { var sc = (c.opts.scores || []).filter(function (x) { return String(x.id) === String(c.sc[q.id]); })[0]; return [q.name, q.category, sc ? sc.name : '']; }) });
       if (!calc.high && cl) {
         (S.data.prospects || []).forEach(function (r) { if (r.id === cl.id) r.cif = 'CRA completed'; });
         (S.data.customers || []).forEach(function (r) { if (r.id === cl.id) r.cra = 'CRA completed'; });
@@ -7355,15 +7407,23 @@
     var tabIdx = Math.min(S.tab, Math.max(0, det.subs.length - 1));
     var active = det.subs[tabIdx];
 
+    var fieldBox = function (f) {
+      return '<div><div class="f-l">' + esc(f.label) + '</div>' +
+        (f.html ? f.html : f.link
+          ? '<a href="#" class="f-v" style="font-weight:600" ' + act('open', f.link.type + '|' + f.link.id) + '>' + esc(f.value) + '</a>'
+          : '<div class="f-v">' + esc(f.value === '' || f.value === null || f.value === undefined ? '—' : f.value) + '</div>') +
+      '</div>';
+    };
     var main = det.groups.map(function (g) {
-      return '<div class="card" style="margin-bottom:16px"><div class="card-h">' + esc(g.title) + '</div>' +
-        '<div class="fgrid">' + g.fields.map(function (f) {
-          return '<div><div class="f-l">' + esc(f.label) + '</div>' +
-            (f.html ? f.html : f.link
-              ? '<a href="#" class="f-v" style="font-weight:600" ' + act('open', f.link.type + '|' + f.link.id) + '>' + esc(f.value) + '</a>'
-              : '<div class="f-v">' + esc(f.value) + '</div>') +
-          '</div>';
-        }).join('') + '</div></div>';
+      if (g.loading) return '<div class="card" style="margin-bottom:16px"><div class="empty">' + ldHtml('Loading from NetSuite…') + '</div></div>';
+      // Fields that carry a column (f.col) are laid out in NetSuite's columns, top to bottom.
+      var cols = g.fields.some(function (f) { return f.col !== undefined; });
+      var body = cols
+        ? '<div class="fcols">' + [0, 1, 2].map(function (c) {
+            return '<div class="fcol">' + g.fields.filter(function (f) { return (f.col || 0) === c; }).map(fieldBox).join('') + '</div>';
+          }).join('') + '</div>'
+        : '<div class="fgrid">' + g.fields.map(fieldBox).join('') + '</div>';
+      return '<div class="card" style="margin-bottom:16px"><div class="card-h">' + esc(g.title) + '</div>' + body + '</div>';
     }).join('');
 
     if (active) {
@@ -7409,8 +7469,9 @@
 
     var attach = (liveT(S.type) && ATTACH_TYPES.indexOf(S.type) !== -1) ? attachmentsHtml(S.type, r.id) : '';
 
+    // The right-hand column only when it has something in it; otherwise the record takes the full width.
     return '<div class="rec"><div class="rec-main">' + main + '</div>' +
-      '<div style="flex:0 0 320px;display:flex;flex-direction:column;gap:16px;min-width:280px">' + sum + attach + '</div>' +
+      (sum || attach ? '<div style="flex:0 0 320px;display:flex;flex-direction:column;gap:16px;min-width:280px">' + sum + attach + '</div>' : '') +
     '</div>';
   }
 
@@ -7438,8 +7499,9 @@
   function quoteRecordHtml(r, det) {
     var editing = quoteEditing(r);
     var groupsHtml = det.groups.map(function (g, gi) {
+      if (g.loading) return '<div class="opp-empty">' + ldHtml('Loading from NetSuite…') + '</div>';
       return '<div class="opp-h2"' + (gi ? ' style="margin-top:22px"' : '') + '>' + esc(g.title) +
-          (gi === 0 && S.qEdit && S.qEdit.id === r.id ? '<span class="opp-h2-note">' + (S.qEdit.loading ? 'Loading…' : 'Editing') + '</span>' : '') + '</div>' +
+          (gi === 0 && S.qEdit && S.qEdit.id === r.id ? '<span class="opp-h2-note">' + (S.qEdit.loading ? ldHtml('Loading…', true) : 'Editing') + '</span>' : '') + '</div>' +
         '<div class="opp-grid">' + g.fields.map(function (f) {
           var key = f.fid && QE_MAP[f.fid];
           if (editing && key) return '<div' + (key === 'memo' ? ' class="opp-wide"' : '') + '><label class="opp-l">' + esc(f.label) + (key === 'status' ? REQ_STAR : '') + '</label>' + quoteInputHtml(key) + '</div>';

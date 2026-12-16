@@ -100,6 +100,21 @@ define(['N/runtime', 'N/file', 'N/log', 'N/url',
     }
   }
 
+  /**
+   * This portal's address inside NetSuite (not the external, no-login one): opened there,
+   * the browser brings its NetSuite session, so portal_identity signs the user in with no
+   * password (NetSuite asks them to sign in first if they aren't).
+   */
+  function nsLoginUrl() {
+    try {
+      const me = runtime.getCurrentScript();
+      return url.resolveScript({ scriptId: me.id, deploymentId: me.deploymentId, returnExternalUrl: false });
+    } catch (err) {
+      log.error({ title: 'portal: NetSuite sign-in address not resolved', details: err });
+      return '';
+    }
+  }
+
   function onRequest(context) {
     if (context.request.method === 'POST') {
       handleLogin(context);
@@ -134,6 +149,7 @@ define(['N/runtime', 'N/file', 'N/log', 'N/url',
         counts: (user && user.caps.dashboard) ? pq.dashboardCounts() : {},
         stages: C.STAGES,
         dataUrl: user ? dataUrl() : '',
+        nsLoginUrl: user ? '' : nsLoginUrl(),
         env: runtime.envType,          // SANDBOX | PRODUCTION
         generated: new Date().toISOString()
       };

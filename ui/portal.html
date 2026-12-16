@@ -675,6 +675,7 @@
   .opp-scroll::-webkit-scrollbar-track { background:#f5f4f2; }
   .opp-scroll::-webkit-scrollbar-thumb { background:#bcb6b1; border-radius:8px; border:3px solid #f5f4f2; }
   table.opp-tbl.wide { min-width:max-content; }
+  .cell-wrap { max-width:260px; white-space:normal; overflow-wrap:anywhere; }
   table.opp-tbl.wide th, table.opp-tbl.wide td { white-space:nowrap; }
   table.opp-tbl.wide th:first-child, table.opp-tbl.wide td:first-child { position:sticky; left:0; z-index:1; box-shadow:1px 0 0 #e4e1dd; }
   table.opp-tbl.wide td:first-child { background:#fff; }
@@ -1217,6 +1218,35 @@
   #sib-splash.out { opacity:0; visibility:hidden; }
   #sib-splash .iq { --bg:#262628; } /* the Q tick's knockout matches the dark splash */
   @media (max-width:560px) { #sib-splash .iq { transform:scale(.7); } }
+
+  /* Sign-in: one white card on the page colour (portal theme), InsurIQ lockup, footer below */
+  .lgB{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:40px 16px;background:var(--page-bg);font-family:var(--oj-font)}
+  .lg-card{width:100%;max-width:460px;background:#fff;border-radius:var(--card-r);padding:44px 44px 34px;box-shadow:var(--soft-shadow);border:1px solid var(--edge);box-sizing:border-box}
+  .lg-brand{margin-bottom:26px}
+  .lg-h{font-size:30px;font-weight:800;margin:0 0 8px;color:var(--primary);letter-spacing:-.02em}
+  .lg-sub{font-size:15px;color:var(--muted);line-height:1.5;margin:0 0 26px}
+  .lg-l{display:block;font-size:14px;font-weight:600;color:var(--primary);margin:18px 0 8px}
+  .lg-l:first-of-type{margin-top:0}
+  .lg-in{width:100%;height:52px;border:1px solid #d4cfca;border-radius:var(--ctl-r);padding:0 16px;font-size:16px;font-family:inherit;color:var(--primary);background:var(--field-bg);box-sizing:border-box}
+  .lg-in:hover{background:var(--field-bg-hover)}
+  .lg-in:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-ring)}
+  .lg-in::placeholder{color:#a39d97}
+  select.lg-in{appearance:auto}
+  .lg-pw{position:relative}.lg-pw .lg-in{padding-right:48px}
+  .lg-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:#8a837c;cursor:pointer;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px}
+  .lg-eye:hover{color:var(--primary);background:var(--oj-core-neutral-hover)}
+  .lg-btn{width:100%;height:52px;margin-top:26px;border:0;border-radius:var(--ctl-r);background:var(--primary);color:#fff;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
+  .lg-btn:hover{background:var(--primary-hover)}
+  .lg-btn:disabled{opacity:.6;cursor:default}
+  .lg-or{display:flex;align-items:center;gap:14px;margin:22px 0;color:#8a837c;font-size:14px}
+  .lg-or:before,.lg-or:after{content:"";flex:1;height:1px;background:var(--edge)}
+  .lg-ns{width:100%;height:52px;border-radius:var(--ctl-r);border:1px solid #d4cfca;background:#fff;color:var(--primary);font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;font-family:inherit}
+  .lg-ns:hover{background:#fbf9f8;border-color:#bcb6b1}
+  .lg-note{text-align:center;font-size:14px;color:var(--muted);margin-top:12px;line-height:1.5}
+  .lg-cap{text-align:center;margin-top:26px;font-size:12px;font-weight:700;letter-spacing:.22em;color:#bcb6b1}
+  .lg-foot{font-size:13.5px;color:#8a837c;text-align:center}
+  .lgB .err{margin:18px 0 0}
+  .lg-qr{text-align:center;margin:4px 0 6px}.lg-qr img{border:1px solid var(--edge);border-radius:12px}
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
@@ -5008,7 +5038,7 @@
     if (S.type === 'quotations' && (d.canEdit || can('edit', 'quotations'))) h += '<button class="' + cls + '" ' + act('quoteedit') + (S.busy ? ' disabled' : '') + '>Edit</button>';
     if (S.type === 'specs' && can('edit', 'specs')) h += '<button class="' + cls + '" ' + act('specedit') + (S.busy ? ' disabled' : '') + '>Edit</button>';
     if ((S.type === 'prospects' || S.type === 'customers') && can('create', 'cra')) h += '<button class="' + cls + '" ' + act('cranew', S.id) + '>Risk assessment</button>';
-    if (S.type === 'customers' && can('edit', 'customers')) h += '<button class="' + cls + '" ' + act('custedit') + (S.busy ? ' disabled' : '') + '>' + (S.busy ? ldHtml('Loading…', true) : 'Edit') + '</button>';
+    if ((S.type === 'customers' || S.type === 'prospects') && can('edit', S.type)) h += '<button class="' + cls + '" ' + act('custedit') + (S.busy ? ' disabled' : '') + '>' + (S.busy ? ldHtml('Loading…', true) : 'Edit') + '</button>';
     if ((S.type === 'specs' || S.type === 'endorsements') && can('edit', S.type)) h += '<button class="' + cls + '" ' + act('covers') + '>Cover details</button>';
     if (S.type === 'endorsements' && can('edit', 'endorsements')) h += '<button class="' + cls + '" ' + act('fleet') + '>Fleet details</button>';
     if (d.canPrint) {
@@ -5634,7 +5664,7 @@
     } else if (t === 'g') {
       var cur = segVal(f.label);
       // Company or individual can't change on an existing customer (NetSuite fixes it).
-      var segLocked = S.type === 'customers' && !!S.custEdit && f.label === 'Type';
+      var segLocked = (S.type === 'customers' || S.type === 'prospects') && !!S.custEdit && f.label === 'Type';
       body = '<div><div class="f-seg f-pill' + (segLocked ? ' locked' : '') + '">' + opts.map(function (o) {
         return '<button type="button" class="' + (cur === o ? 'on' : '') + '" ' +
           (segLocked ? 'disabled title="Company or individual can\'t be changed on an existing customer"' : act('seg', key + '|' + o)) + '>' +
@@ -6633,6 +6663,7 @@
       d = d || {};
       if (ask.entity && String(q.v.entity) === String(ask.entity)) {
         q.opps = d.opps || [];
+        q.closedOpps = d.closedOpps || [];
         if (q.opps.length === 1 && !q.v.opportunity) qnSet('opportunity', q.opps[0].id);
       }
       if (ask.opportunity && q.v.opportunity === ask.opportunity) {
@@ -6672,6 +6703,7 @@
     if (vals.fleet && q.v.type === 'Motor') q.v.fleet = true;
     if (q.missing) q.missing = q.missing.filter(function (x) { return ['Policy Class', 'Class', 'Department', 'Location', 'Currency', 'Exp. Close', 'Vehicle'].indexOf(x) === -1; });
     var lines = (src.lines || []).filter(function (l) { return l.itemId; });
+    q.skipped = src.skipped && src.skipped.length ? src.skipped : (fromSpec ? [] : q.skipped);
     if (lines.length && (fromSpec || !(S.oppLines || []).length)) {
       S.oppLines = lines.map(function (l) {
         var it = itemById(l.itemId);
@@ -6718,6 +6750,15 @@
     return out;
   }
 
+  /** Under Opportunity: a client with no open opportunity - say which ones are closed (NetSuite only quotes open ones). */
+  function qnOppNote() {
+    var q = S.qn;
+    if (!q.v.entity || q.opps === null || (q.opps || []).length) return '';
+    var closed = q.closedOpps || [];
+    if (!closed.length) return '<div class="qn-note">This lead/prospect has no opportunity yet. Create one first.</div>';
+    return '<div class="qn-note">No open opportunity: ' + esc(closed.slice(0, 4).map(function (x) { return x.id + ' is ' + x.status; }).join(', ') +
+      (closed.length > 4 ? ' and ' + (closed.length - 4) + ' more are closed' : '')) + '. A quotation needs an open opportunity.</div>';
+  }
   /** Under Specification Slip: the picked slip is set Won on save; slips already quoted are left out. */
   function qnSpecNote() {
     var q = S.qn, specs = q.specs || [];
@@ -6758,7 +6799,7 @@
       sel('Type', 'type', 'type', false) +
       (motor ? '<div style="min-width:0;align-self:end"><label class="f-check"><input type="checkbox" data-bind="qn.fleet"' + (v.fleet ? ' checked' : '') + '><span>Fleet</span></label></div>' : '') +
       sel('Lead/Prospect', 'entity', 'entity', true, !qnEntities()) +
-      sel('Opportunity', 'opportunity', 'opportunity', motor, v.entity && q.opps === null) +
+      sel('Opportunity', 'opportunity', 'opportunity', motor, v.entity && q.opps === null).replace(/<\/div>$/, qnOppNote() + '</div>') +
       sel('Specification Slip', 'spec', 'spec', true, v.opportunity && q.specs === null).replace(/<\/div>$/, qnSpecNote() + '</div>') +
       input('Date', 'date', true, 'date') +
       sel('Sales Rep', 'rep', 'rep', false) +
@@ -6775,6 +6816,8 @@
     if (motor) main += qnVehicleCardHtml(sel);
     var hdr = '<div class="li-cur">' + sel('Currency', 'currency', 'currency', true) + input('Exchange Rate', 'exchangeRate', true, 'text', '1.00') + '</div>';
     main += lineItemsCardHtml({ lineHeaderHtml: hdr }, 'Items');
+    if (q.skipped && q.skipped.length) main += '<div class="qn-note" style="margin:-8px 4px 16px">Not copied from the ' + (v.spec ? 'slip' : 'opportunity') + ': ' +
+      esc(q.skipped.join(', ')) + ' (inactive in NetSuite, so it can\'t go on a quotation). Add an active item instead.</div>';
 
     // Summary: the item lines' totals, as NetSuite's estimate shows them.
     var sub = 0, disc = 0, tax = 0;
@@ -6821,6 +6864,10 @@
     if (!lines.length) missing.push('at least one item');
     var noTax = lines.filter(function (l) { return !l.tax && String(l.itemId) !== '-2'; }).length;
     if (noTax) missing.push('Tax Code on ' + noTax + ' line' + (noTax === 1 ? '' : 's'));
+    // An item not in NetSuite's active list (e.g. copied from an old slip) would be refused on save.
+    var active = itemList();
+    var gone = active ? lines.filter(function (l) { return String(l.itemId) !== '-2' && !itemById(l.itemId); }).map(function (l) { return l.item || l.code; }) : [];
+    if (gone.length) { say(gone.join(', ') + (gone.length === 1 ? ' is' : ' are') + ' inactive in NetSuite and can\'t go on a quotation: remove ' + (gone.length === 1 ? 'it' : 'them') + ' and add an active item.'); return; }
     if (missing.length) { q.missing = missing; S.formMissing = noTax ? ['Tax Code'] : null; say('Please fill in: ' + missing.join(', ')); render(); return; }
     q.missing = null; S.formMissing = null;
     var files = (S.formFiles || []).slice();
@@ -7002,7 +7049,7 @@
     if (!fileId) return;
     if (!LIVE || !S.custEdit) { say('Viewing a saved document runs in the live portal.'); return; }
     say('Opening the document from NetSuite…');
-    postFull('getFile', { resource: 'customers', id: S.custEdit.id, fileId: fileId }).then(function (res) {
+    postFull('getFile', { resource: S.custEdit.resource || 'customers', id: S.custEdit.id, fileId: fileId }).then(function (res) {
       if (!res || !res.data) return;
       var d = res.data;
       S.modal = { kind: 'pdf', title: d.name, name: d.name, mime: d.mime || '', url: dataUriToUrl(d.dataUri, d.mime), wide: true };
@@ -7350,7 +7397,7 @@
     if (missing.length) { say(missing.join(', ') + (missing.length > 1 ? ' are' : ' is') + ' required'); return; }
     S.formSaving = true;
     render();
-    if (S.type === 'customers' && S.custEdit) { saveCustomerEdit(lead); return; }
+    if ((S.type === 'customers' || S.type === 'prospects') && S.custEdit) { saveCustomerEdit(lead); return; }
     saveLeadLive(lead, false, S.type);
   }
 
@@ -7422,10 +7469,10 @@
   function startCustomerEdit() {
     var r = rec();
     if (!r) return;
-    var id = r.id;
+    var id = r.id, rt = S.type === 'prospects' ? 'prospects' : 'customers';   // a prospect is edited on its own form, the same way
     if (!LIVE) {
-      openForm('customers');
-      S.custEdit = { id: id };
+      openForm(rt);
+      S.custEdit = { id: id, resource: rt };
       S.formVals[fKey('Type')] = r.type === 'Company' ? 'Company' : 'Individual';
       var parts = String(r.name || '').split(' ');
       if (r.type === 'Company') S.formVals[fKey('Name of Entity')] = r.name;
@@ -7441,9 +7488,10 @@
       S.busy = false;
       var d = res && res.data;
       if (!d) { render(); return; }  // postFull showed NetSuite's message
-      openForm('customers');
-      S.customerFormOpts = d.options || S.customerFormOpts;
-      S.custEdit = { id: id };
+      openForm(rt);
+      if (rt === 'prospects') S.prospectFormOpts = d.options || S.prospectFormOpts;
+      else S.customerFormOpts = d.options || S.customerFormOpts;
+      S.custEdit = { id: id, resource: rt };
       S.formVals[fKey('Type')] = d.isPerson ? 'Individual' : 'Company';
       var vals = d.values || {};
       var fd = formDef();
@@ -7470,17 +7518,17 @@
   }
 
   function saveCustomerEdit(payload) {
-    var id = S.custEdit.id;
+    var id = S.custEdit.id, rt = S.custEdit.resource || 'customers';
     postFull('customerUpdate', { id: id, customer: payload }).then(function (full) {
       S.formSaving = false;
       var res = full && full.data;
       if (!res) { render(); return; }  // postFull showed NetSuite's message
       if (res.row) {
-        var list = S.data.customers || (S.data.customers = []);
+        var list = S.data[rt] || (S.data[rt] = []);
         for (var i = 0; i < list.length; i++) if (list[i].id === id) list[i] = res.row;
       }
-      S.audit.unshift({ text: 'Customer ' + id + ' updated', meta: id + ' · ' + user().name, time: 'Just now', dot: '#227e9e' });
-      afterCustomerSave(id);
+      S.audit.unshift({ text: (rt === 'prospects' ? 'Prospect ' : 'Customer ') + id + ' updated', meta: id + ' · ' + user().name, time: 'Just now', dot: '#227e9e' });
+      afterCustomerSave(id, rt);
     });
   }
 
@@ -7518,7 +7566,7 @@
     }
     chain.then(function () {
       S.formSaving = false;
-      say(warning ? warning + ' (' + id + ')' : 'Customer ' + id + ' saved in NetSuite' + (failed.length ? ' - could not save: ' + failed.join(', ') : ''));
+      say(warning ? warning + ' (' + id + ')' : (resource === 'prospects' ? 'Prospect ' : 'Customer ') + id + ' saved in NetSuite' + (failed.length ? ' - could not save: ' + failed.join(', ') : ''));
       S.custEdit = null; S.formVals = {}; S.formFiles = []; S.compLines = [];
       S.recDet = null;
       go('record', resource, id);
@@ -7596,6 +7644,15 @@
         say('Customer ' + cid + ' saved');
         S.custEdit = null;
         go('record', 'customers', cid);
+        return;
+      }
+      if (type === 'prospects' && S.custEdit) {   // demo edit of a prospect: name, phone, email
+        var pe = S.custEdit.id;
+        (S.data.prospects || []).forEach(function (r) { if (r.id === pe) { r.name = name || r.name; } });
+        logAudit('Prospect ' + pe + ' updated', pe + ' · ' + user().name, '#508223');
+        say('Prospect ' + pe + ' saved' + (S.formFiles.length ? ' (demo: files are attached in the live portal)' : ''));
+        S.custEdit = null; S.formFiles = [];
+        go('record', 'prospects', pe);
         return;
       }
       if (type === 'prospects') {
@@ -7679,51 +7736,43 @@
     return BOOT ? loginHtmlLive() : loginHtmlDemo();
   }
 
-  function loginPanelHtml() {
-    return '<div class="login-panel">' +
-        '<div style="max-width:420px">' +
-          '<div style="font-size:11px;font-weight:700;letter-spacing:.16em;color:#9fc9d7">' +
-            esc(CONFIG.orgName.toUpperCase()) + '</div>' +
-          '<div style="font-size:32px;font-weight:300;line-height:1.24;margin-top:14px">' +
-            'One place for the whole broking file, from first enquiry to settled claim.</div>' +
-        '</div>' +
-        '<div class="stage-grid">' +
-          PIPE.map(function (p, i) {
-            return '<div class="stage"><b>' + (i < 9 ? '0' : '') + (i + 1) + '</b><span>' + esc(p.label) + '</span></div>';
-          }).join('') +
-        '</div>' +
-      '</div></div>';
+
+  /* ---------------- Sign in ----------------
+     One white card on the page colour: InsurIQ lockup, email or employee ID and password,
+     "Sign in with NetSuite" (opens the portal inside NetSuite, where the NetSuite session
+     signs the user in with no password). The Google Authenticator steps use the same card. */
+  var LG_EYE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var LG_EYE_OFF = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>';
+  var LG_NS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3h4l8 11V3h4v18h-4L8 10v11H4z"/></svg>';
+
+  function loginCard(sub, body, withNs) {
+    return '<div class="lgB"><div class="lg-card">' +
+        '<div class="lg-brand">' + iqHead(false, 30, 40) + '</div>' +
+        '<h1 class="lg-h">Sign in</h1><p class="lg-sub">' + sub + '</p>' +
+        body +
+        (withNs ? '<div class="lg-or"><span>or</span></div>' +
+          '<button class="lg-ns" ' + act('nslogin') + (S.loginBusy ? ' disabled' : '') + '>' + LG_NS + 'Sign in with NetSuite</button>' +
+          '<div class="lg-note">Already signed in to NetSuite? No password needed.</div>' : '') +
+        '<div class="lg-cap">SAFELANE · INSURANCE BROKERS</div>' +
+      '</div><div class="lg-foot">© ' + new Date().getFullYear() + ' iTelligence Business Solution. All rights reserved. · Powered by InsurIQ</div></div>';
+  }
+  function loginIdFields() {
+    return '<label class="lg-l" for="li-e">Email or employee ID</label>' +
+      '<input id="li-e" class="lg-in" type="text" placeholder="you@safelane.mu" value="' + esc(S.loginEmail) + '" data-bind="loginEmail" autocomplete="username">' +
+      '<label class="lg-l" for="li-p">Password</label>' +
+      '<div class="lg-pw"><input id="li-p" class="lg-in" type="' + (S.loginShowPw ? 'text' : 'password') + '" value="' + esc(S.loginPw) + '" data-bind="loginPw" autocomplete="current-password">' +
+      '<button type="button" class="lg-eye" ' + act('pwshow') + ' aria-label="' + (S.loginShowPw ? 'Hide' : 'Show') + ' password">' + (S.loginShowPw ? LG_EYE_OFF : LG_EYE) + '</button></div>';
   }
 
   function loginHtmlDemo() {
-    return '' +
-      '<div class="login"><div class="login-form"><div class="login-inner">' +
-        '<div class="brand">' + iqHead(false, 32, 42) + '</div>' +
-        '<div style="font-size:26px;font-weight:600">Sign in</div>' +
-        '<div style="font-size:14px;color:var(--muted);margin:6px 0 26px">SIB Operations Portal — Oracle NetSuite</div>' +
-        '<div style="margin-bottom:16px"><label class="lbl" for="li-e">EMAIL ADDRESS</label>' +
-          '<input id="li-e" class="fld" type="email" value="' + esc(S.loginEmail) + '" data-bind="loginEmail" autocomplete="username"></div>' +
-        '<div style="margin-bottom:16px">' +
-          '<div style="display:flex;justify-content:space-between;align-items:baseline">' +
-            '<label class="lbl" for="li-p">PASSWORD</label>' +
-            '<button ' + act('forgot') + ' style="font-size:12px;color:var(--accent);white-space:nowrap">Forgot password?</button>' +
-          '</div>' +
-          '<input id="li-p" class="fld" type="password" value="' + esc(S.loginPw) + '" data-bind="loginPw" autocomplete="current-password"></div>' +
-        '<div style="margin-bottom:22px"><label class="lbl" for="li-r">SIGN IN AS</label>' +
-          '<select id="li-r" class="fld" data-bind="loginRole">' +
-            ROLES.map(function (r) {
-              return '<option' + (r === S.loginRole ? ' selected' : '') + '>' + esc(r) + '</option>';
-            }).join('') +
-          '</select></div>' +
-        (S.loginError ? '<div class="err">' + esc(S.loginError) + '</div>' : '') +
-        '<button class="btn btn-lg" ' + act('signin') + '>Sign in</button>' +
-        '<div style="margin-top:22px;font-size:12px;color:var(--muted);line-height:1.6">' +
-          'Standalone demo — credentials are pre-filled and "Sign in as" matches a real SIB Portal Role ' +
-          'record, so approval rights here reflect the real setup. This screen only appears when opening ' +
-          'this file directly: served from NetSuite, you sign in with your real ProcureIQ portal ' +
-          'credentials, and your own SIB Portal Role record controls what you can approve.</div>' +
-      '</div></div>' +
-      loginPanelHtml();
+    var body = loginIdFields() +
+      '<label class="lg-l" for="li-r">Sign in as</label>' +
+      '<select id="li-r" class="lg-in" data-bind="loginRole">' +
+        ROLES.map(function (r) { return '<option' + (r === S.loginRole ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') +
+      '</select>' +
+      (S.loginError ? '<div class="err">' + esc(S.loginError) + '</div>' : '') +
+      '<button class="lg-btn" ' + act('signin') + '>Sign in</button>';
+    return loginCard('Safelane Insurance Brokers · use your work email (or employee internal ID) and portal password.', body, true);
   }
 
   // Real login, served by the Suitelet. Posts to lib/portal_auth.js via
@@ -7731,55 +7780,24 @@
   // employee's access record has Google Authentication on, a 2FA step)
   // checked entirely server-side against customrecord_itbs_portal_access.
   function loginHtmlLive() {
-    var step = S.loginStep || 'password';
-    var body;
-
+    var step = S.loginStep || 'password', body, sub;
+    var otp = '<label class="lg-l" for="li-otp">6-digit code</label>' +
+      '<input id="li-otp" class="lg-in" type="text" inputmode="numeric" maxlength="6" value="' + esc(S.loginOtp) + '" data-bind="loginOtp" autocomplete="one-time-code">';
+    var err = S.loginError ? '<div class="err">' + esc(S.loginError) + '</div>' : '';
     if (step === 'setup' && S.loginQr) {
-      body =
-        '<div style="font-size:13.5px;color:var(--muted);margin-bottom:16px;line-height:1.5">' +
-          'First time with Google Authenticator on this account - scan this QR code with the app, ' +
-          'then enter the 6-digit code it shows.</div>' +
-        '<div style="text-align:center;margin-bottom:18px">' +
-          '<img src="' + esc(S.loginQr.qrUrl) + '" alt="2FA QR code" width="180" height="180" ' +
-          'style="border:1px solid var(--line);border-radius:8px"></div>' +
-        '<div style="margin-bottom:16px"><label class="lbl" for="li-otp">6-DIGIT CODE</label>' +
-          '<input id="li-otp" class="fld" type="text" inputmode="numeric" maxlength="6" ' +
-          'value="' + esc(S.loginOtp) + '" data-bind="loginOtp" autocomplete="one-time-code"></div>' +
-        (S.loginError ? '<div class="err">' + esc(S.loginError) + '</div>' : '') +
-        '<button class="btn btn-lg" ' + act('signin') + (S.loginBusy ? ' disabled' : '') + '>' +
-          (S.loginBusy ? 'Verifying…' : 'Confirm code') + '</button>';
+      sub = 'First time with Google Authenticator on this account: scan the code with the app, then enter the 6-digit code it shows.';
+      body = '<div class="lg-qr"><img src="' + esc(S.loginQr.qrUrl) + '" alt="Google Authenticator QR code" width="180" height="180"></div>' + otp + err +
+        '<button class="lg-btn" ' + act('signin') + (S.loginBusy ? ' disabled' : '') + '>' + (S.loginBusy ? 'Verifying…' : 'Confirm code') + '</button>';
     } else if (step === 'otp') {
-      body =
-        '<div style="font-size:13.5px;color:var(--muted);margin-bottom:16px">' +
-          'Enter the 6-digit code from Google Authenticator.</div>' +
-        '<div style="margin-bottom:16px"><label class="lbl" for="li-otp">6-DIGIT CODE</label>' +
-          '<input id="li-otp" class="fld" type="text" inputmode="numeric" maxlength="6" ' +
-          'value="' + esc(S.loginOtp) + '" data-bind="loginOtp" autocomplete="one-time-code"></div>' +
-        (S.loginError ? '<div class="err">' + esc(S.loginError) + '</div>' : '') +
-        '<button class="btn btn-lg" ' + act('signin') + (S.loginBusy ? ' disabled' : '') + '>' +
-          (S.loginBusy ? 'Verifying…' : 'Verify') + '</button>';
+      sub = 'Enter the 6-digit code from Google Authenticator.';
+      body = otp + err +
+        '<button class="lg-btn" ' + act('signin') + (S.loginBusy ? ' disabled' : '') + '>' + (S.loginBusy ? 'Verifying…' : 'Verify') + '</button>';
     } else {
-      body =
-        '<div style="margin-bottom:16px"><label class="lbl" for="li-e">EMAIL OR EMPLOYEE ID</label>' +
-          '<input id="li-e" class="fld" type="text" value="' + esc(S.loginEmail) + '" data-bind="loginEmail" autocomplete="username"></div>' +
-        '<div style="margin-bottom:22px"><label class="lbl" for="li-p">PASSWORD</label>' +
-          '<input id="li-p" class="fld" type="password" value="' + esc(S.loginPw) + '" data-bind="loginPw" autocomplete="current-password"></div>' +
-        (S.loginError ? '<div class="err">' + esc(S.loginError) + '</div>' : '') +
-        '<button class="btn btn-lg" ' + act('signin') + (S.loginBusy ? ' disabled' : '') + '>' +
-          (S.loginBusy ? 'Signing in…' : 'Sign in') + '</button>';
+      sub = 'Safelane Insurance Brokers · use your work email (or employee internal ID) and portal password.';
+      body = loginIdFields() + err +
+        '<button class="lg-btn" ' + act('signin') + (S.loginBusy ? ' disabled' : '') + '>' + (S.loginBusy ? 'Signing in…' : 'Sign in') + '</button>';
     }
-
-    return '' +
-      '<div class="login"><div class="login-form"><div class="login-inner">' +
-        '<div class="brand">' + iqHead(false, 32, 42) + '</div>' +
-        '<div style="font-size:26px;font-weight:600">Sign in</div>' +
-        '<div style="font-size:14px;color:var(--muted);margin:6px 0 26px">SIB Operations Portal — Oracle NetSuite</div>' +
-        body +
-        '<div style="margin-top:22px;font-size:12px;color:var(--muted);line-height:1.6">' +
-          'Sign in with your ProcureIQ portal credentials. Your identity, role and approval rights are ' +
-          'resolved on the server from your SIB Portal Role record - never from this page.</div>' +
-      '</div></div>' +
-      loginPanelHtml();
+    return loginCard(sub, body, step === 'password');
   }
 
   // Sidebar icons (Lucide-style 24px strokes, same set as the ProcureIQ portal)
@@ -7904,7 +7922,7 @@
       case 'form':
         var fd = formDef();
         var ft = (fd && fd.def.title) || SINGULAR[S.type] || 'record';
-        if (S.type === 'customers' && S.custEdit) return { title: ft, heading: 'Edit customer ' + S.custEdit.id, sub: 'Changes are saved to NetSuite. Fields marked * are required.' };
+        if ((S.type === 'customers' || S.type === 'prospects') && S.custEdit) return { title: ft, heading: 'Edit ' + (S.type === 'prospects' ? 'prospect ' : 'customer ') + S.custEdit.id, sub: 'Changes are saved to NetSuite. Fields marked * are required.' };
         return { title: ft, heading: 'New ' + ft.toLowerCase(),
           sub: (S.formFrom ? 'From ' + S.formFrom + ' · grey fields were filled in from the opportunity. '
             : S.formFromLead ? 'Converting ' + S.formFromLead + ' · the lead, sales rep, department and location are filled in. ' : '') + 'Fields marked * are required.' };
@@ -8273,12 +8291,14 @@
       else if (active.feed || active.compliance) html += richSubHtml(active);
       else if (active.timeline) html += active.timeline.length ? timelineHtml(active.timeline) : '<div class="opp-empty"><div>' + esc(active.empty) + '</div></div>';
       else if (active.rows.length) {
-        html += '<div class="tbl-wrap opp-scroll"><table class="opp-tbl"><thead><tr>' +
+        // Wide tables (a quotation's items carry all of NetSuite's columns) scroll sideways.
+        html += '<div class="tbl-wrap opp-scroll"><table class="opp-tbl' + (active.cols.length > 6 ? ' wide' : '') + '"><thead><tr>' +
           active.cols.map(function (c, i) { return '<th' + (i === active.cols.length - 1 ? ' style="text-align:right"' : '') + '>' + esc(c) + '</th>'; }).join('') +
           '</tr></thead><tbody>' + active.rows.map(function (row, ri) {
             var ln = active.links && active.links[ri];
             return '<tr>' + row.map(function (c, i) {
               var cell = (i === 0 && ln) ? '<a href="#" class="opp-rowlink" ' + act(ln[0], ln[1]) + '>' + esc(c) + '</a>' : esc(c);
+              if (String(c).length > 30) cell = '<div class="cell-wrap">' + cell + '</div>';
               return '<td' + (i === 0 ? ' class="opp-key"' : '') + (i === row.length - 1 ? ' style="text-align:right"' : '') + '>' + cell + '</td>';
             }).join('') + '</tr>';
           }).join('') + '</tbody></table></div>';
@@ -8343,6 +8363,8 @@
 
   function attachmentsHtml(type, id) {
     var a = S.attachments;
+    // A customer's or prospect's files are added while editing it (Edit opens the form with its Attachments); the view only shows them.
+    var canUpload = type !== 'customers' && type !== 'prospects';
     var arg = type + '|' + id;
     var body;
     if (a.loading) {
@@ -8350,7 +8372,7 @@
     } else if (a.error) {
       body = '<div class="err" style="margin:14px 18px">' + esc(a.error) + '</div>';
     } else if (!a.list.length && !a.uploading) {
-      body = '<div class="att-empty">No attachments yet.<br>PDF, images, Word or Excel, up to 8 MB.</div>';
+      body = '<div class="att-empty">No attachments yet.<br>' + (canUpload ? 'PDF, images, Word or Excel, up to 8 MB.' : 'Press Edit to add files.') + '</div>';
     } else {
       body = (a.uploading ? '<div class="att-row"><div class="att-name">' + esc(a.uploading) + '<span>Uploading…</span></div></div>' : '') +
         a.list.map(function (f) {
@@ -8368,8 +8390,8 @@
     var parts = attachPreviewParts(a);
     var preview = parts.preview, overlay = parts.overlay;
     return '<div class="card"><div class="card-h">Attachments' +
-        '<label class="btn-2" style="cursor:pointer;margin:0">Upload' +
-          '<input type="file" class="attach-input" data-arg="' + esc(type + '|' + id) + '" style="display:none"></label>' +
+        (canUpload ? '<label class="btn-2" style="cursor:pointer;margin:0">Upload' +
+          '<input type="file" class="attach-input" data-arg="' + esc(type + '|' + id) + '" style="display:none"></label>' : '') +
       '</div>' + body + preview + '</div>' + overlay;
   }
 
@@ -8672,14 +8694,14 @@
     } else if (S.screen === 'form' && (S.type === 'opportunities' || S.type === 'specs' || S.type === 'quotations')) {
       secondary = '';
     } else if (S.screen === 'form') {
-      secondary = '<button class="btn-link" ' + (S.custEdit ? act('open', 'customers|' + S.custEdit.id) : S.formFrom ? act('open', 'opportunities|' + S.formFrom) : act('nav', 'list|' + S.type)) + '>Cancel</button>' +
+      secondary = '<button class="btn-link" ' + (S.custEdit ? act('open', (S.custEdit.resource || 'customers') + '|' + S.custEdit.id) : S.formFrom ? act('open', 'opportunities|' + S.formFrom) : act('nav', 'list|' + S.type)) + '>Cancel</button>' +
         '<button class="btn" ' + act('save') + (S.formSaving ? ' disabled' : '') + '>' + (S.formSaving ? 'Saving…' : 'Save') + '</button>';
     } else if (S.screen === 'record' && liveT(S.type)) {
       secondary = (S.type === 'leads' && can('edit', 'leads') ? '<button class="btn-2" ' + act('editlead') + '>Edit</button>' : '') +
         liveRecordButtons(r, false);
     } else if (S.screen === 'record') {
       secondary = S.type === 'quotations' ? '' : '<button class="btn-2" ' + act(S.type === 'leads' ? 'editlead' : 'noop') + '>Edit</button>';
-      if (S.type === 'prospects') secondary += '<button class="btn-2" ' + act('printcif') + '>Print CIF</button>';
+      if (S.type === 'prospects') secondary = '<button class="btn-2" ' + act('custedit') + '>Edit</button><button class="btn-2" ' + act('printcif') + '>Print CIF</button>';
       if (S.type === 'customers') secondary = '<button class="btn-2" ' + act('custedit') + '>Edit</button><button class="btn-2" ' + act('printcif') + '>Print client form</button>';
       if (S.type === 'quotations') secondary += S.qEdit && S.qEdit.id === S.id
         ? '<button class="btn-2" ' + act('quotecancel') + '>Cancel</button><button class="btn" ' + act('quotesave') + '>Save</button>'
@@ -8982,6 +9004,13 @@
         return;
       }
       S.authed = false; S.screen = 'home'; S.type = null; S.id = null; render(); return;
+    }
+    if (a === 'pwshow') { S.loginShowPw = !S.loginShowPw; render(); var pw = document.getElementById('li-p'); if (pw) pw.focus(); return; }
+    if (a === 'nslogin') {
+      // The portal's address inside NetSuite: the NetSuite session signs the user in there.
+      if (BOOT && BOOT.nsLoginUrl) { S.loginBusy = true; render(); window.location.href = BOOT.nsLoginUrl; }
+      else say('Sign in with NetSuite works in the live portal (opened from NetSuite).');
+      return;
     }
     if (a === 'forgot') { say('A reset link would be sent to ' + S.loginEmail); return; }
     if (a === 'new') { openForm(arg); return; }

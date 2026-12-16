@@ -26,9 +26,9 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
   '../lib/portal_leads', '../lib/portal_vehicle', '../lib/portal_opportunity', '../lib/portal_audit',
   '../lib/portal_perms', '../lib/portal_records', '../lib/portal_actions', '../lib/portal_validation',
   '../lib/portal_history', '../lib/portal_docs', '../lib/portal_covers', '../lib/portal_specs', '../lib/portal_ai',
-  '../lib/portal_cra'],
+  '../lib/portal_cra', '../lib/portal_quote'],
 (log, identity, portalData, portalFiles, portalLeads, portalVehicle, portalOpp, audit,
-  perms, portalRecords, portalActions, valid, history, docs, portalCovers, portalSpecs, portalAi, portalCra) => {
+  perms, portalRecords, portalActions, valid, history, docs, portalCovers, portalSpecs, portalAi, portalCra, portalQuote) => {
 
   const TYPES = perms.TYPES;
   const MODULE = {
@@ -382,6 +382,26 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
     }
   }
 
+  /** New quotation form: create the estimate (with its item lines) in NetSuite; Created By is the signed-in user. */
+  function handleQuoteCreate(res, body, user, p) {
+    try {
+      perms.require(p, 'create', 'quotations', 'create quotations');
+      const v = body.values || {};
+      if (v.opportunity) findRow('opportunities', v.opportunity, p);
+      if (v.spec) findRow('specs', v.spec, p);
+      const saved = portalQuote.create(v, body.lines || [], user && user.id);
+      audit.write({ action: 'createQuotation', module: 'Pipeline', ok: true,
+        message: 'Quotation ' + saved.tranid + ' created', recordType: 'estimate', recordId: saved.id, user: who(user) });
+      let row = null;
+      try { row = portalData.getResource('quotations', saved.tranid, p); } catch (e) { row = null; }
+      ok(res, { id: saved.id, tranid: saved.tranid, row: row });
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data quoteCreate failed', details: err });
+      audit.write({ action: 'createQuotation', module: 'Pipeline', ok: false, message: err.message || String(err), user: who(user) });
+      fail(res, err.message || 'Could not create the quotation.');
+    }
+  }
+
   /** New risk assessment: High goes for approval; otherwise it's approved and ticks CRA Completed on the client. */
   function handleCraCreate(res, body, user, p) {
     try {
@@ -548,6 +568,14 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'specFromOpp': simple(res, () => { findRow('opportunities', body.id, p); perms.require(p, 'create', 'specs', 'create specification slips'); return portalSpecs.fromOpportunity(body.id); }, 'Could not read the opportunity from NetSuite.'); return;
       case 'specInsurers': simple(res, () => { needView('specs'); return portalSpecs.insurerOptions(); }, 'Could not load the insurers.'); return;
       case 'specCreate': handleSpecCreate(res, body, user, p); return;
+      case 'quoteFormOptions': simple(res, () => { perms.require(p, 'create', 'quotations', 'create quotations'); return portalQuote.formOptions(); }, 'Could not load the quotation form lists from NetSuite.'); return;
+      case 'quoteLinks': simple(res, () => {
+        perms.require(p, 'create', 'quotations', 'create quotations');
+        if (body.opportunity) findRow('opportunities', body.opportunity, p);
+        if (body.spec) findRow('specs', body.spec, p);
+        return portalQuote.links({ entity: body.entity, opportunity: body.opportunity, spec: body.spec });
+      }, 'Could not read the opportunity or slip from NetSuite.'); return;
+      case 'quoteCreate': handleQuoteCreate(res, body, user, p); return;
       case 'craFormOptions': simple(res, () => { perms.require(p, 'create', 'cra', 'create risk assessments'); return portalCra.formOptions(); }, 'Could not load the risk assessment lists from NetSuite.'); return;
       case 'craQuestions': simple(res, () => { perms.require(p, 'create', 'cra', 'create risk assessments'); return portalCra.questions(body.profile); }, 'Could not load the risk profile questions from NetSuite.'); return;
       case 'craCreate': handleCraCreate(res, body, user, p); return;

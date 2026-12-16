@@ -273,6 +273,8 @@
   /* record-entry forms */
   .f-in { height:40px; font-size:14px; }
   .f-area { height:auto; min-height:80px; padding:10px 12px; resize:vertical; }
+  .qn-lock { cursor:default; color:#6f6965; }
+  .qn-pre .fsel-in { background-color:#f1efed; border-color:#e4e1dd; }
   .f-pre, .fld.f-pre, select.fld.f-pre { background-color:#f1efed; border-color:#e4e1dd; color:#4a4542; }
   .f-ro { height:40px; display:flex; align-items:center; font-size:14px; color:var(--oj-core-text-color-secondary);
     background:var(--field-bg); border:1px solid transparent; border-radius:var(--oj-radius); padding:0 12px; }
@@ -3502,11 +3504,8 @@
       if (opts === null) {
         body = ldField(cls);
       } else {
-        opts = opts || [];
-        body = '<select class="' + cls + '" ' + bind + '><option value=""></option>' +
-          opts.map(function (o) {
-            return '<option value="' + esc(o.id) + '"' + (String(o.id) === val ? ' selected' : '') + '>' + esc(o.name) + '</option>';
-          }).join('') + '</select>';
+        // Type-to-filter, like the other forms' dropdowns.
+        body = '<div' + (pre ? ' class="f-prewrap"' : '') + '>' + fselHtml('veh:' + key, opts || [], val, false, !req, label) + '</div>';
       }
     } else if (kind === 'a') {
       body = '<textarea class="fld f-area' + (pre ? ' f-pre' : '') + '" rows="3" ' + bind + '>' + esc(val) + '</textarea>';
@@ -5504,6 +5503,7 @@
     if (type === 'opportunities') { S.oppAuto = {}; oppCreateOpts(); applyOppDefaults(); }
     if (type === 'specs') specDefaults();
     if (type === 'cra') craInit(opt && opt.client);
+    if (type === 'quotations') quoteInit();
     render();
     if (isEntityForm(type) && LIVE && !entityFormOpts(type)) {
       post(type === 'leads' ? 'leadFormOptions' : type === 'customers' ? 'customerFormOptions' : 'prospectFormOptions').then(function (opts) {
@@ -5770,15 +5770,18 @@
     { id: '4842', code: 'Hit and Run Fee - AR', name: 'Hit and Run Fee', type: 'Service', description: 'Hit and Run Fee', price: '', taxCode: '12' },
     { id: '8128', code: 'Medical Premium Control - AR', name: 'Medical Premium Control - AR', type: 'Service', description: 'Medical Premium', price: '', taxCode: '33' },
     { id: '8751', code: 'COMM001', name: 'Commission Medical', type: 'Service', description: 'Commission medical', price: '', taxCode: '33' },
-    { id: '5510', code: 'Commission', name: 'Commission', type: 'Service', description: '', price: '', taxCode: '' },
     { id: '8750', code: 'DISC001', name: 'Discount 5%', type: 'Discount', description: 'Discount 5%', price: -5, taxCode: '33' },
     { id: '8749', code: 'DISC002', name: 'Discount 10%', type: 'Discount', description: 'Discount 10%', price: -10, taxCode: '33' },
     { id: '5673', code: 'Special Discount', name: 'Special Discount', type: 'Discount', description: 'Special Discount', price: -6, taxCode: '' },
     { id: '8752', code: 'TDS001', name: 'TDS Receivable on Commission', type: 'Discount', description: 'TDS Receivable on Commission', price: -3, taxCode: '33' },
     { id: '7361', code: 'Other Income', name: 'Other Income', type: 'Service', description: 'Other Income', price: '', taxCode: '14' },
-    { id: '6372', code: 'Licence Cost', name: 'Licence Cost', type: 'Service', description: '', price: '', taxCode: '' },
-    { id: '9295', code: 'Rebilling 1', name: 'Rebilling 1', type: 'OthCharge', description: '', price: '', taxCode: '' }
-  ];
+    { id: '9295', code: 'Rebilling 1', name: 'Rebilling 1', type: 'OthCharge', description: '', price: '', taxCode: '' },
+    { id: '6698', code: 'Rebilling', name: 'Rebilling', type: 'Payment', description: 'Rebilling of Expenses', price: '', taxCode: '' },
+    { id: '31', code: 'TDS payable Control Account (TDS-MU)', name: 'TDS payable Control Account (TDS-MU)', type: 'Discount', description: '', price: 0, taxCode: '' },
+    { id: '32', code: 'TDS receivable (TDS-MU)', name: 'TDS receivable (TDS-MU)', type: 'Discount', description: '', price: '', taxCode: '' },
+    { id: '3497', code: 'Small balance writeoff', name: 'Small balance write-off', type: 'OthCharge', description: '', price: '', taxCode: '' },
+    { id: '-2', code: 'Subtotal', name: 'Subtotal', type: 'Subtotal', description: '', price: '', taxCode: '' }
+  ].sort(function (a, b) { return a.code.toUpperCase() < b.code.toUpperCase() ? -1 : 1; });
   var LINE_UNITS = ['', 'Each', 'Policy', 'Vehicle', 'Year'];
 
   function itemList() {
@@ -5829,7 +5832,7 @@
     };
     var taxSel = function (i) {
       var tl = (oppCreateOpts() || {}).taxCode || [];
-      var miss = S.formMissing && !lines[i].tax;
+      var miss = S.formMissing && !lines[i].tax && String(lines[i].itemId) !== '-2';
       return '<select class="li-in li-tax' + (miss ? ' f-miss' : '') + '" data-bind="ol.' + i + '.tax"><option value=""></option>' + tl.map(function (o) {
         return '<option value="' + esc(o.id) + '"' + (String(o.id) === String(lines[i].tax || '') ? ' selected' : '') + '>' + esc(o.name) + '</option>';
       }).join('') + '</select>';
@@ -5853,12 +5856,12 @@
       '<div class="li-h"><div class="onf-h" style="margin:0">' + esc(title || 'Line items') + '</div><div class="li-acts">' +
         '<button class="btn-2 li-btn" ' + act('imopen', 'multi') + '>' + ICON.grid + 'Add multiple</button>' +
         '<button class="btn-2 li-btn" ' + act('imopen', 'one') + '>' + ICON.plus + 'Add item</button></div></div>' +
-      (v.lineHeader && v.lineHeader.length ? '<div class="li-cur">' + v.lineHeader.map(fieldHtml).join('') + '</div>' : '') +
+      (v.lineHeaderHtml || '') + (v.lineHeader && v.lineHeader.length ? '<div class="li-cur">' + v.lineHeader.map(fieldHtml).join('') + '</div>' : '') +
       '<div class="li-box"><div class="opp-scroll li-scroll"><table class="li-tbl"><thead><tr>' +
         head.map(function (h, i) { return '<th' + (i >= 7 && i <= 8 ? ' class="li-r"' : '') + '>' + h + '</th>'; }).join('') +
       '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="li-foot">' +
-        (lines.length ? '<button class="li-link" ' + act('olproj') + '>Use as projected total</button>' : '<span></span>') +
+        (lines.length && S.type === 'opportunities' ? '<button class="li-link" ' + act('olproj') + '>Use as projected total</button>' : '<span></span>') +
         '<div class="li-tot"><span>Total estimated value</span><b>' + money2(total) + '</b></div></div></div>' +
       '</div>';
   }
@@ -5873,8 +5876,8 @@
         var showAll = !m.q || (m.item && m.q === m.item.name);
         var hits = list ? (showAll ? list : itemMatches(m.q)) : [];
         dd = '<div class="im-dd ent-dd im-item-dd">' + (!list ? '<div class="im-none">' + ldHtml('Loading items from NetSuite…', true) + '</div>' : hits.length ? hits.map(function (i) {
-          return '<button class="im-opt' + (m.item && m.item.id === i.id ? ' on' : '') + '" ' + act('impick', i.id) + '><b>' + esc(i.name) + '</b><small>' + esc(i.code) +
-            (itemPriceText(i) ? ' · ' + esc(itemPriceText(i)) : '') + '</small></button>';
+          return '<button class="im-opt' + (m.item && m.item.id === i.id ? ' on' : '') + '" ' + act('impick', i.id) + '><b>' + esc(i.code || i.name) + '</b><small>' + esc(i.name && i.name !== i.code ? i.name : '') +
+            (itemPriceText(i) ? (i.name && i.name !== i.code ? ' · ' : '') + esc(itemPriceText(i)) : '') + '</small></button>';
         }).join('') : '<div class="im-none">No item matches “' + esc(m.q) + '”.</div>') + '</div>';
       }
       return '<div class="im-back"><div class="im" role="dialog" aria-label="Add item">' +
@@ -6250,7 +6253,7 @@
     if (!values.cls) missing.push('Class');
     if (!values.location) missing.push('Location');
     if (!values.currency) missing.push('Currency');
-    var noTax = S.oppLines.filter(function (l) { return !l.tax; }).length;
+    var noTax = S.oppLines.filter(function (l) { return !l.tax && String(l.itemId) !== '-2'; }).length;   // a Subtotal line has no tax
     if (noTax) missing.push('Tax Code on ' + noTax + ' line' + (noTax === 1 ? '' : 's'));
     if (missing.length) { S.formMissing = missing; say('Please fill in: ' + missing.join(', ')); render(); return; }
     S.formMissing = null;
@@ -6480,6 +6483,368 @@
     return '<div class="onf"><div class="onf-main">' + main + '</div><div class="onf-side">' + side + formSideCardsHtml() + '</div></div>' + itemModalHtml();
   }
 
+  /* ---------------- New quotation (NetSuite estimate) ----------------
+     Laid out like New opportunity: NetSuite's sections as cards, the item
+     lines below, a summary with Save on the right. Every dropdown is
+     NetSuite's own list and filters as you type. Choices cascade as in
+     NetSuite: Lead/Prospect -> its opportunities -> the slips made from
+     that opportunity; the opportunity and slip fill in the rest (class,
+     department, vehicle insured, plan, items...). Custom Form follows Type
+     and Estimate # comes on save, so neither is shown. */
+  var QN_DEMO = {
+    estStatus: [{ id: '10', name: '03-Proposal' }, { id: '11', name: '04-In Negotiation' }, { id: '13', name: '06-Closed Won' }, { id: '14', name: '07-Closed Lost' }],
+    leadSource: [{ id: '-6', name: 'Web' }, { id: '-4', name: 'Referral' }, { id: '-2', name: 'Advertising' }],
+    plan: [{ id: '3', name: 'EAGLE INSURANCE LIMITED (Comprehensive)' }, { id: '4', name: 'EAGLE INSURANCE LIMITED (Third Party)' },
+      { id: '7', name: 'SWAN GENERAL LTD (Comprehensive)' }, { id: '9', name: 'THE MAURITIUS UNION ASSURANCE (Comprehensive)' }],
+    vendorBill: [{ id: '90301', name: 'Bill #VB/SIB/301 · Eagle Insurance Limited' }, { id: '90302', name: 'Bill #VB/SIB/302 · Swan General Ltd' }]
+  };
+  var QN_DEMO_VEH = {
+    'OPP/SIB/4769': [{ id: '84', reg: '5168AP25', make: 'TOYOTA', model: 'YARIS', values: { reg: '5168AP25', insuredName: 'BEEHARRY Bissoonath',
+      make: 'TOYOTA', model: 'YARIS', variant: '1.3 E', year: '2024', chassis: 'NCP151-0012345', engine: '1NR-4471234', cc: '1329',
+      sumInsured: '1485000', ptype: 'Private Car', vclass: 'Private Car Individual' } }]
+  };
+  function qnIsoToday() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+
+  function quoteInit() {
+    S.qn = { v: { type: 'Motor', fleet: false, date: qnIsoToday(), exchangeRate: '1.00' }, pre: {}, picked: {}, names: {},
+      opps: [], specs: [], vehicles: [], missing: null, saving: false, filling: '' };
+    S.formVariant = 'Motor';
+    oppCreateOpts(); qnExtra(); qnEntities();
+    qnDefaults();
+  }
+  /** The estimate-only lists (status, lead source, plan, vendor bills) from NetSuite. */
+  function qnExtra() {
+    if (S.qnExtra) return S.qnExtra;
+    if (!LIVE) { S.qnExtra = QN_DEMO; return S.qnExtra; }
+    if (!S.qnExtraLoading) {
+      S.qnExtraLoading = true;
+      post('quoteFormOptions', {}).then(function (d) { S.qnExtra = d || {}; qnDefaults(); render(); })
+        .catch(function () { S.qnExtraLoading = false; say('Could not load the quotation lists from NetSuite'); });
+    }
+    return null;
+  }
+  function qnEntities() {
+    if (S.qnEnt) return S.qnEnt;
+    if (!LIVE) { S.qnEnt = DEMO_ENTITIES; return S.qnEnt; }
+    if (!S.qnEntLoading) {
+      S.qnEntLoading = true;
+      post('entityOptions', {}).then(function (d) { S.qnEnt = Array.isArray(d) ? d : []; render(); })
+        .catch(function () { S.qnEntLoading = false; say('Could not load the leads and prospects from NetSuite'); });
+    }
+    return null;
+  }
+  /** Every list the form needs, or null while NetSuite's are loading. */
+  function qnLists() {
+    var a = oppCreateOpts(), b = qnExtra();
+    if (!a || !b) return null;
+    var out = Object.assign({}, a, b);
+    // Status: the estimate's own list, each with its default probability (from the same statuses).
+    var st = (b.estStatus && b.estStatus.length ? b.estStatus : a.status || []).map(function (o) {
+      var same = (a.status || []).filter(function (x) { return x.name === o.name; })[0];
+      return { id: o.id, name: o.name, probability: same && same.probability };
+    });
+    out.status = st;
+    out.forecastType = (b.forecastType && b.forecastType.length ? b.forecastType : a.forecastType) || [];
+    out.policyClass = (a.policyClass || []).filter(oppClassFits);
+    out.type = [{ id: 'Motor', name: 'Motor' }, { id: 'Non-Motor', name: 'Non-Motor' }];
+    out.entity = (qnEntities() || []).map(function (e) { return { id: e.id, name: (e.code ? e.code + ' ' : '') + e.name }; });
+    out.opportunity = S.qn.opps || [];
+    out.spec = S.qn.specs || [];
+    out.vehicle = (S.qn.vehicles || []).map(function (x) {
+      return { id: String(x.id), name: [x.reg, [x.make, x.model].filter(Boolean).join(' ')].filter(Boolean).join(' · ') };
+    });
+    return out;
+  }
+  /** SIB's usual values, once the lists are in: 03-Proposal, MUR, Port Louis, the Motor class. */
+  function qnDefaults() {
+    var q = S.qn, L = q && qnLists();
+    if (!L) return;
+    var setIf = function (k, id) { if (!q.v[k] && id) { q.v[k] = String(id); q.pre[k] = true; } };
+    var byName = function (list, re) { return (list || []).filter(function (o) { return re.test(o.name); })[0]; };
+    var st = byName(L.status, /proposal/i);
+    if (st) { setIf('status', st.id); if (!q.v.probability && st.probability) q.v.probability = String(st.probability); }
+    setIf('currency', (byName(L.currency, /^MUR$/i) || {}).id);
+    if (!q.v.expClose) q.v.expClose = qnIsoToday();   // the opportunity's expected close replaces it when picked
+    if (q.v.policyClass && !L.policyClass.some(function (o) { return String(o.id) === String(q.v.policyClass); })) q.v.policyClass = '';
+    if (L.policyClass.length === 1) setIf('policyClass', L.policyClass[0].id);
+    if (q.v.policyClass && !q.picked.cls) { q.v.cls = q.v.policyClass; q.pre.cls = true; }
+    if (!q.v.location) setIf('location', oppLocationFor(L, q.v.dept));
+  }
+  function qnOpt(list, id) { return (list || []).filter(function (o) { return String(o.id) === String(id); })[0]; }
+
+  /** A choice made in one of the form's dropdowns, and what it brings along. */
+  function qnSet(key, id) {
+    var q = S.qn; if (!q) return;
+    var was = q.v[key];
+    id = id === undefined || id === null ? '' : String(id);
+    q.v[key] = id; q.picked[key] = true; delete q.pre[key];
+    var LBL = { entity: 'Lead/Prospect', opportunity: 'Opportunity', spec: 'Specification Slip', status: 'Status', policyClass: 'Policy Class',
+      dept: 'Department', cls: 'Class', location: 'Location', currency: 'Currency', vehicle: 'Vehicle' };
+    if (q.missing) q.missing = q.missing.filter(function (x) { return x !== LBL[key]; });
+    if (was === id) return;
+    var L = qnLists() || {};
+    if (key === 'type') {
+      S.formVariant = id || 'Motor';
+      if (id !== 'Motor') { q.v.fleet = false; q.v.vehicle = ''; }
+      q.v.policyClass = ''; delete q.picked.policyClass;
+      qnDefaults();
+    } else if (key === 'entity') {
+      q.v.opportunity = ''; q.v.spec = ''; q.v.vehicle = ''; q.opps = null; q.specs = []; q.vehicles = [];
+      var e = (qnEntities() || []).filter(function (x) { return String(x.id) === id; })[0];
+      if (e) {
+        if (!q.picked.rep) { q.v.rep = e.rep || ''; q.pre.rep = true; if (e.rep && e.repName) q.names.rep = e.repName; }
+        if (e.currency && !q.picked.currency) { q.v.currency = e.currency; q.pre.currency = true; }
+        qnDeptFromRep();
+      }
+      if (id) qnLinks({ entity: id }); else q.opps = [];
+    } else if (key === 'opportunity') {
+      q.v.spec = ''; q.v.vehicle = ''; q.specs = null; q.vehicles = null;
+      if (id) { qnLinks({ opportunity: id }); qnVehicles(id); } else { q.specs = []; q.vehicles = []; }
+    } else if (key === 'spec') {
+      if (id) qnLinks({ spec: id });
+    } else if (key === 'status') {
+      var so = qnOpt(L.status, id);
+      if (so && so.probability !== undefined && so.probability !== null && so.probability !== '') q.v.probability = String(so.probability);
+    } else if (key === 'policyClass') {
+      if (!q.picked.cls) { q.v.cls = id; q.pre.cls = true; }
+    } else if (key === 'rep') {
+      qnDeptFromRep();
+    } else if (key === 'dept') {
+      if (!q.picked.location) { q.v.location = oppLocationFor(L, id); q.pre.location = true; }
+    }
+  }
+  /** Department follows the sales rep (unless picked), and Location the department, as on opportunities. */
+  function qnDeptFromRep() {
+    var q = S.qn, L = qnLists() || {};
+    if (q.picked.dept) return;
+    var rep = qnOpt(L.rep, q.v.rep);
+    var e = (qnEntities() || []).filter(function (x) { return String(x.id) === String(q.v.entity); })[0];
+    var dept = (rep && rep.dept) || (e && String(e.rep) === String(q.v.rep) && e.repDept) || '';
+    if (!dept) return;
+    q.v.dept = String(dept); q.pre.dept = true;
+    if (!q.picked.location) { q.v.location = oppLocationFor(L, dept); q.pre.location = true; }
+  }
+  /** What a Lead/Prospect, Opportunity or Slip brings from NetSuite (opportunities, slips, values, items). */
+  function qnLinks(ask) {
+    var q = S.qn;
+    var done = function (d) {
+      if (S.qn !== q) return;
+      d = d || {};
+      if (ask.entity && String(q.v.entity) === String(ask.entity)) {
+        q.opps = d.opps || [];
+        if (q.opps.length === 1 && !q.v.opportunity) qnSet('opportunity', q.opps[0].id);
+      }
+      if (ask.opportunity && q.v.opportunity === ask.opportunity) {
+        q.specs = d.specs || [];
+        if (d.fromOpp) qnFill(d.fromOpp, false);
+        if (q.specs.length === 1 && !q.v.spec) qnSet('spec', q.specs[0].id);
+      }
+      if (ask.spec && q.v.spec === ask.spec && d.fromSpec) qnFill(d.fromSpec, true);
+      q.filling = '';
+      render();
+    };
+    q.filling = ask.spec ? 'Filling in from specification slip ' + ask.spec + '…' : ask.opportunity ? 'Filling in from opportunity ' + ask.opportunity + '…' : '';
+    if (!LIVE) { done(qnDemoLinks(ask)); return; }
+    post('quoteLinks', ask).then(done).catch(function () { if (S.qn === q) { q.filling = ''; q.opps = q.opps || []; q.specs = q.specs || []; render(); } });
+  }
+  /** Values from the opportunity / slip, as NetSuite's Create Quotation sources them; the slip's items replace the lines. */
+  function qnFill(src, fromSpec) {
+    var q = S.qn, vals = src.values || {}, names = src.names || {};
+    ['policyClass', 'cls', 'dept', 'location', 'rep', 'currency', 'exchangeRate', 'leadSource', 'expClose', 'vehicle', 'plan'].forEach(function (k) {
+      if (vals[k] === undefined || vals[k] === '' || (q.picked[k] && k !== 'expClose')) return;
+      q.v[k] = String(vals[k]); q.pre[k] = true;
+      if (names[k]) q.names[k] = names[k];
+    });
+    if (vals.type && vals.type !== q.v.type) { q.v.type = vals.type; S.formVariant = vals.type; }
+    if (vals.fleet && q.v.type === 'Motor') q.v.fleet = true;
+    if (q.missing) q.missing = q.missing.filter(function (x) { return ['Policy Class', 'Class', 'Department', 'Location', 'Currency', 'Exp. Close', 'Vehicle'].indexOf(x) === -1; });
+    var lines = (src.lines || []).filter(function (l) { return l.itemId; });
+    if (lines.length && (fromSpec || !(S.oppLines || []).length)) {
+      S.oppLines = lines.map(function (l) {
+        var it = itemById(l.itemId);
+        return { itemId: l.itemId, item: it ? it.name : (l.item || l.code), code: it ? it.code : (l.code || ''), description: l.description || '',
+          qty: l.qty || '1', units: '', rate: l.rate || '', amount: l.amount || '', tax: l.tax || (it && it.taxCode) || '' };
+      });
+    }
+  }
+  function qnVehicles(oppId) {
+    var q = S.qn;
+    var done = function (rows) {
+      if (S.qn !== q || q.v.opportunity !== oppId) return;
+      q.vehicles = rows || [];
+      if (!q.v.vehicle && q.vehicles.length === 1) { q.v.vehicle = String(q.vehicles[0].id); q.pre.vehicle = true; }
+      render();
+    };
+    if (!LIVE) { done(QN_DEMO_VEH[oppId] || []); return; }
+    postFull('listVehicles', { oppId: oppId }).then(function (res) { done(res && Array.isArray(res.data) ? res.data : []); })
+      .catch(function () { done([]); });
+  }
+  function qnDemoLinks(ask) {
+    var d = S.data, out = {};
+    if (ask.entity) {
+      var e = (DEMO_ENTITIES.filter(function (x) { return x.id === ask.entity; })[0] || {}).name || '';
+      out.opps = (d.opportunities || []).filter(function (r) {
+        var last = String(r.name || '').split(/\s+/).pop().toLowerCase();
+        return last && e.toLowerCase().indexOf(last) !== -1;
+      }).map(function (r) { return { id: r.id, name: r.id + ' · ' + r.policyClass + ' · ' + r.status, type: r.type }; });
+    }
+    if (ask.opportunity) {
+      var o = (d.opportunities || []).filter(function (r) { return r.id === ask.opportunity; })[0] || {};
+      out.specs = (d.specs || []).filter(function (r) { return r.opportunity === ask.opportunity; })
+        .map(function (r) { return { id: r.id, name: r.id + ' · ' + r.insurer + ' · ' + r.status }; });
+      var motor = !/non/i.test(o.type || '');
+      out.fromOpp = { values: { type: motor ? 'Motor' : 'Non-Motor', policyClass: motor ? '21' : '23', dept: '11', location: '212', rep: '16512', currency: '1',
+        expClose: o.expClose ? String(o.expClose).split('/').reverse().join('-') : '' }, names: {}, lines: [] };
+    }
+    if (ask.spec) {
+      var sp = (d.specs || []).filter(function (r) { return r.id === ask.spec; })[0] || {};
+      out.fromSpec = { values: { plan: '3', vehicle: (QN_DEMO_VEH[sp.opportunity] || [{}])[0].id || '' }, names: {},
+        lines: [{ itemId: '4844', description: 'Basic Premium', qty: '1', rate: String(sp.premium || ''), amount: String(sp.premium || ''), tax: '12' },
+          { itemId: '4843', description: 'Policy Fee', qty: '1', rate: '250.00', amount: '250.00', tax: '12' }] };
+    }
+    return out;
+  }
+
+  function quoteNewFormHtml() {
+    var q = S.qn || (quoteInit(), S.qn), v = q.v, L = qnLists(), motor = v.type !== 'Non-Motor';
+    var miss = function (lbl, k) { return !!(q.missing && q.missing.indexOf(lbl) !== -1 && !v[k]); };
+    var lbl = function (label, req) { return '<div class="f-l form-l">' + esc(label) + (req ? REQ_STAR : '') + '</div>'; };
+    var cell = function (label, req, body, wide) { return '<div style="min-width:0' + (wide ? ';grid-column:span 2' : '') + '">' + lbl(label, req) + body + '</div>'; };
+    var sel = function (label, k, list, req, loading) {
+      if (!L || loading) return cell(label, req, ldField());
+      var opts = (L[list] || []).slice();
+      if (v[k] && !opts.some(function (o) { return String(o.id) === String(v[k]); }) && q.names[k]) opts.push({ id: v[k], name: q.names[k] });
+      return cell(label, req, '<div' + (q.pre[k] && v[k] ? ' class="qn-pre"' : '') + '>' + fselHtml('qn:' + k, opts, v[k] || '', miss(label, k), !req, label) + '</div>');
+    };
+    var input = function (label, k, req, type, ph) {
+      return cell(label, req, '<input class="fld f-in' + (q.pre[k] && v[k] ? ' f-pre' : '') + (miss(label, k) ? ' f-miss' : '') + '" type="' + (type || 'text') + '"' +
+        (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' value="' + esc(v[k] || '') + '" data-bind="qn.' + k + '">');
+    };
+    var locked = function (label, text) { return cell(label, false, '<input class="fld f-in f-pre qn-lock" value="' + esc(text || '') + '" readonly tabindex="-1">'); };
+    var card = function (title, sub, inner) {
+      return '<div class="card onf-card"><div class="onf-h">' + esc(title) + (sub ? '<span class="onf-sub">' + sub + '</span>' : '') + '</div><div class="onf-grid">' + inner + '</div></div>';
+    };
+
+    var main = '';
+    if (q.filling) main += '<div class="note" style="margin-bottom:16px">' + esc(q.filling) + '</div>';
+    main += card('Primary Information', 'Pick the lead/prospect, then its opportunity and slip: they fill in the quotation. Shaded fields came from them and can be changed.',
+      sel('Type', 'type', 'type', false) +
+      (motor ? '<div style="min-width:0;align-self:end"><label class="f-check"><input type="checkbox" data-bind="qn.fleet"' + (v.fleet ? ' checked' : '') + '><span>Fleet</span></label></div>' : '') +
+      sel('Lead/Prospect', 'entity', 'entity', true, !qnEntities()) +
+      sel('Opportunity', 'opportunity', 'opportunity', motor, v.entity && q.opps === null) +
+      sel('Specification Slip', 'spec', 'spec', true, v.opportunity && q.specs === null) +
+      input('Date', 'date', true, 'date') +
+      sel('Sales Rep', 'rep', 'rep', false) +
+      sel('Status', 'status', 'status', true) +
+      sel('Policy Class', 'policyClass', 'policyClass', true) +
+      locked('Created By', user().name) +
+      sel('Vendor Bill Reference', 'vendorBill', 'vendorBill', false) +
+      locked('Placing Order Ref', 'Set when the placing order is created') +
+      input('Memo', 'memo', false));
+    main += card('Classification', '',
+      sel('Department', 'dept', 'dept', true) +
+      sel('Class', 'cls', 'cls', true) +
+      sel('Location', 'location', 'location', true));
+    if (motor) main += qnVehicleCardHtml(sel, cell);
+    var hdr = '<div class="li-cur">' + sel('Currency', 'currency', 'currency', true) + input('Exchange Rate', 'exchangeRate', true, 'text', '1.00') + '</div>';
+    main += lineItemsCardHtml({ lineHeaderHtml: hdr }, 'Items');
+
+    // Summary: the item lines' totals, as NetSuite's estimate shows them.
+    var sub = 0, disc = 0, tax = 0;
+    (S.oppLines || []).forEach(function (l) {
+      if (String(l.itemId) === '-2') return;
+      var c = lineCalc(l), it = itemById(l.itemId);
+      if ((it && it.type === 'Discount') || c.amount < 0) disc += c.amount; else sub += c.amount;
+      tax += c.tax;
+    });
+    var row = function (k, x) { return '<div class="opp-sum-r2"><span>' + esc(k) + '</span><b>' + esc(x) + '</b></div>'; };
+    var cur = L ? (qnOpt(L.currency, v.currency) || {}).name || '' : '';
+    var side = '<div class="card onf-sum">' +
+      '<div class="onf-sum-k">Total</div><div class="onf-sum-big">' + esc((cur ? cur + ' ' : '') + money2(sub + disc + tax)) + '</div>' +
+      row('Subtotal', money2(sub)) + row('Discount Item', money2(disc)) + row('Tax Total', money2(tax)) +
+      row('Type', v.type) +
+      '<div class="onf-sum-note">Estimate # is generated when you save.</div>' +
+      (q.missing && q.missing.length ? '<div class="onf-miss">Please fill in: ' + esc(q.missing.join(', ')) + '</div>' : '') +
+      '<button class="btn onf-save" ' + act('save') + (q.saving ? ' disabled' : '') + '>' + (q.saving ? 'Saving to NetSuite…' : 'Save quotation') + '</button>' +
+      '<button class="btn-2 onf-save" ' + act('nav', 'list|quotations') + '>Cancel</button></div>';
+    return '<div class="onf"><div class="onf-main">' + main + '</div><div class="onf-side">' + side + formSideCardsHtml() + '</div></div>' + itemModalHtml();
+  }
+
+  /** Motor: the vehicle insured on the opportunity, with its details as NetSuite holds them (read only here). */
+  function qnVehicleCardHtml(sel, cell) {
+    var q = S.qn, v = q.v;
+    var veh = (q.vehicles || []).filter(function (x) { return String(x.id) === String(v.vehicle); })[0];
+    var vals = (veh && veh.values) || {};
+    var ro = function (label, x) { return cell(label, false, '<input class="fld f-in f-pre qn-lock" value="' + esc(x || '') + '" readonly tabindex="-1">'); };
+    var inner = sel('Vehicle', 'vehicle', 'vehicle', true, v.opportunity && q.vehicles === null) + sel('Plan', 'plan', 'plan', false);
+    if (veh) {
+      inner += ro('Registration Number', vals.reg || veh.reg) + ro('Insured Name', vals.insuredName) +
+        ro('Make', vals.make || veh.make) + ro('Model', vals.model || veh.model) + ro('Variant', vals.variant) + ro('Year', vals.year) +
+        ro('Chassis Number', vals.chassis) + ro('Engine Number', vals.engine) + ro('CC', vals.cc) +
+        ro('Sum Insured', vals.sumInsured ? money2(numOf(vals.sumInsured)) : '') + ro('Policy Type', vals.ptype) + ro('Vehicle Class', vals.vclass);
+    }
+    var note = !v.opportunity ? 'Pick the opportunity: its vehicle insured fills this in.'
+      : q.vehicles && !q.vehicles.length ? 'This opportunity has no vehicle insured yet. Add it on the opportunity (Vehicle Insured), then pick it here.'
+      : 'Details come from the vehicle insured on the opportunity.';
+    return '<div class="card onf-card"><div class="onf-h">Motor Vehicle<span class="onf-sub">' + esc(note) + '</span></div><div class="onf-grid">' + inner + '</div></div>';
+  }
+
+  function saveNewQuote() {
+    var q = S.qn; if (!q || q.saving) return;
+    var v = q.v, motor = v.type !== 'Non-Motor';
+    var missing = [];
+    var need = function (k, label) { if (!String(v[k] || '').trim()) missing.push(label); };
+    need('entity', 'Lead/Prospect'); if (motor) need('opportunity', 'Opportunity'); need('spec', 'Specification Slip');
+    if (!v.expClose) v.expClose = v.date || qnIsoToday();
+    if (!String(v.probability || '').trim()) v.probability = '50';
+    need('date', 'Date'); need('status', 'Status'); need('policyClass', 'Policy Class');
+    need('dept', 'Department'); need('cls', 'Class'); need('location', 'Location'); need('currency', 'Currency'); need('exchangeRate', 'Exchange Rate');
+    if (motor) need('vehicle', 'Vehicle');
+    var lines = (S.oppLines || []).filter(function (l) { return l.itemId; });
+    if (!lines.length) missing.push('at least one item');
+    var noTax = lines.filter(function (l) { return !l.tax && String(l.itemId) !== '-2'; }).length;
+    if (noTax) missing.push('Tax Code on ' + noTax + ' line' + (noTax === 1 ? '' : 's'));
+    if (missing.length) { q.missing = missing; S.formMissing = noTax ? ['Tax Code'] : null; say('Please fill in: ' + missing.join(', ')); render(); return; }
+    q.missing = null; S.formMissing = null;
+    var files = (S.formFiles || []).slice();
+    var payLines = lines.map(function (l) { return { itemId: l.itemId, qty: l.qty, rate: l.rate, amount: l.amount, description: l.description, taxCode: l.tax }; });
+    var finish = function (tranid, row) {
+      q.saving = false;
+      if (row) { S.data.quotations = (S.data.quotations || []).filter(function (r) { return r.id !== row.id; }); S.data.quotations.unshift(row); }
+      S.audit.unshift({ text: 'Quotation ' + tranid + ' created', meta: tranid + ' · ' + user().name, time: 'Just now', dot: '#508223' });
+      go('record', 'quotations', tranid);
+      render();
+    };
+    if (!LIVE || !liveT('quotations')) {
+      var n = 3704;
+      (S.data.quotations || []).forEach(function (r) { var m = String(r.id).match(/(\d+)$/); if (m) n = Math.max(n, Number(m[1])); });
+      var tranid = 'EST/SIB/' + (n + 1), L = qnLists() || {};
+      var subT = 0, taxT = 0;
+      lines.forEach(function (l) { if (String(l.itemId) === '-2') return; var c = lineCalc(l); subT += c.amount; taxT += c.tax; });
+      var ent = (qnOpt(L.entity, v.entity) || {}).name || '';
+      finish(tranid, { id: tranid, name: ent.replace(/^\d+\s+/, ''), policyClass: (qnOpt(L.policyClass, v.policyClass) || {}).name || '', type: v.type,
+        status: (qnOpt(L.status, v.status) || {}).name || '', stage: 'Open', subtotal: subT, tax: taxT, spec: v.spec, opportunity: v.opportunity,
+        created: v.date.split('-').reverse().join('/') });
+      say('Quotation ' + tranid + ' saved (demo: not sent to NetSuite)');
+      return;
+    }
+    q.saving = true; render();
+    postFull('quoteCreate', { values: v, lines: payLines }).then(function (res) {
+      if (!res || res.status !== 'ok' || !res.data) { q.saving = false; if (res) say(res.message || 'Could not save the quotation'); render(); return; }
+      var tranid = res.data.tranid, chain = Promise.resolve(), failed = [];
+      files.forEach(function (f) {
+        chain = chain.then(function () { return readFileAsDataUri(f.file); })
+          .then(function (uri) { return postFull('uploadFile', { resource: 'quotations', id: tranid, name: f.name, dataUri: uri }); })
+          .then(function (r) { if (!r || r.status !== 'ok') failed.push(f.name); })
+          .catch(function () { failed.push(f.name); });
+      });
+      chain.then(function () {
+        say('Quotation ' + tranid + ' created in NetSuite' + (failed.length ? ' · could not attach ' + failed.join(', ') : ''));
+        finish(tranid, res.data.row);
+      });
+    }).catch(function () { q.saving = false; say('Could not reach NetSuite to save'); render(); });
+  }
+
   /** The slip's premium lines: same editor and NetSuite item list as New opportunity. No lines = the opportunity's lines are copied. */
   function specLinesCardHtml() {
     return lineItemsCardHtml({ lineHeader: [] }, 'Items') +
@@ -6537,6 +6902,12 @@
     } else if (key.indexOf('cl:') === 0) {
       var cp = key.split(':'), line = S.compLines[Number(cp[1])];
       if (line) line.values[cp.slice(2).join(':')] = id;
+    } else if (key.indexOf('veh:') === 0 && S.veh) {
+      var vkk = key.slice(4);
+      S.veh.values[vkk] = id ? String(id) : '';
+      if (['vclass', 'make', 'model', 'variant'].indexOf(vkk) !== -1) onVehChange(vkk);   // models follow the make, and so on
+    } else if (key.indexOf('qn:') === 0 && S.qn) {
+      qnSet(key.slice(3), id);
     } else if (key.indexOf('crs:') === 0 && S.cra) {
       if (id) S.cra.sc[key.slice(4)] = String(id); else delete S.cra.sc[key.slice(4)];
     } else if (key.indexOf('cra:') === 0 && S.cra) {
@@ -6888,6 +7259,7 @@
     if (S.type === 'cra') return craFormHtml();
     if (S.type === 'opportunities' && fd.variants) return oppNewFormHtml(fd);
     if (S.type === 'specs' && fd.variants) return specNewFormHtml(fd);
+    if (S.type === 'quotations') return quoteNewFormHtml();
     var def = fd.def, v = fd.v;
     var html = '';
     // Motor/Non-Motor is picked in the Type field (see fieldHtml), as on opportunities.
@@ -7149,6 +7521,7 @@
     var type = S.type;
     if (type === 'specs') { saveNewSpec(); return; }
     if (type === 'cra') { saveCra(); return; }
+    if (type === 'quotations') { saveNewQuote(); return; }
     var pick = function (label) { return S.formVals[type + '|' + (S.formVariant || '-') + '|' + label] || ''; };
     if (isEntityForm(type)) {
       var ltype = segVal('Type');
@@ -8278,7 +8651,7 @@
       var busy = S.edit.saving;
       secondary = '<button class="btn" ' + act('editsave') + (busy || !S.leadStatuses ? ' disabled' : '') + '>' + (busy ? 'Saving…' : 'Save') + '</button>' +
         '<button class="btn-2" ' + act('editcancel') + (busy ? ' disabled' : '') + '>Cancel</button>';
-    } else if (S.screen === 'form' && (S.type === 'opportunities' || S.type === 'specs')) {
+    } else if (S.screen === 'form' && (S.type === 'opportunities' || S.type === 'specs' || S.type === 'quotations')) {
       secondary = '';
     } else if (S.screen === 'form') {
       secondary = '<button class="btn-link" ' + (S.custEdit ? act('open', 'customers|' + S.custEdit.id) : S.formFrom ? act('open', 'opportunities|' + S.formFrom) : act('nav', 'list|' + S.type)) + '>Cancel</button>' +
@@ -8730,6 +9103,15 @@
       if (ev.type !== 'input') return;
       S.fsel = { key: decodeURIComponent(path.slice(5)), q: v, hi: 0 };
       render();
+      return;
+    }
+    if (path.indexOf('qn.') === 0) {
+      if (S.qn) {
+        var qk = path.slice(3);
+        S.qn.v[qk] = v; delete S.qn.pre[qk]; S.qn.picked[qk] = true;
+        if (S.qn.missing && v) S.qn.missing = S.qn.missing.filter(function (x) { return !({ date: 'Date', expClose: 'Exp. Close', probability: 'Probability', exchangeRate: 'Exchange Rate' })[qk] || x !== ({ date: 'Date', expClose: 'Exp. Close', probability: 'Probability', exchangeRate: 'Exchange Rate' })[qk]; });
+        if (ev.type === 'change' && (qk === 'fleet' || el.type === 'date')) render();
+      }
       return;
     }
     if (path.indexOf('cra.') === 0) {

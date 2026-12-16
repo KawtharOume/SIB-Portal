@@ -389,7 +389,7 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       const v = body.values || {};
       if (v.opportunity) findRow('opportunities', v.opportunity, p);
       if (v.spec) findRow('specs', v.spec, p);
-      const saved = portalQuote.create(v, body.lines || [], user && user.id);
+      const saved = portalQuote.create(v, body.lines || [], user && user.id, perms.can(p, 'setSlipWon'));
       audit.write({ action: 'createQuotation', module: 'Pipeline', ok: true,
         message: 'Quotation ' + saved.tranid + ' created', recordType: 'estimate', recordId: saved.id, user: who(user) });
       let row = null;

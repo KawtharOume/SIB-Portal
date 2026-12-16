@@ -111,7 +111,9 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
   function handleAction(res, body, user, p) {
     let row = null;
     try {
-      row = findRow(body.resource, body.id, p);
+      // A named approver can decide an assessment their record scope would hide.
+      row = (body.resource === 'cra' && portalData.myRiskApprovals(p).filter(r => String(r.id) === String(body.id))[0]) ||
+        findRow(body.resource, body.id, p);
       const result = portalActions.run(body.resource, row, String(body.action || ''), body.input || {}, p, user);
       audit.write({ action: body.action, module: MODULE[body.resource], ok: true, message: result.message,
         recordType: result.nsType, recordId: result.nsId, user: who(user) });
@@ -512,6 +514,8 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'addActivity': handleActivity(res, body, user, p); return;
       case 'auditLog': handleAuditLog(res, body, p); return;
       case 'approvals': handleApprovals(res, p); return;
+      case 'riskApprovals': simple(res, () => portalData.myRiskApprovals(p), 'Could not load your risk approvals.'); return;
+      case 'riskReview': simple(res, () => portalData.riskReview(body.id, p), 'Could not load the risk assessment.'); return;
       case 'roles': handleRoles(res); return;
       case 'listFiles': handleListFiles(res, body, p); return;
       case 'getFile': handleGetFile(res, body, p); return;

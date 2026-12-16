@@ -1431,6 +1431,8 @@
       ['EST/SIB/3690','L. Perrine','Private Motor','Motor','06-Closed Won','Processed',126549,0,'SPS/SIB/6047','OPP/SIB/4753','25/08/2026']
     ],
     cra: [
+      ['RSK-2140','S. Ramgoolam','Private Motor','High','Pending Approval','15/12/2026','Total score 52 (High) — sample.'],
+      ['RSK-2139','Blue Bay Ltd','Commercial','High','Pending Approval','14/12/2026','Total score 55 (High) — sample.'],
       ['RSK-2138','N. Beeharry','Private Motor','Medium','Completed','27/08/2026','Total score 37 (Medium) — initial review.'],
       ['RSK-2137','K. Ramtohul','Private Motor','Low','Completed','27/08/2026','Total score 33 (Low) — initial review.'],
       ['RSK-2136','C. Lee Wan','Private Motor','Medium','Completed','27/08/2026','Total score 37 (Medium) — initial review.'],
@@ -2599,6 +2601,8 @@
     filterOpen: null, // which filter pill's list is open
     recDet: null,     // live record page: { key, loading, data, error } from op getRecord
     approvals: null,  // live approval queue (op approvals)
+    riskQ: null,      // risk assessments waiting on this user (op riskApprovals)
+    riskRev: {},      // review views, by assessment number (op riskReview)
     auditLive: null,  // live audit trail { loading, rows, page, hasMore, filters, modules }
     roles: null,      // live portal roles for Roles & permissions
     modal: null,      // open dialog: { kind, title, fields, values, ... }
@@ -2715,6 +2719,7 @@
     if (screen === 'record') fetchRecordIfMissing(type, id);
     if (screen === 'record' && liveT(type)) loadRecord(type, id);
     if (screen === 'approvals') loadApprovals();
+    if (screen === 'riskapprovals') { loadRisk(); if (id) loadRiskReview(id); }
     if (screen === 'audit' && LIVE) loadAudit(1);
     if (screen === 'admin') loadRoles();
     if (screen === 'vehicles') { if (S.vehList) S.vehList.optsKey = null; loadVehList(1); }
@@ -4597,6 +4602,7 @@
       refresh(type, (S.listPage[type] || {}).page || 1);
       if (type === 'placing') loadApprovals();
       if (S.screen === 'approvals') { render(); return; }
+      if (S.screen === 'riskapprovals') { S.riskQ = null; go('riskapprovals'); render(); return; }
       if (d.nextType && d.nextId) {
         if (d.nextType !== type) refresh(d.nextType, 1);
         go('record', d.nextType, d.nextId);
@@ -4930,6 +4936,12 @@
     if (!m || m.busy) return;
     var missing = (m.fields || []).filter(function (f) { return f.required && !String(m.values[f.key] || '').trim(); });
     if (missing.length) { say(missing.map(function (f) { return f.label; }).join(', ') + (missing.length > 1 ? ' are' : ' is') + ' required'); return; }
+    if (m.kind === 'action' && m.key === 'rejectCra') {
+      var why = String(m.values.reason || '').trim();
+      if (!why) { say('Give a reason for rejecting ' + m.id); return; }
+      if (why.length > 300) { say('Keep the reason within 300 characters (now ' + why.length + ')'); return; }
+      if (!LIVE) { demoRisk(m.id, 'Rejected'); return; }
+    }
     if (m.kind === 'action') { doAction(m.type, m.id, m.key, m.values); return; }
     if (m.kind === 'dups') { m.busy = true; render(); m.onForce(); return; }
     if (m.kind === 'covers') { saveCovers(); return; }
@@ -5057,6 +5069,91 @@
       S.approvals = Array.isArray(d) ? d : [];
       render();
     });
+  }
+
+  /* ---------------- Risk Approvals: assessments waiting on this user ---------------- */
+
+  function loadRisk() {
+    if (!LIVE || !can('approveCra')) return;
+    post('riskApprovals', {}).then(function (d) {
+      S.riskQ = Array.isArray(d) ? d : [];
+      render();
+    });
+  }
+
+  function loadRiskReview(id) {
+    if (!LIVE) return;
+    S.riskRev[id] = null;
+    post('riskReview', { id: id }).then(function (d) {
+      S.riskRev[id] = d || false;  // false: not in this user's queue
+      render();
+    });
+  }
+
+  function riskQueue() {
+    if (LIVE) return S.riskQ;
+    return S.data.cra.filter(function (r) { return r.status === 'Pending Approval'; });
+  }
+
+  function riskListHtml() {
+    var q = riskQueue();
+    if (!q) return '<div class="card"><div class="empty">' + ldHtml('Loading from NetSuite…') + '</div></div>';
+    if (!q.length) return '<div class="card"><div class="empty"><b>Nothing waiting on you</b><span>No risk assessment has you as Next Approver.</span></div></div>';
+    return '<div class="card" style="overflow:auto"><table style="width:100%;border-collapse:collapse;text-align:left">' +
+      '<tr>' + ['ID', 'Client', 'Score', 'Risk level', 'Date'].map(function (h) { return '<th class="f-l" style="padding:12px 16px">' + h + '</th>'; }).join('') + '</tr>' +
+      q.map(function (r) {
+        return '<tr style="border-top:1px solid #eee"><td style="padding:12px 16px"><button style="font-weight:700;color:var(--accent)" ' + act('riskopen', r.id) + '>' + esc(r.id) + '</button></td>' +
+          [r.name, r.score === null || r.score === undefined ? '—' : r.score, r.risk, r.created || '—'].map(function (v) {
+            return '<td style="padding:12px 16px">' + esc(String(v)) + '</td>';
+          }).join('') + '</tr>';
+      }).join('') + '</table></div>';
+  }
+
+  function riskReviewHtml() {
+    var r = LIVE ? S.riskRev[S.id] : (riskQueue().filter(function (x) { return x.id === S.id; })[0] || false);
+    if (r === false) return '<div class="card"><div class="empty"><b>Not waiting for your approval</b><span>It may already have been decided.</span></div></div>';
+    if (!r) return '<div class="card"><div class="empty">' + ldHtml('Loading from NetSuite…') + '</div></div>';
+    var fields = [['CLIENT', r.name], ['REVIEW TYPE', r.reviewType || 'On-boarding'], ['RISK PROFILE', r.policyClass],
+      ['TOTAL SCORE', r.score], ['RISK LEVEL', r.risk], ['ASSESSMENT DATE', r.created], ['ASSESSOR NOTE', r.notes]];
+    var lines = r.lines || [];
+    var dis = S.busy ? ' disabled' : '';
+    return '<div class="card"><div class="card-h"><b>' + esc(r.id) + '</b><span class="badge" style="background:' + TONE.pending.bg + ';color:' + TONE.pending.fg + '">' + esc(r.status) + '</span></div>' +
+      '<div style="padding:16px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px">' +
+      fields.map(function (f) {
+        return '<div><div class="f-l">' + f[0] + '</div><div class="f-v">' + esc(f[1] === null || f[1] === undefined || f[1] === '' ? '—' : String(f[1])) + '</div></div>';
+      }).join('') + '</div></div>' +
+      '<div class="card" style="overflow:auto;margin-top:16px"><div class="card-h"><b>Risk results</b></div>' +
+      (lines.length ? '<table style="width:100%;border-collapse:collapse;text-align:left"><tr>' +
+        ['Risk factor', 'Category', 'Score'].map(function (h) { return '<th class="f-l" style="padding:10px 18px">' + h + '</th>'; }).join('') + '</tr>' +
+        lines.map(function (l) {
+          return '<tr style="border-top:1px solid #eee">' + [l.risk, l.category, l.score || 'Not scored'].map(function (v) {
+            return '<td style="padding:10px 18px">' + esc(String(v)) + '</td>';
+          }).join('') + '</tr>';
+        }).join('') + '</table>'
+        : '<div class="empty"><span>No risk lines to show.</span></div>') + '</div>' +
+      '<div style="display:flex;gap:10px;margin-top:16px">' +
+      '<button class="btn" ' + act('riskapprove', r.id) + dis + '>Approve</button>' +
+      '<button class="btn-no" ' + act('riskreject', r.id) + dis + '>Reject</button></div>';
+  }
+
+  function decideRisk(id, approve) {
+    if (approve) {
+      if (!window.confirm('Approve risk assessment ' + id + '?')) return;
+      if (LIVE) doAction('cra', id, 'approveCra', {}); else demoRisk(id, 'Approved');
+      return;
+    }
+    S.modal = { kind: 'action', type: 'cra', id: id, key: 'rejectCra', title: 'Reject \u2014 ' + id, ok: 'Reject',
+      desc: 'Rejecting blacklists and deactivates the client in NetSuite.',
+      fields: [{ key: 'reason', label: 'Rejection reason', type: 'textarea', required: true }], values: {} };
+    render();
+  }
+
+  function demoRisk(id, status) {
+    S.data.cra.forEach(function (r) { if (r.id === id) r.status = status; });
+    closeModal();
+    say(id + ' ' + status.toLowerCase());
+    go('riskapprovals');
+    render();
   }
 
   function loadAudit(page) {
@@ -7800,6 +7897,7 @@
   var NAV_ICONS = {
     'Dashboard': 'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z',
     'Notifications': 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9 M10.3 21a1.94 1.94 0 0 0 3.4 0',
+    'Risk Approvals': 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4',
     'Approvals': 'M22 11.08V12a10 10 0 1 1-5.93-9.14 M22 4 12 14.01l-3-3',
     'Leads': 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M19 8v6 M22 11h-6',
     'Opportunities': 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
@@ -7838,7 +7936,8 @@
         (n ? '<span class="pill-n">' + n + '</span>' : '') + '</button>';
     };
     var groups = [
-      ['OVERVIEW', [item('Dashboard','home'), item('Approvals','approvals',null,pending)]],
+      ['OVERVIEW', [item('Dashboard','home'), item('Approvals','approvals',null,pending),
+        (can('approveCra') ? item('Risk Approvals','riskapprovals',null,(riskQueue() || []).length) : '')]],
       ['PIPELINE', [item('Leads',null,'leads'), item('Opportunities',null,'opportunities'),
         (can('view', 'opportunities') ? item('Vehicles Insured','vehicles') : ''),
         item('Specification Slips',null,'specs'), item('Quotations',null,'quotations'),
@@ -7931,6 +8030,7 @@
         return { title: 'New Vehicle Insured', heading: 'New Vehicle Insured',
           sub: S.veh ? (S.veh.oppId ? 'From ' + S.veh.oppId + ' · ' + (S.veh.name || '') + ' · Motor' : 'Choose the opportunity first') : '' };
       case 'approvals': return { title:'Approvals', heading:'Approvals', sub:'Placing orders waiting on a decision.' };
+      case 'riskapprovals': return { title:'Risk Approvals', heading: S.id || 'Risk Approvals', sub:'Risk assessments waiting on your decision.' };
       case 'audit': return { title:'Audit trail', heading:'Audit trail', sub: LIVE ? 'Every action taken through the portal, from the audit log in NetSuite. Newest first.' : 'Every status change, newest first.' };
       case 'notifications': return { title:'Notifications', heading:'Notifications', sub:'What changed since you last signed in.' };
       case 'reports': return { title:'Reports', heading:'Reports', sub:'Placement and receivables performance.' };
@@ -8652,6 +8752,7 @@
       case 'list': body = listHtml(); break;
       case 'record': body = recordHtml(); break;
       case 'approvals': body = approvalsHtml(); break;
+      case 'riskapprovals': body = S.id ? riskReviewHtml() : riskListHtml(); break;
       case 'audit': body = LIVE ? auditLiveHtml() : feedHtml(S.audit); break;
       case 'notifications': body = notifications().length ? feedHtml(notifications())
         : '<div class="card"><div class="empty"><b>Nothing new</b><span>No placing orders are waiting on you.</span></div></div>'; break;
@@ -8985,6 +9086,9 @@
     if (a === 'audclear') { S.auditLive.filters = { q: '', from: '', to: '', module: '', result: '' }; loadAudit(1); return; }
     if (a === 'approve') { decide(arg, true); return; }
     if (a === 'reject') { decide(arg, false); return; }
+    if (a === 'riskopen') { go('riskapprovals', null, arg); render(); return; }
+    if (a === 'riskapprove') { decideRisk(arg, true); return; }
+    if (a === 'riskreject') { decideRisk(arg, false); return; }
     if (a === 'signin') { signIn(); return; }
     if (a === 'signout') {
       // Served from the Suitelet: sign in here is the sibauth cookie (see
@@ -9556,6 +9660,7 @@
       case 'form': return S.formFrom ? '#/opportunities/' + enc(S.formFrom) : '#/' + S.type;
       case 'vehicle': return !S.veh ? '#/home' : S.veh.fromList ? '#/vehicles' : '#/opportunities/' + enc(S.veh.oppId);
       case 'vehview': return S.vehView ? '#/vehicle/' + enc(S.vehView.id) + (S.vehView.oppId ? '/' + enc(S.vehView.oppId) : '') : '#/home';
+      case 'riskapprovals': return '#/riskapprovals' + (S.id ? '/' + enc(S.id) : '');
       default: return '#/' + S.screen;
     }
   }
@@ -9612,6 +9717,7 @@
     else if (p[0] === 'vehicle' && p[1]) {
       S.type = 'opportunities'; S.id = restId(2) || null; openVehicleView(p[1]); if (p[2]) S.vehView.oppId = restId(2);
     }
+    else if (p[0] === 'riskapprovals') { go('riskapprovals', null, restId(1) || null); }
     else if (known(p[0]) && p[1]) { go('record', p[0], restId(1)); }
     else if (known(p[0])) { go('list', p[0]); refresh(p[0]); }
     else if (['home', 'approvals', 'audit', 'notifications', 'reports', 'admin', 'vehicles'].indexOf(p[0]) !== -1) { go(p[0]); }
@@ -9872,7 +9978,7 @@
      ============================================================ */
   if (S.authed && location.hash) restoreLocation();
   render();
-  if (LIVE) loadApprovals();
+  if (LIVE) { loadApprovals(); loadRisk(); }
   if (LIVE) { PIPE.forEach(function (p) { refresh(p.key); }); }
 
   (function hideSplash() {

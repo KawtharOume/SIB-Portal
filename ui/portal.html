@@ -7766,10 +7766,6 @@
 
   function loginHtmlDemo() {
     var body = loginIdFields() +
-      '<label class="lg-l" for="li-r">Sign in as</label>' +
-      '<select id="li-r" class="lg-in" data-bind="loginRole">' +
-        ROLES.map(function (r) { return '<option' + (r === S.loginRole ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') +
-      '</select>' +
       (S.loginError ? '<div class="err">' + esc(S.loginError) + '</div>' : '') +
       '<button class="lg-btn" ' + act('signin') + '>Sign in</button>';
     return loginCard('Safelane Insurance Brokers · use your work email (or employee internal ID) and portal password.', body, true);

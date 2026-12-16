@@ -512,6 +512,14 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
         audit.write({ action: 'customerCompliance', module: 'Pipeline', ok: true, message: row.id + ': compliance items saved', recordType: 'customer', recordId: row.nsid, user: who(user) });
         return r;
       }, 'Could not save the compliance items.'); return;
+      // New lead: its Compliance items, sent once the lead has been created.
+      case 'leadCompliance': simple(res, () => {
+        const row = findRow('leads', body.id, p);
+        perms.require(p, 'create', 'leads', 'create leads');
+        const r = portalLeads.saveLeadCompliance(row.id, body.lines);
+        audit.write({ action: 'leadCompliance', module: 'Pipeline', ok: true, message: row.id + ': ' + r.saved + ' compliance item(s) saved', recordType: 'lead', recordId: row.nsid, user: who(user) });
+        return r;
+      }, 'Could not save the compliance items.'); return;
       case 'leadRelated': simple(res, () => { findRow('leads', body.id, p); return portalLeads.related(body.id); }, "Could not load the lead's opportunities and activities."); return;
       case 'vehiclePrefill': simple(res, () => { findRow('opportunities', body.oppId, p); return portalVehicle.prefill(body.oppId); }, 'Could not load the opportunity.'); return;
       case 'allVehicles': simple(res, () => { needView('opportunities'); return portalVehicle.listAll(body.q, body.page, body.pageSize, { make: body.make, model: body.model }); }, 'Could not load the vehicles from NetSuite.'); return;
@@ -536,6 +544,8 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'searchEntities': simple(res, () => { needView('opportunities'); return portalOpp.searchEntities(body.q); }, 'Could not search leads.'); return;
       case 'itemOptions': simple(res, () => { needView('opportunities'); return portalOpp.itemOptions(); }, 'Could not load items.'); return;
       case 'oppCreate': handleOppCreate(res, body, user, p); return;
+      case 'specFormOptions': simple(res, () => { perms.require(p, 'create', 'specs', 'create specification slips'); return portalSpecs.formOptions(); }, 'Could not load the slip form lists from NetSuite.'); return;
+      case 'specFromOpp': simple(res, () => { findRow('opportunities', body.id, p); perms.require(p, 'create', 'specs', 'create specification slips'); return portalSpecs.fromOpportunity(body.id); }, 'Could not read the opportunity from NetSuite.'); return;
       case 'specInsurers': simple(res, () => { needView('specs'); return portalSpecs.insurerOptions(); }, 'Could not load the insurers.'); return;
       case 'specCreate': handleSpecCreate(res, body, user, p); return;
       case 'craFormOptions': simple(res, () => { perms.require(p, 'create', 'cra', 'create risk assessments'); return portalCra.formOptions(); }, 'Could not load the risk assessment lists from NetSuite.'); return;

@@ -1,6 +1,6 @@
 # SIB Portal: what to build on each screen
 
-_Version 3.2, updated 15 Dec 2026 (3.2: Ask AI renamed AskIQ; InsurIQ logo merged from the sandbox; 3.1: header buttons on every screen sit side by side). Version 2 was written on 10 Dec. This version records what has been built since then (commits `f7b08e9` → `2c77998`, by Haya and Nusayhah) and what is still left. Based on SIB's own NetSuite setup in SIB SB (8332859-sb1, subsidiary 11, **Safelane Insurance Brokers Ltd**). The Omnicane portal is used only as the benchmark for how complete a screen should feel._
+_Version 3.3, updated 16 Dec 2026 (3.3: the New spec slip form is laid out like NetSuite, fills from the opportunity, and has working date boxes; 3.2: Ask AI renamed AskIQ; InsurIQ logo merged from the sandbox; 3.1: header buttons on every screen sit side by side). Version 2 was written on 10 Dec. This version records what has been built since then (commits `f7b08e9` → `2c77998`, by Haya and Nusayhah) and what is still left. Based on SIB's own NetSuite setup in SIB SB (8332859-sb1, subsidiary 11, **Safelane Insurance Brokers Ltd**). The Omnicane portal is used only as the benchmark for how complete a screen should feel._
 
 ## The idea in one paragraph
 
@@ -118,11 +118,18 @@ See **Part B**.
 ### C5. Leads. Status: Done (small items left)
 **What it's for:** capture a new enquiry (person or company) and follow it until it becomes an opportunity.
 **What changed since v2:**
-- **Convert to Opportunity works in NetSuite.** It asks for title, Motor / Non-Motor, policy class and expected close, creates the opportunity, and the lead becomes a prospect.
-- **Duplicate check** (name, NIC / passport, BRN, email, mobile) with *Create anyway*.
+- **Convert to Opportunity opens the New opportunity form (16 Dec),** filled in from the lead: the lead as Lead/Prospect, its sales rep and currency, Department from the rep's own department (Location follows Department), Status 02-In Discussion and Expected Close today. Saving creates the opportunity in NetSuite, and the lead becomes a prospect. (It used to be a small popup that created the opportunity straight away.)
+- **Duplicate check** (name, NIC / passport, BRN, email, mobile) with *Create anyway*. **Fixed (16 Dec):** if NetSuite then refused the save, the popup stayed open on "Saving…" and kept coming back after the details were changed. It now closes and NetSuite's message shows. The popup also says which details match. This applies to leads, prospects and customers.
 - **The form follows the enhancement register (ENH-001…036):** Title label, Gender "Others", NIC / passport optional, Business Activity as NetSuite's own dropdown, Phone required, Home Phone removed, subsidiary hidden (always SIB), and for companies a required Contact Person (saved as a NetSuite contact) and Office Number.
 - **WhatsApp Number** (ENH-027).
-- **Attachments on the New lead form**, uploaded right after the lead is created.
+- **Saved on the SIB Lead Form (16 Dec).** New leads used to land on NetSuite's standard lead form, so WhatsApp Number and the SIB tabs did not show in NetSuite. They are now created on the SIB Lead Form (id 1188).
+- **Tested end to end in the sandbox (16 Dec)** with LEAD/SIB/3576: SIB Lead Form, every field, address, contact, compliance item with its document, and both files (File Cabinet Leads folder and the lead's Files tab). Convert to Opportunity opened the New opportunity form with the lead, rep, department, 02-In Discussion, today and MUR filled in.
+- **Business Activity shows on the SIB Lead Form (16 Dec):** the form shows the older free-text Business Activity field, while the portal's dropdown saves to the list field (custentity46). The chosen activity's name is now written to both.
+- **Searchable dropdowns (16 Dec):** every dropdown on the New lead form can be typed into to narrow the list, like the customer form.
+- **Address 1 and Address 2** as on NetSuite (16 Dec). The single Address line was rolled back.
+- **Compliance on the New lead form (16 Dec):** the Senior Executives of State-Owned Corporations flag and Compliance Items (item, document, reference, dates, location, status). They are saved once NetSuite has created the lead, and each document is uploaded first.
+- **The three Tax & compliance boxes** (Politically Exposed Person, CRA Completed, Blacklisted) are unticked unless the user ticks them.
+- **Attachments on the New lead form**, uploaded right after the lead is created. They are stored in the File Cabinet under SuiteScripts > ITBS SIB Portal Insurance > Portal Attachments > Leads, and attached to the lead (Communication > Files). **Fixed (16 Dec):** file types the portal did not know (webp, zip...) were saved as plain text and came out unreadable. They are now kept as binary. If NetSuite will not attach a file to the lead itself, it is attached to the customer record underneath.
 - **Saving no longer fails** on NetSuite-only mandatory fields.
 - Edit status, related opportunities and activities, Communication and History tabs.
 
@@ -156,9 +163,19 @@ See **Part B**.
 - The page shows **every NetSuite section** in NetSuite's order. Unused NetSuite tabs and dead buttons were removed, and rare fields fold away.
 - The list shows **Waiting** days for Submitted slips (amber from 7, red from 14).
 
+**What changed in 3.3 (16 Dec):**
+- **The New spec slip form looks like NetSuite's.** Same sections in the same order: Primary Information, Placing Details, Sales Information, Classification, Driver Details, then Items. Nothing is folded away any more.
+- **Status is Submitted by default** (NetSuite only has Submitted and Won).
+- **Picking the opportunity fills the slip from NetSuite**: customer, type, fleet, class, sales rep, partner, subsidiary, department, location, vehicle and sum insured, insurance type, plan, the **driver details** (from the opportunity, else the customer's name, occupation and date of birth) and the opportunity's **items**. Filled fields are shaded and every one can be changed.
+- **Dropdowns use NetSuite's own lists** for that field (class, status, posting period, insurance type, plan, claim history, financial institutions, sales rep, partner, subsidiary, department, location), and you can type to find an option.
+- **Dates fixed.** Typing a 0 used to wipe the whole date. Now you type dd/mm/yyyy (the slashes go in by themselves) or pick from the calendar button.
+- **Everything on the form is saved on the slip**, not only the main fields.
+- The slip page's **History** is a plain timeline, and Items is now called **Premium lines** on a saved slip.
+
 **Still to do:**
-1. **Set Lost needs a "Lost" status** (status C) added to the slip type in NetSuite. Check it exists in the sandbox.
-2. **Nice to have (big win):** send the slip to several insurers, type in or upload each answer, and compare side by side (Omnicane's RFQ idea, for insurers).
+1. **Set Lost needs a "Lost" status** (status C) on the slip type in NetSuite. Checked on 16 Dec: the sandbox still has only Submitted (A) and Won (B). Not added yet, on purpose.
+2. **Check on a real slip** that the driver fields and period dates land in the right NetSuite fields (field ids taken from the field list, not yet seen on a saved slip).
+3. **Nice to have (big win):** send the slip to several insurers, type in or upload each answer, and compare side by side (Omnicane's RFQ idea, for insurers).
 
 ### C9. Quotations. Status: Done
 **What it's for:** the price for the client, which becomes the placing order.

@@ -216,6 +216,7 @@
   .empty span { display:block; font-size:14px; color:var(--oj-core-text-color-secondary); margin-top:6px; }
   .rec { display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; }
   .rec-main { flex:1 1 520px; min-width:0; }
+  .opp-h2.opp-h2-sub { margin-top:22px; }
   .fcols { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 28px; padding:20px; }
   .fcol { display:flex; flex-direction:column; gap:20px; min-width:0; }
   .fcols .f-v { white-space:pre-line; overflow-wrap:anywhere; }
@@ -238,6 +239,13 @@
     border-radius:var(--oj-radius); padding:12px 16px; font-size:14px; color:#6b3e07; margin-bottom:16px; }
   .feed-r { display:flex; gap:14px; padding:14px 20px; border-bottom:1px solid var(--line); align-items:flex-start; }
   .dot { flex:0 0 8px; height:8px; margin-top:6px; border-radius:50%; }
+  /* Spec slip dates: type dd/mm/yyyy or pick on the calendar */
+  .dt { position:relative; display:flex; align-items:center; }
+  .dt .dt-in { padding-right:40px; width:100%; }
+  .dt-cal { position:absolute; right:6px; top:50%; transform:translateY(-50%); border:0; background:none; color:#655f5b; cursor:pointer; padding:6px; border-radius:6px; display:flex; }
+  .dt-cal:hover { background:#f1efed; color:#161513; }
+  .dt-pick { position:absolute; right:0; bottom:0; width:1px; height:1px; opacity:0; pointer-events:none; border:0; padding:0; }
+  .dt-err { font-size:12px; color:#b3311f; margin-top:4px; }
   /* Spec slip History: the slip's story as a timeline, newest first */
   .tl { padding:6px 24px 18px; }
   .tl-i { position:relative; display:flex; gap:16px; padding:14px 0 0; }
@@ -478,6 +486,8 @@
   .opp-pills { display:flex; gap:6px; flex-wrap:wrap; background:#f5f4f2; padding:4px; border-radius:8px; }
   .cus-tabs { padding:16px 18px 0; }
   .cl-wrap { padding:16px 18px 18px; }
+  .form-card .cl-wrap { padding:0 22px 22px; }
+  .cl-sub { font-size:12.5px; font-weight:600; color:#6f6a66; text-transform:uppercase; letter-spacing:.04em; padding:6px 0 10px; border-top:1px solid #efebe7; padding-top:16px; }
   .fsel { position:relative; }
   .fsel .fsel-in { padding-right:36px; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; }
   .cl-card .fsel .fsel-in::placeholder { color:#b3ada7; }
@@ -1149,7 +1159,8 @@
   .iq.go .iq-w { animation:iqRise .45s ease calc((.5s + var(--i)*.08s)*var(--t) - var(--el)) forwards; }
   .iq-pb { height:3px; border-radius:2px; background:var(--c3); overflow:hidden; margin-top:14px; }
   .iq-pb i { display:block; height:100%; width:38%; border-radius:2px; background:linear-gradient(90deg,var(--c1),var(--c2)); transform:translateX(-110%); }
-  .iq.go .iq-pb i { animation:iqSlide 1.1s cubic-bezier(.6,0,.4,1) calc(1s*var(--t)) infinite; }
+  /* One pass of the red light, starting at once and ending (~1.25s) as the loading screen is ready to lift. */
+  .iq.go .iq-pb i { animation:iqSlide 1.1s cubic-bezier(.6,0,.4,1) calc(.15s*var(--t)) 1 forwards; }
   /* After the intro: the finished lockup, nothing moving. */
   .iq.done .iq-out, .iq.done .iq-ln, .iq.done .iq-qt path { stroke-dashoffset:0; }
   .iq.done .iq-fill, .iq.done .iq-ch, .iq.done .iq-w { opacity:1; transform:none; filter:none; }
@@ -1562,7 +1573,8 @@
     'Title': 'salutation',
     'Business Activity': 'custentity46',          // "BUSINESS ACTIVITY" list (customlist_itbs_ins_busi_act)
     'Office Number': 'altphone',
-    'WhatsApp Number': 'custentity_itbs_whatsapp_number'   // ENH-027
+    'WhatsApp Number': 'custentity_itbs_whatsapp_number',  // ENH-027
+    'Senior Executives of State-Owned Corporations': 'custentity1' // Compliance subtab
   };
   // Customer-only label -> field id (the customer's office number is NetSuite's Alt. Phone).
   var CUSTOMER_ONLY_NS = {
@@ -1694,18 +1706,24 @@
           T('WhatsApp Number', 't', 'Optional'),                              // ENH-027
           T('Email', 't', 'name@example.com'),                                // ENH-008/023: optional
           // Home Phone / Fax removed (ENH-010/028)
-          // NetSuite stores the address as a structured subrecord; one line is
-          // enough for leads, so it is saved as Address 1 (no Address Line 2).
-          T('Address', 't', 'e.g. 12 Royal Road, Floor 2'),
+          // NetSuite's address subrecord: Address 1 and Address 2, as on the SIB Lead Form.
+          T('Address 1', 't', 'e.g. 12 Royal Road'),
+          T('Address 2', 't', 'e.g. Floor 2, Building name'),
           T('City', 't', 'e.g. Port Louis'), D(T('Country', 's', ['Mauritius', 'Other']), 'Mauritius')
         ] },
         { title: 'Tax & compliance', fields: [
           T('VAT Registration Number', 't', 'Leave empty if not VAT registered'),
           T('Tax Reg. Number', 't'),
+          // Unticked unless the user ticks them (NetSuite's default too).
           T('Politically Exposed Person', 'c'), // AML/KYC flag on the NetSuite lead
           T('CRA Completed', 'c'),
           T('Blacklisted', 'c'),
           T('Comments', 'a')
+        ] },
+        // The SIB Lead Form's Compliance subtab: the Senior Executives flag and
+        // the Compliance Items list (saved once NetSuite has created the lead).
+        { title: 'Compliance', compliance: true, fields: [
+          T('Senior Executives of State-Owned Corporations', 'c')
         ] }
       ]
     },
@@ -1729,10 +1747,15 @@
               T('Status', 's*', ['01-Prospecting', '02-In Discussion', '03-Proposal', '04-Negotiation', '05-Closed Won', '06-Closed Lost']),
               T('Expected Close', 'd*'),
               T('Win/Loss Reason', 's')
+            ] },
+            // NetSuite's SIB opportunity forms: Subsidiary, Class and Location are mandatory.
+            // Class starts as the Policy Class and Location follows Department (Phoenix showroom ->
+            // Phoenix, else Port Louis) until the user picks one themselves.
+            { title: 'Classification', fields: [
+              T('Subsidiary', 's*'), T('Class', 's*'), T('Location', 's*'), T('Last Sales Activity', 'r', '')
             ] }
             // Enhancement register ENH-038/041/047/048 (Motor) and ENH-052/055/060/061 (Non-Motor):
-            // no Probability, Details, Forecasting or Classification. Probability follows Status,
-            // Subsidiary is SIB, Class follows Policy Class and Location follows Department.
+            // no Probability, Details or Forecasting. Probability follows Status.
           ],
           subtabs: ['Items'],
           lineHeader: [T('Currency', 's*', ['MUR', 'EUR', 'USD']), T('Exchange Rate', 'n*', '1.00')],
@@ -1755,10 +1778,15 @@
               T('Status', 's*', ['01-Prospecting', '02-In Discussion', '03-Proposal', '04-Negotiation', '05-Closed Won', '06-Closed Lost']),
               T('Expected Close', 'd*'),
               T('Win/Loss Reason', 's')
+            ] },
+            // NetSuite's SIB opportunity forms: Subsidiary, Class and Location are mandatory.
+            // Class starts as the Policy Class and Location follows Department (Phoenix showroom ->
+            // Phoenix, else Port Louis) until the user picks one themselves.
+            { title: 'Classification', fields: [
+              T('Subsidiary', 's*'), T('Class', 's*'), T('Location', 's*'), T('Last Sales Activity', 'r', '')
             ] }
             // Enhancement register ENH-038/041/047/048 (Motor) and ENH-052/055/060/061 (Non-Motor):
-            // no Probability, Details, Forecasting or Classification. Probability follows Status,
-            // Subsidiary is SIB, Class follows Policy Class and Location follows Department.
+            // no Probability, Details or Forecasting. Probability follows Status.
           ],
           subtabs: ['Items'],
           lineHeader: [T('Currency', 's*', ['MUR', 'EUR', 'USD']), T('Exchange Rate', 'n*', '1.00')],
@@ -1789,7 +1817,7 @@
               T('Class', 's', ['Motor']),
               T('Opportunity', 's*'),
               T('Insurer', 's*'),
-              T('Status', 's', ['Submitted', 'Won', 'Lost']),
+              T('Status', 's', ['Submitted', 'Won']),
               T('Date', 'd*'),
               T('Period of Insurance Start Date', 'd*'),
               T('Period of Insurance End Date', 'd*'),
@@ -1829,7 +1857,7 @@
               T('Class', 's', ['NON MOTOR -COMMERCIAL', 'NON MOTOR -PERSONAL']),
               T('Opportunity', 's*'),
               T('Insurer', 's*'),
-              T('Status', 's', ['Submitted', 'Won', 'Lost']),
+              T('Status', 's', ['Submitted', 'Won']),
               T('Date', 'd*'),
               T('Period of Insurance Start Date', 'd*'),
               T('Period of Insurance End Date', 'd*'),
@@ -3384,7 +3412,7 @@
     var r = { id: oppId, name: oppName };
     if (!LIVE) {
       var v = Object.assign({}, DEMO_VEH.opp[r.id] || {});
-      v.opportunity = r.id; v.customer = r.name; v.insuredName = r.name;
+      v.opportunity = r.id; v.customer = r.name; v.insuredName = String(r.name || '').replace(/^\d+\s+/, '');
       var lists = Object.assign({}, DEMO_VEH.lists, { model: [], variant: [] });
       finishVehiclePrefill({ values: v, lists: lists, prefilled: Object.keys(v), required: VEH_REQUIRED, hasHorsepower: true });
       return;
@@ -3461,7 +3489,9 @@
     var val = veh.values[key];
     val = val === undefined || val === null ? '' : String(val);
     var req = vehRequired().indexOf(key) !== -1;
-    var pre = !!veh.prefilled[key];
+    // Insured name is filled from the opportunity's customer but stays an ordinary, open field:
+    // the insured can be someone else.
+    var pre = !!veh.prefilled[key] && key !== 'insuredName';
     var cls = 'fld f-in' + (pre && kind !== 'lock' ? ' f-pre' : '');
     var bind = 'data-bind="veh.' + esc(key) + '"';
     var body;
@@ -3749,15 +3779,24 @@
       ['Expected close', r.expClose, '', 'expClose'], ['Win/Loss reason', r.winLoss, '', 'winLoss'], ['Vehicles insured', isMotorOpp(r) ? String(vl.length) : '—'], ['Currency', CONFIG.currency]
     ];
     var editing = S.oppEdit && S.oppEdit.id === r.id && !S.oppEdit.loading;
+    // NetSuite's Classification section: Subsidiary, Class and Location (mandatory), Last Sales Activity.
+    var classInfo = [
+      ['Subsidiary', r.subsidiary && r.subsidiary !== '-' ? r.subsidiary : 'Safelane Insurance Brokers Ltd'],
+      ['Class', r.cls && r.cls !== '-' ? r.cls : r.policyClass, '', 'cls'], ['Location', r.location, '', 'location'],
+      ['Last Sales Activity', r.lastSalesActivity || '']
+    ];
+    var fieldCell = function (f) {
+      var v = (f[1] === null || f[1] === undefined || f[1] === '' || f[1] === '-') ? '—' : f[1];
+      if (editing && f[3]) return '<div><label class="opp-l">' + esc(f[0]) + (f[3] === 'status' || f[3] === 'expClose' || f[3] === 'cls' || f[3] === 'location' || (f[3] === 'winLoss' && isMotorOpp(r) && isLostStatus(S.oppEdit.lists, S.oppEdit.values.status)) ? REQ_STAR : '') + '</label>' + oppEditInputHtml(f[3]) + '</div>';
+      return '<div><div class="opp-l">' + esc(f[0]) + '</div>' +
+        (f[2] ? '<a href="#" class="opp-v" ' + act('open', f[2]) + '>' + esc(v) + '</a>' : '<div class="opp-v">' + esc(v) + '</div>') + '</div>';
+    };
 
     var html = '<div class="card opp-main' + (editing ? ' opp-editing' : '') + '"><div class="opp-main-l"><div class="opp-h2">Main information' +
       (S.oppEdit && S.oppEdit.id === r.id ? '<span class="opp-h2-note">' + (S.oppEdit.loading ? ldHtml('Loading…', true) : 'Editing') + '</span>' : '') + '</div>' +
-      '<div class="opp-grid">' + info.map(function (f) {
-        var v = (f[1] === null || f[1] === undefined || f[1] === '' || f[1] === '-') ? '—' : f[1];
-        if (editing && f[3]) return '<div><label class="opp-l">' + esc(f[0]) + (f[3] === 'status' || f[3] === 'expClose' || (f[3] === 'winLoss' && isMotorOpp(r) && isLostStatus(S.oppEdit.lists, S.oppEdit.values.status)) ? REQ_STAR : '') + '</label>' + oppEditInputHtml(f[3]) + '</div>';
-        return '<div><div class="opp-l">' + esc(f[0]) + '</div>' +
-          (f[2] ? '<a href="#" class="opp-v" ' + act('open', f[2]) + '>' + esc(v) + '</a>' : '<div class="opp-v">' + esc(v) + '</div>') + '</div>';
-      }).join('') + '</div></div>' +
+      '<div class="opp-grid">' + info.map(fieldCell).join('') + '</div>' +
+      '<div class="opp-h2 opp-h2-sub">Classification</div>' +
+      '<div class="opp-grid">' + classInfo.map(fieldCell).join('') + '</div></div>' +
       '<div class="opp-sum"><div class="opp-sum-k">Projected total</div>' +
         '<div class="opp-sum-big">' + esc(money(r.amount)) + '</div>' +
         '<div class="opp-sum-r2"><span>Status</span><b>' + esc(r.status || '—') + '</b></div>' +
@@ -3813,6 +3852,7 @@
     policyClass: [{ id:'21', name:'Motor' }, { id:'22', name:'Private Motor' }, { id:'23', name:'Householders' }],
     dept: [{ id:'1', name:'Sales : Head Office Sales' }, { id:'16', name:'Sales : Head Office, Trucks & Buses Sales' }, { id:'3', name:'ABC Group Sales' }],
     location: [{ id:'212', name:'Port Louis' }, { id:'213', name:'Phoenix' }],
+    cls: [{ id:'21', name:'Motor' }, { id:'23', name:'NON MOTOR -COMMERCIAL' }, { id:'18', name:'Householders' }, { id:'121', name:'Medical' }, { id:'24', name:'Travel' }],
     rep: [{ id:'1', name:'K. Dowlut' }, { id:'2', name:'A. Beeharry' }, { id:'3', name:'S. Nagoo' }],
     winLoss: [{ id:'1', name:'Gone to other Insurer' }, { id:'2', name:'Active client with Insurer' }, { id:'7', name:'Insurer decline to quote' }]
   };
@@ -3848,7 +3888,8 @@
       S.oppEdit.lists = L;
       S.oppEdit.values = { status: optByName(L.status, r.status), probability: String(r.probability),
         expClose: isoFromDmy(r.expClose), policyClass: optByName(L.policyClass, r.policyClass),
-        dept: optByName(L.dept, r.dept), location: optByName(L.location, r.location), rep: optByName(L.rep, r.rep || 'K. Dowlut'),
+        dept: optByName(L.dept, r.dept), location: optByName(L.location, r.location), cls: optByName(L.cls, r.cls || r.policyClass),
+        rep: optByName(L.rep, r.rep || 'K. Dowlut'),
         winLoss: optByName(L.winLoss, r.winLoss) };
       S.oppEdit.loading = false;
       render();
@@ -3872,7 +3913,9 @@
     if (!v.status) { say('Status is required'); return; }
     if (!v.expClose) { say('Expected close is required'); return; }
     if (isMotorOpp(r) && !v.winLoss && isLostStatus(ed.lists, v.status)) { say('Please choose a Win/Loss reason: a lost Motor opportunity must say why'); return; }
-    if (v.dept) v.location = oppLocationFor(ed.lists, v.dept);
+    if (!v.location && v.dept) v.location = oppLocationFor(ed.lists, v.dept);
+    if (!v.cls) { say('Class is required'); return; }
+    if (!v.location) { say('Location is required'); return; }
     if (v.probability !== '' && (isNaN(Number(v.probability)) || Number(v.probability) < 0 || Number(v.probability) > 100)) {
       say('Probability must be between 0 and 100'); return;
     }
@@ -3884,6 +3927,7 @@
       r.policyClass = optName(L.policyClass, v.policyClass) || r.policyClass;
       r.dept = optName(L.dept, v.dept) || r.dept;
       r.location = optName(L.location, v.location) || r.location;
+      r.cls = optName(L.cls, v.cls) || r.cls;
       r.rep = optName(L.rep, v.rep) || r.rep;
       r.winLoss = optName(L.winLoss, v.winLoss);
       S.oppEdit = null;
@@ -3912,7 +3956,7 @@
     var bind = 'data-bind="oppe.' + key + '"';
     if (key === 'probability') return '<input class="fld f-in" type="number" min="0" max="100" step="1" value="' + esc(v) + '" ' + bind + '>';
     if (key === 'expClose') return '<input class="fld f-in" type="date" value="' + esc(v) + '" ' + bind + '>';
-    var opts = ed.lists[key] || [];
+    var opts = ed.lists[key] || (key === 'cls' ? ed.lists.policyClass : null) || [];
     return '<select class="fld f-in" ' + bind + '>' + (key === 'status' ? '' : '<option value=""></option>') +
       opts.map(function (o) {
         return '<option value="' + esc(o.id) + '"' + (String(o.id) === v ? ' selected' : '') + '>' + esc(o.name) + '</option>';
@@ -3934,6 +3978,7 @@
     var now = new Date();
     var set = function (label, v) { var k = fKey(label); if (!S.formVals[k] && v) { S.formVals[k] = v; S.formPre[k] = true; } };
     set('Date', isoDay(now));
+    set('Status', 'Submitted');
     // NetSuite's posting periods are named like "Dec 2026".
     set('Posting Period', ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][now.getMonth()] + ' ' + now.getFullYear());
     set('Subsidiary', 'Safelane Insurance Brokers Ltd');
@@ -3972,6 +4017,10 @@
     var vals = { 'Customer': r.name, 'Opportunity': r.id, 'Class': cls || '', 'Sales Rep': clean(r.rep),
       'Department': clean(r.dept), 'Location': clean(r.location) };
     if (motor && veh) { vals['Vehicle'] = veh.reg; if (veh.sumInsured) vals['Sum Insured'] = String(veh.sumInsured); }
+    // Driver details: the customer (demo: the opportunity's lead).
+    var dl = (S.data.leads || []).filter(function (x) { return x.id === r.lead || x.name === r.name; })[0] || {};
+    vals['Driver Name'] = r.name; vals['Occupation'] = clean(dl.occupation);
+    vals['Subsidiary'] = 'Safelane Insurance Brokers Ltd';
     Object.keys(vals).forEach(function (label) {
       if (!vals[label]) return;
       var k = fKey(label);
@@ -3979,8 +4028,92 @@
       S.formPre[k] = true;
     });
     if (S.cbIds) delete S.cbIds.Customer;
+    // Items: the opportunity's lines (demo: its premium as one Basic Premium line). Editable below.
+    if (!LIVE && !(S.oppLines || []).length && r.amount) {
+      var bp = (itemList() || []).filter(function (i) { return /basic premium/i.test(i.name); })[0];
+      if (bp) { var ln = lineFromItem(bp, 1); ln.rate = ln.amount = Number(r.amount).toFixed(2); S.oppLines = [ln]; }
+    }
     specDefaults();
     formLog('Filled from opportunity ' + r.id);
+    if (LIVE && liveT('specs')) specFillLive(r.id);
+  }
+
+  /** Live: what NetSuite's opportunity holds (ids for the dropdowns, driver, vehicle, item lines). Every value stays editable. */
+  function specFillLive(oppId) {
+    S.specFilling = oppId; render();
+    post('specFromOpp', { id: oppId }).then(function (d) {
+      if (S.specFilling !== oppId) return;
+      S.specFilling = null;
+      if (!d || !d.values) { render(); return; }
+      if (d.values.Type && d.values.Type !== S.formVariant && FORMS.specs.variants[d.values.Type]) { carryFormVals(S.formVariant, d.values.Type); S.formVariant = d.values.Type; }
+      Object.keys(d.values).forEach(function (label) {
+        if (label === 'customerId' || label === 'Type') return;
+        var k = fKey(label);
+        if (label === 'Customer' || label === 'Opportunity') return;
+        S.formVals[k] = d.values[label]; S.formPre[k] = true;
+        if (d.names && d.names[label]) { S.specNames = S.specNames || {}; S.specNames[label + '|' + d.values[label]] = d.names[label]; }
+      });
+      S.cbIds = S.cbIds || {};
+      if (d.values.customerId) S.cbIds.Customer = d.values.customerId;
+      if ((d.lines || []).length) S.oppLines = d.lines.map(function (l) { return Object.assign({ units: '' }, l); });
+      render();
+    });
+  }
+
+  /** The New spec slip's dropdowns: NetSuite's own lists live, small sample lists in the demo. */
+  var SPEC_SELECTS = { 'Class': 1, 'Status': 1, 'Posting Period': 1, 'Insurance Type': 1, 'Financial Institutions': 1, 'Plan': 1,
+    'Claim History': 1, 'Sales Rep': 1, 'Partner': 1, 'Subsidiary': 1, 'Department': 1, 'Location': 1, 'Vehicle': 1 };
+  function specFormOpts() {
+    if (S.specFormOpts) return S.specFormOpts;
+    if (!LIVE || !liveT('specs')) {
+      var uniq = function (arr) { var seen = {}; return arr.filter(function (x) { if (!x || x === '-' || seen[x]) return false; seen[x] = 1; return true; }).map(function (x) { return { id: x, name: x }; }); };
+      var ops = S.data.opportunities || [];
+      var now = new Date(), mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      S.specFormOpts = {
+        'Status': uniq(['Submitted', 'Won']),
+        'Class': uniq(['Motor', 'NON MOTOR -COMMERCIAL', 'NON MOTOR -PERSONAL']),
+        'Posting Period': uniq([-1, 0, 1].map(function (k) { var d = new Date(now.getFullYear(), now.getMonth() + k, 1); return mon[d.getMonth()] + ' ' + d.getFullYear(); })),
+        'Insurance Type': uniq(['Motor Insurance', 'Fire Insurance', 'Medical Insurance']),
+        'Claim History': uniq(['Yes', 'No']),
+        'Sales Rep': uniq(ops.map(function (o) { return o.rep; }).concat(DEMO_CREATE_OPTS.rep.map(function (o) { return o.name; }))),
+        'Department': uniq(ops.map(function (o) { return o.dept; }).concat(DEMO_CREATE_OPTS.dept.map(function (o) { return o.name; }))),
+        'Location': uniq(ops.map(function (o) { return o.location; }).concat(['Port Louis'])),
+        'Subsidiary': uniq(['Safelane Insurance Brokers Ltd']),
+        'Plan': [], 'Partner': [], 'Financial Institutions': []
+      };
+      return S.specFormOpts;
+    }
+    if (!S.specFormOptsLoading) {
+      S.specFormOptsLoading = true;
+      post('specFormOptions', {}).then(function (d) { S.specFormOpts = d || {}; S.specFormOptsLoading = false; render(); })
+        .catch(function () { S.specFormOpts = {}; S.specFormOptsLoading = false; render(); });
+    }
+    return null;
+  }
+  /** A spec slip dropdown: type to find, or scroll. A name filled in before the list arrived is matched to its NetSuite id. */
+  function specSelectHtml(f, key, val, lbl) {
+    var all = specFormOpts();
+    if (!all) return '<div style="min-width:0">' + lbl + ldField() + '</div>';
+    var opts = (all[f.label] || []).slice();
+    if (val && !opts.some(function (o) { return String(o.id) === String(val); })) {
+      var byName = opts.filter(function (o) { return o.name === val || o.name.replace(/^.* : /, '') === val; })[0];
+      if (byName) { S.formVals[key] = val = byName.id; }
+      else opts.push({ id: val, name: (S.specNames && S.specNames[f.label + '|' + val]) || val });
+    }
+    var miss = S.formMissing && !val && S.formMissing.indexOf(f.label) !== -1;
+    return '<div style="min-width:0"' + (S.formPre[key] && val ? ' class="f-prewrap"' : '') + '>' + lbl + fselHtml('f:' + key, opts, val, miss, f.type.slice(-1) !== '*', f.label) + '</div>';
+  }
+
+  /** Date on the spec slip: type dd/mm/yyyy (slashes go in by themselves) or pick it on the calendar. */
+  function specDateHtml(key, val, lbl, miss) {
+    var raw = S.dtRaw && S.dtRaw[key] !== undefined ? S.dtRaw[key] : (val ? dmyFromIso(val).split('/').map(function (x, i) { return i < 2 && x.length < 2 ? '0' + x : x; }).join('/') : '');
+    var bad = raw && !isoFromDmy(raw);
+    return '<div style="min-width:0">' + lbl + '<div class="dt">' +
+      '<input class="fld f-in dt-in' + (S.formPre[key] && val ? ' f-pre' : '') + (bad || miss ? ' f-miss' : '') + '" data-bind="dt.' + esc(key) + '" value="' + esc(raw) + '" placeholder="dd/mm/yyyy" inputmode="numeric" maxlength="10" autocomplete="off">' +
+      '<button type="button" class="dt-cal" aria-label="Pick a date" ' + act('dtpick', key) + '>' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>' +
+      '<input type="date" class="dt-pick" tabindex="-1" aria-hidden="true" data-bind="formVals.' + esc(key) + '" value="' + esc(val || '') + '">' +
+      '</div>' + (bad ? '<div class="dt-err">Use dd/mm/yyyy, e.g. 15/12/2026</div>' : '') + '</div>';
   }
 
   /** Switching Motor/Non-Motor keeps what was already typed into fields both forms share. */
@@ -4411,6 +4544,8 @@
 
   function runAction(type, r, a) {
     if (!a) return;
+    // Convert to Opportunity opens the New opportunity form, filled from the lead.
+    if (type === 'leads' && a.key === 'convert') { startOppFromLead(r); return; }
     if (a.ns) { openInNetSuite(); return; }
     if (a.form) { openActionForm(type, r, a); return; }
     if (!window.confirm(a.label + ' — ' + r.id + '\n\n' + a.desc)) return;
@@ -4831,7 +4966,8 @@
         '<div class="md-h"' + (m.min ? ' ' + act('pdfmin') + ' style="cursor:pointer" title="Restore"' : '') + '><span>' + esc(m.title) + '</span>' + winBtns + '</div>' +
         '<div class="md-b md-pdf-b">' + view + '</div></div></div>';
     } else if (m.kind === 'dups') {
-      body = '<div class="md-txt">NetSuite already has ' + (m.rows.length === 1 ? 'a record' : m.rows.length + ' records') + ' that look like this lead:</div>' +
+      body = '<div class="md-txt">NetSuite already has ' + (m.rows.length === 1 ? 'a record that looks' : m.rows.length + ' records that look') + ' like this ' + esc(m.word || 'lead') + '. ' +
+        'The Why column shows which details match: change those and save again, or create it anyway.</div>' +
         '<div class="tbl-wrap"><table class="data"><thead><tr><th>Record</th><th>Name</th><th>Stage</th><th>Why</th></tr></thead><tbody>' +
         m.rows.map(function (d) {
           return '<tr style="cursor:default"><td>' + esc(d.id) + '</td><td>' + esc(d.name) + '</td><td>' + esc(d.stage) + '</td><td>' + esc(d.match) + '</td></tr>';
@@ -5200,17 +5336,8 @@
       return;
     }
 
-    if (type === 'leads') {
-      var oid = 'OPP/SIB/' + (4770 + d.opportunities.length - 6);
-      d.opportunities.push({ id:oid, name:r.name,
-        policyClass: r.line === 'Motor' ? 'Private Motor' : 'Householders', type:r.line,
-        status:'01-Prospecting', amount:0, probability:10, expClose:'30/09/2026',
-        lead:r.id, dept:'Sales : Head Office Sales', location:'Port Louis' });
-      r.status = 'LEAD-03-Converted';
-      logAudit('Lead '+r.id+' converted to Opportunity '+oid, r.id+' · '+user().name, '#508223');
-      say('Opportunity '+oid+' created from '+r.id);
-      go('record','opportunities',oid); return;
-    }
+    // Convert to Opportunity: the New opportunity form, filled from the lead.
+    if (type === 'leads') { startOppFromLead(r); return; }
     if (type === 'opportunities') {
       var sid = 'SPS/SIB/' + (6065 + d.specs.length - 6);
       d.specs.push({ id:sid, name:r.name, policyClass:r.policyClass, insurer:'Swan General',
@@ -5367,14 +5494,14 @@
     if (!def) { say('No form defined for ' + (SINGULAR[type] || type) + ' yet'); return; }
     S.screen = 'form'; S.type = type; S.id = null; S.query = '';
     S.custEdit = null; S.compLines = []; S.cusTab = 0;
-    S.formFrom = null; S.formPre = {}; S.oppLines = []; S.itemModal = null; S.formFiles = []; S.formLog = [];
+    S.formFrom = null; S.formFromLead = null; S.formPre = {}; S.oppLines = []; S.itemModal = null; S.formFiles = []; S.formLog = [];
     S.entityPick = { q: '', hits: [], open: false, loading: false, chosen: null }; S.formMissing = null; S.oppSaving = false;
     formLog('Draft opened');
     S.formVariant = def.variants ? Object.keys(def.variants)[0] : null;
     S.formSaving = false;
     window.scrollTo(0, 0);
-    S.cb = {}; S.cbIds = {}; S.specMore = false;
-    if (type === 'opportunities') { oppCreateOpts(); applyOppDefaults(); }
+    S.cb = {}; S.cbIds = {}; S.specMore = false; S.dtRaw = {}; S.specFilling = null; S.specNames = {};
+    if (type === 'opportunities') { S.oppAuto = {}; oppCreateOpts(); applyOppDefaults(); }
     if (type === 'specs') specDefaults();
     if (type === 'cra') craInit(opt && opt.client);
     render();
@@ -5447,9 +5574,11 @@
 
     if (S.screen === 'form' && S.type === 'opportunities' && f.label === 'Lead/Prospect') return entityPickerHtml(f.label, lbl());
     if (S.screen === 'form' && CB_FIELDS[S.type] && CB_FIELDS[S.type][f.label]) return cbHtml(f, lbl());
+    if (S.screen === 'form' && S.type === 'specs' && t === 'd') return specDateHtml(key, val, lbl(), S.formMissing && !val && S.formMissing.indexOf(f.label) !== -1);
+    if (S.screen === 'form' && S.type === 'specs' && t === 's' && SPEC_SELECTS[f.label]) return specSelectHtml(f, key, val, lbl());
     if (S.screen === 'form' && S.type === 'opportunities' && t === 's' && OPP_LIST_FOR[f.label]) {
       var lo = oppCreateOpts();
-      var olist = lo ? (lo[OPP_LIST_FOR[f.label]] || []) : null;
+      var olist = lo ? (lo[OPP_LIST_FOR[f.label]] || (f.label === 'Class' ? lo.policyClass : null) || []) : null;
       // As in NetSuite: a Motor opportunity takes only the Motor policy class; Non-Motor takes every other one.
       if (olist && f.label === 'Policy Class' && S.type === 'opportunities') olist = olist.filter(oppClassFits);
       // NetSuite keeps the customer's sales rep even when that employee is
@@ -5474,7 +5603,8 @@
       return '<div style="min-width:0">' + lbl() + body + '</div>';
     }
 
-    if (t === 's' && S.type === 'customers') {
+    // Customer and lead forms: a dropdown you can type into to find an option.
+    if (t === 's' && (S.type === 'customers' || S.type === 'leads')) {
       var cst = selectState(f);
       var cmiss = S.formMissing && !cst.val && S.formMissing.indexOf(f.label) !== -1;
       body = cst.loading ? ldField()
@@ -5577,7 +5707,8 @@
     return (sections || []).map(function (s, i) {
       return '<div class="card form-card"><div class="card-h"><span>' + esc(s.title) + '</span>' +
         (i === 0 && meta ? '<span class="form-meta">' + meta + '</span>' : '') + '</div>' +
-        '<div class="fgrid form-grid">' + (s.fields || []).filter(fieldShown).map(fieldHtml).join('') + '</div></div>';
+        '<div class="fgrid form-grid">' + (s.fields || []).filter(fieldShown).map(fieldHtml).join('') + '</div>' +
+        (s.compliance ? '<div class="cl-wrap"><div class="cl-sub">Compliance items</div>' + complianceEditorHtml() + '</div>' : '') + '</div>';
     }).join('');
   }
 
@@ -5870,7 +6001,7 @@
   // Form label -> option list from oppCreateOptions. Values saved are NetSuite ids.
   var OPP_LIST_FOR = {
     'Status': 'status', 'Policy Class': 'policyClass', 'Department': 'dept', 'Sales Rep': 'rep',
-    'Win/Loss Reason': 'winLoss', 'Subsidiary': 'subsidiary', 'Class': 'policyClass', 'Location': 'location',
+    'Win/Loss Reason': 'winLoss', 'Subsidiary': 'subsidiary', 'Class': 'cls', 'Location': 'location',
     'Currency': 'currency', 'Forecast Type': 'forecastType'
   };
   // Sample-mode lists (the same shape NetSuite returns).
@@ -5880,10 +6011,16 @@
       { id: '11', name: '04-In Negotiation', probability: '75' }, { id: '12', name: '05-Purchasing', probability: '90' },
       { id: '13', name: '06-Closed Won', probability: '100' }, { id: '14', name: '07-Closed Lost', probability: '0' },
       { id: '15', name: '08-Renewal', probability: '100' }],
-    policyClass: [{ id: '21', name: 'Motor' }, { id: '22', name: 'Private Motor' }, { id: '23', name: 'Fire' }, { id: '24', name: 'Medical' }, { id: '25', name: 'Marine' }],
+    // The real class ids (Class and Policy Class share NetSuite's Class list).
+    policyClass: [{ id: '21', name: 'Motor' }, { id: '23', name: 'NON MOTOR -COMMERCIAL' }, { id: '18', name: 'Householders' }, { id: '121', name: 'Medical' }, { id: '20', name: 'Marine Annual Policy' }],
     dept: [{ id: '11', name: 'Sales' }, { id: '12', name: 'ABC Group Sales' }, { id: '14', name: 'Automobile Showroom Sales - Port Louis' }],
-    rep: [{ id: '16326', name: 'Shrishta Lakun' }, { id: '25111', name: 'Anais Perrier-Labonte' }, { id: '16512', name: 'Jessica Ng' }],
-    location: [{ id: '212', name: 'Port Louis' }],
+    rep: [{ id: '16326', name: 'Shrishta Lakun', dept: '11' }, { id: '25111', name: 'Anais Perrier-Labonte', dept: '14' }, { id: '16512', name: 'Jessica Ng', dept: '11' }],
+    location: [{ id: '213', name: 'Phoenix' }, { id: '212', name: 'Port Louis' }],
+    cls: [{ id: '16', name: 'Contractor Liability' }, { id: '118', name: 'Cyber Liability Insurance' }, { id: '17', name: 'Financial' },
+      { id: '117', name: 'Golfcare - Hole in One Cover' }, { id: '18', name: 'Householders' }, { id: '19', name: 'Inland Transit' },
+      { id: '20', name: 'Marine Annual Policy' }, { id: '116', name: 'Marine Cargo (One Off)' }, { id: '121', name: 'Medical' },
+      { id: '21', name: 'Motor' }, { id: '14', name: 'N/A' }, { id: '23', name: 'NON MOTOR -COMMERCIAL' }, { id: '24', name: 'Travel' },
+      { id: '25', name: 'Yacht - Hull/TPL' }],
     currency: [{ id: '1', name: 'MUR' }, { id: '2', name: 'USD' }, { id: '4', name: 'EUR' }, { id: '5', name: 'GBP' }],
     winLoss: [{ id: '1', name: 'Gone to other Insurer' }, { id: '2', name: 'Active client with Insurer' }, { id: '7', name: 'Insurer decline to quote' }],
     forecastType: [{ id: '0', name: 'Omitted' }, { id: '1', name: 'Worst Case' }, { id: '2', name: 'Most Likely' }, { id: '3', name: 'Upside' }],
@@ -5937,7 +6074,11 @@
     if (S.formVals[pcK] && !pcs.some(function (c) { return String(c.id) === String(S.formVals[pcK]); })) S.formVals[pcK] = '';
     if (S.formVariant !== 'Non-Motor' && pcs.length === 1) setIf('Policy Class', pcs[0].id);
     setIf('Subsidiary', (o.subsidiary || [])[0] && o.subsidiary[0].id);
-    S.formVals[fKey('Location')] = oppLocationFor(o, S.formVals[fKey('Department')]);
+    // Class starts as the Policy Class, Location follows Department - until the user picks their own.
+    var auto = S.oppAuto || (S.oppAuto = {});
+    var locK = fKey('Location'), clsK = fKey('Class'), wantLoc = oppLocationFor(o, S.formVals[fKey('Department')]), wantCls = S.formVals[pcK] || '';
+    if (!S.formVals[locK] || S.formVals[locK] === auto.loc) { S.formVals[locK] = wantLoc; auto.loc = wantLoc; }
+    if (!S.formVals[clsK] || S.formVals[clsK] === auto.cls) { S.formVals[clsK] = wantCls; auto.cls = wantCls; }
     var mur = (o.currency || []).filter(function (x) { return x.name === 'MUR'; })[0];
     setIf('Currency', mur && mur.id);
     // As on SIB's own opportunities: start at 02-In Discussion, closing today.
@@ -5993,6 +6134,53 @@
           '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>' +
         dd + '</div></div>';
   }
+  /**
+   * The opportunity's Lead/Prospect is chosen: as NetSuite sources them, its
+   * sales rep and currency come along, and Department (then Location) follows the rep.
+   */
+  function chooseEntity(eh) {
+    var ep = S.entityPick;
+    ep.chosen = eh; ep.q = eh.name; ep.open = false;
+    // The customer's rep, as NetSuite sources it; empty when they aren't an active sales rep.
+    S.formVals[fKey('Sales Rep')] = eh.rep || '';
+    S.repExtra = eh.rep ? { id: eh.rep, name: eh.repName || ('Employee ' + eh.rep) } : null;
+    if (eh.currency) S.formVals[fKey('Currency')] = eh.currency;
+    oppDeptFromRep(eh.rep, eh.repDept);
+    formLog('Lead/Prospect set to ' + eh.name);
+  }
+
+  /** Department from the sales rep's own department, unless the user picked one; Location follows it. */
+  function oppDeptFromRep(repId, fallback) {
+    var dk = fKey('Department');
+    if (S.formVals[dk] && !S.formPre[dk]) return;
+    var rep = ((oppCreateOpts() || {}).rep || []).filter(function (x) { return String(x.id) === String(repId || ''); })[0];
+    var dept = (rep && rep.dept) || fallback || '';
+    if (!dept) return;
+    S.formVals[dk] = String(dept); S.formPre[dk] = true;
+    applyOppDefaults();
+    if (S.formMissing) S.formMissing = S.formMissing.filter(function (x) { return x !== 'Department'; });
+  }
+
+  /**
+   * Convert to Opportunity on a lead: the New opportunity form, with the lead
+   * as its Lead/Prospect and its rep, currency, department and location filled
+   * in. Status starts at 02-In Discussion and Expected Close at today.
+   */
+  function startOppFromLead(r) {
+    openForm('opportunities');
+    S.formFromLead = r.id;
+    var p = S.entityPick, code = String(r.id).replace(/^LEAD\/SIB\//, '');
+    p.chosen = { id: String(r.nsid || r.id), code: code, name: r.name, stage: r.status || 'Lead' };
+    p.q = r.name;
+    var fill = function () {
+      var hit = (p.all || []).filter(function (x) { return (r.nsid && String(x.id) === String(r.nsid)) || String(x.code) === code || x.name === r.name; })[0];
+      if (hit && S.entityPick === p) { chooseEntity(hit); render(); }
+    };
+    if (p.all) fill(); else { p.onLoad = fill; loadEntityList(); if (p.all) { p.onLoad = null; fill(); } }
+    formLog('Converting ' + r.id);
+    render();
+  }
+
   function loadEntityList() {
     var p = S.entityPick;
     if (p.all || p.allLoading) return;
@@ -6001,6 +6189,7 @@
     post('entityOptions', {}).then(function (d) {
       p.allLoading = false;
       if (Array.isArray(d)) p.all = d; else p.allError = 'Could not load the leads and prospects from NetSuite.';
+      if (p.all && p.onLoad) { var once = p.onLoad; p.onLoad = null; once(); }
       if (S.entityPick === p) render();
     }).catch(function () { p.allLoading = false; p.allError = 'Could not load the leads and prospects from NetSuite.'; if (S.entityPick === p) render(); });
   }
@@ -6047,7 +6236,7 @@
       policyClass: pick('Policy Class'), dept: pick('Department'), rep: pick('Sales Rep'), status: pick('Status'),
       probability: String(pick('Probability') || '').replace('%', ''), expClose: pick('Expected Close'), winLoss: pick('Win/Loss Reason'),
       details: pick('Details'), projectedTotal: pick('Projected Total'), rangeLow: pick('Range'), rangeHigh: pick('To'),
-      forecastType: pick('Forecast Type'), subsidiary: pick('Subsidiary'), cls: pick('Class'), location: oppLocationFor(S.oppCreateOpts, pick('Department')),
+      forecastType: pick('Forecast Type'), subsidiary: pick('Subsidiary'), cls: pick('Class') || pick('Policy Class'), location: pick('Location') || oppLocationFor(S.oppCreateOpts, pick('Department')),
       currency: pick('Currency'), exchangeRate: pick('Exchange Rate') || '1'
     };
     var missing = [];
@@ -6057,6 +6246,8 @@
     if (!values.status) missing.push('Status');
     if (!values.expClose) missing.push('Expected Close');
     if (type === 'Motor' && !values.winLoss && isLostStatus(S.oppCreateOpts, values.status)) missing.push('Win/Loss Reason');
+    if (!values.subsidiary) missing.push('Subsidiary');
+    if (!values.cls) missing.push('Class');
     if (!values.location) missing.push('Location');
     if (!values.currency) missing.push('Currency');
     var noTax = S.oppLines.filter(function (l) { return !l.tax; }).length;
@@ -6128,8 +6319,17 @@
     var values = {
       type: S.formVariant === 'Non-Motor' ? 'Non-Motor' : 'Motor', opportunity: pick('Opportunity'), customerId: ids.Customer || '',
       insurer: ids.Insurer || '', date: pick('Date'), startDate: pick('Period of Insurance Start Date'),
-      endDate: pick('Period of Insurance End Date'), premium: pick('Premium'), sumInsured: pick('Sum Insured'), memo: pick('Memo')
+      endDate: pick('Period of Insurance End Date'), premium: pick('Premium'), sumInsured: pick('Sum Insured'), memo: pick('Memo'), fields: {}
     };
+    ['Fleet', 'Class', 'Status', 'Posting Period', 'Insurance Type', 'Expiry Insurer Name', 'Financial Institutions', 'Vehicle', 'RTO Num',
+      'Plan', 'Claim History', 'Fleet Rate', 'Fleet Minimum Rate', 'Sales Rep', 'Partner', 'Subsidiary', 'Department', 'Location',
+      'Driver Name', 'Occupation', 'Date of Birth', 'Driver Licence Number', 'Date of Issue of Licence'].forEach(function (l) {
+      var x = S.formVals[fKey(l)];
+      if (x !== undefined && x !== '' && x !== null) values.fields[l] = x;
+    });
+    if (S.dtRaw && Object.keys(S.dtRaw).some(function (k) { return k.indexOf(S.type + '|') === 0 && S.dtRaw[k] && !isoFromDmy(S.dtRaw[k]); })) {
+      say('A date is not in dd/mm/yyyy: please correct the red box'); render(); return;
+    }
     var missing = [];
     if (!values.opportunity) missing.push('Opportunity');
     if (!pick('Customer')) missing.push('Customer');
@@ -6209,6 +6409,10 @@
         group('Basics', ['Type', 'Lead/Prospect', 'Policy Class', 'Fleet']) +
         group('Stage', ['Status', 'Expected Close', 'Win/Loss Reason']) +
         group('Team', ['Sales Rep', 'Department']) +
+      '</div>' +
+      // NetSuite's Classification section: Subsidiary, Class and Location are mandatory.
+      '<div class="card onf-card"><div class="onf-h">Classification</div>' +
+        group('Classification', ['Subsidiary', 'Class', 'Location', 'Last Sales Activity']) +
       '</div>';
     if (v.sublist) html += lineItemsCardHtml(v);
     html += '</div><div class="onf-side"><div class="card onf-sum">' +
@@ -6236,53 +6440,25 @@
    *  - Custom Form follows Type; Document # comes on save; fleet rates only
    *    show for a fleet.
    */
-  var SPEC_SKIP = { 'Custom Form': 1, 'Document #': 1, 'Created By': 1 };
-  var SPEC_MORE = { 'Memo': 1, 'Insurance Type': 1, 'Expiry Insurer Name': 1, 'Financial Institutions': 1, 'PO #': 1,
-    'Partner': 1, 'RTO Num': 1, 'Sales Rep': 1, 'Department': 1, 'Subsidiary': 1, 'Location': 1, 'Currency': 1,
-    'Posting Period': 1 };
-  var SPEC_AUTO = { 'Subsidiary': 1, 'Location': 1, 'Posting Period': 1 };
-  var SPEC_FLEET = { 'Fleet Rate': 1, 'Fleet Minimum Rate': 1 };
+  // New spec slip: NetSuite's sections in NetSuite's order. Custom Form follows Type, so it is not shown.
+  var SPEC_SKIP = { 'Custom Form': 1, 'Created By': 1 };
 
   function specNewFormHtml(fd) {
     var v = fd.v, secs = v.sections || [];
-    var all = {}, order = [];
-    secs.forEach(function (sec) {
-      (sec.fields || []).forEach(function (f) { if (!all[f.label]) { all[f.label] = { f: f, sec: sec.title }; order.push(f.label); } });
-    });
-    var fleet = !!S.formVals[fKey('Fleet')];
-    var show = function (l) {
-      var x = all[l];
-      if (!x || SPEC_SKIP[l] || !fieldShown(x.f)) return false;
-      if (SPEC_FLEET[l] && !fleet) return false;
-      return true;
-    };
-    // A required field stays up front unless the portal fills it in.
-    var isMore = function (l) { return SPEC_MORE[l] && (all[l].f.type.slice(-1) !== '*' || SPEC_AUTO[l]); };
     var used = {};
-    var pick = function (labels) {
-      return labels.filter(function (l) { return !used[l] && show(l); }).map(function (l) { used[l] = 1; return fieldHtml(all[l].f); }).join('');
-    };
-    var card = function (title, inner, sub) {
-      return inner ? '<div class="card onf-card"><div class="onf-h">' + esc(title) + (sub ? '<span class="onf-sub">' + esc(sub) + '</span>' : '') + '</div><div class="onf-grid">' + inner + '</div></div>' : '';
-    };
-    var main = card('Slip details', pick(['Type', 'Opportunity', 'Customer', 'Class', 'Insurer', 'Status', 'Fleet']), 'Pick the opportunity first: it fills the rest') +
-      card('Dates', pick(['Date', 'Period of Insurance Start Date', 'Period of Insurance End Date']), 'End date fills in one year from the start');
-    // The other sections, in NetSuite's order, minus what is shown above or kept for More details.
-    secs.forEach(function (sec) {
-      var labels = (sec.fields || []).map(function (f) { return f.label; }).filter(function (l) { return all[l].sec === sec.title && !isMore(l); });
-      var title = sec.title === 'Primary Information' ? 'Cover' : sec.title === 'Placing Details' ? 'Cover and premium' : sec.title;
-      main += card(title, pick(labels));
+    var main = '';
+    if (S.specFilling) main += '<div class="note" style="margin-bottom:16px">Filling in from opportunity ' + esc(S.specFilling) + ' in NetSuite…</div>';
+    secs.forEach(function (sec, si) {
+      var inner = (sec.fields || []).filter(function (f) {
+        if (used[f.label] || SPEC_SKIP[f.label] || !fieldShown(f)) return false;
+        used[f.label] = 1; return true;
+      }).map(fieldHtml).join('');
+      if (!inner) return;
+      main += '<div class="card onf-card"><div class="onf-h">' + esc(sec.title) +
+        (si === 0 ? '<span class="onf-sub">Pick the opportunity: it fills the slip. Shaded fields came from it and can be changed.</span>' : '') +
+        '</div><div class="onf-grid">' + inner + '</div></div>';
     });
     main += specLinesCardHtml();
-    var moreLabels = order.filter(function (l) { return !used[l] && show(l); });
-    var moreMissing = S.formMissing && moreLabels.some(function (l) { return S.formMissing.indexOf(l) !== -1; });
-    var moreOpen = S.specMore || moreMissing;
-    if (moreLabels.length) {
-      main += '<div class="card onf-card"><button class="onf-more" ' + act('specmore') + ' aria-expanded="' + !!moreOpen + '">' +
-        '<span><b>More details</b><small>' + moreLabels.length + ' fields filled in for you or rarely needed: ' + esc(moreLabels.slice(0, 4).join(', ')) + (moreLabels.length > 4 ? '…' : '') + '</small></span>' +
-        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="transform:rotate(' + (moreOpen ? 180 : 0) + 'deg)"><path d="M6 9l6 6 6-6"/></svg></button>' +
-        (moreOpen ? '<div class="onf-grid" style="margin-top:18px">' + pick(moreLabels) + '</div>' : '') + '</div>';
-    }
     var val = function (l) { return S.formVals[fKey(l)] || ''; };
     var num = function (x) { var n = parseFloat(String(x || '').replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; };
     var from = val('Period of Insurance Start Date'), to = val('Period of Insurance End Date');
@@ -6299,16 +6475,15 @@
         (S.formFrom
           ? '<button class="btn-2 onf-save" ' + act('open', 'opportunities|' + S.formFrom) + '>Cancel</button>'
           : '<button class="btn-2 onf-save" ' + act('nav', 'list|specs') + '>Cancel</button>') +
-        '<div class="onf-sum-note" style="margin-bottom:0">Saved to NetSuite: customer, opportunity, insurer, dates, premium, sum insured, memo and premium lines. ' +
-        'Department, class, location, type and vehicle come from the opportunity. Cover details, notes and emails are on the slip once it is saved.</div>' +
+        '<div class="onf-sum-note" style="margin-bottom:0">Everything on this form is saved on the slip in NetSuite. Cover details, notes and emails are on the slip once it is saved.</div>' +
       '</div>';
     return '<div class="onf"><div class="onf-main">' + main + '</div><div class="onf-side">' + side + formSideCardsHtml() + '</div></div>' + itemModalHtml();
   }
 
   /** The slip's premium lines: same editor and NetSuite item list as New opportunity. No lines = the opportunity's lines are copied. */
   function specLinesCardHtml() {
-    return lineItemsCardHtml({ lineHeader: [] }, 'Premium lines') +
-      (S.oppLines && S.oppLines.length ? '' : '<div class="onf-sub" style="margin:-8px 4px 0">No lines added: the opportunity\'s lines are copied when you save.</div>');
+    return lineItemsCardHtml({ lineHeader: [] }, 'Items') +
+      (S.oppLines && S.oppLines.length ? '' : '<div class="onf-sub" style="margin:-8px 4px 0">No items: pick the opportunity to bring its items, or add them here.</div>');
   }
 
   /* ---------------- Type-ahead dropdown (customer form) ----------------
@@ -6385,7 +6560,7 @@
 
   function cusComplianceCols() {
     if (!LIVE) return DEMO_COMPLIANCE_COLS;
-    var o = entityFormOpts('customers');
+    var o = entityFormOpts(S.type === 'leads' ? 'leads' : 'customers');
     return o ? (o.compliance || []) : null;
   }
 
@@ -6750,8 +6925,8 @@
         var raw = S.formVals[fKey(f.label)];
         var v = t === 's' ? selectState(f).val : t === 'c' ? raw === true : (raw === undefined ? '' : String(raw).trim());
         if (f.label === 'Address' && t === 'a') { var ap = splitAddress(v); address.addr1 = ap.addr1; address.addr2 = ap.addr2; address.city = ap.city; address.country = ap.country; }
-        else if (f.label === 'Address Line 1' || (f.label === 'Address' && t === 't')) address.addr1 = v;
-        else if (f.label === 'Address Line 2') address.addr2 = v;
+        else if (f.label === 'Address Line 1' || f.label === 'Address 1' || (f.label === 'Address' && t === 't')) address.addr1 = v;
+        else if (f.label === 'Address Line 2' || f.label === 'Address 2') address.addr2 = v;
         else if (f.label === 'City') address.city = v;
         else if (f.label === 'Country') address.country = v;
         else if (f.label === 'Mr./Ms.' || f.label === 'Title') values.salutation = S.formVals[fKey(f.label)] || '';
@@ -6794,13 +6969,15 @@
     var word = type === 'customers' ? 'Customer' : type === 'prospects' ? 'Prospect' : 'Lead';
     postFull(type === 'customers' ? 'createCustomer' : type === 'prospects' ? 'createProspect' : 'createLead', { lead: lead, force: force }).then(function (full) {
       S.formSaving = false;
+      // Whatever NetSuite answered, an earlier duplicate popup is finished
+      // with: a failed "Create anyway" must not leave it open on "Saving…".
+      if (S.modal && S.modal.kind === 'dups') closeModal();
       if (full && full.duplicates && full.duplicates.length) {
-        S.modal = { kind: 'dups', title: 'Possible duplicate', rows: full.duplicates, values: {},
+        S.modal = { kind: 'dups', title: 'Possible duplicate', word: word.toLowerCase(), rows: full.duplicates, values: {},
           onForce: function () { S.formSaving = true; saveLeadLive(lead, true, type); } };
         render(); return;
       }
       var res = full && full.data;
-      if (S.modal && S.modal.kind === 'dups') closeModal();
       if (!res || !res.id) { render(); return; }  // postFull() already showed NetSuite's message
       // The Suitelet already wrote the audit log entry - only the local feed here.
       S.audit.unshift({ text: word + ' ' + res.id + ' created', meta: res.id + ' · ' + user().name, time: 'Just now', dot: '#508223' });
@@ -6814,11 +6991,35 @@
           .then(function (r) { if (!r || r.status !== 'ok') failed.push(f.name); })
           .catch(function () { failed.push(f.name); });
       });
+      // New lead: its Compliance items (each Document uploaded first, so the item can point at it).
+      var compN = 0;
+      if (type === 'leads') {
+        var cols = cusComplianceCols() || [], fileCol = cols.filter(function (c) { return c.type === 'file'; })[0];
+        var lines = S.compLines.filter(function (l) {
+          return !l.remove && (l.file || Object.keys(l.values).some(function (k) { return String(l.values[k] || '') !== ''; }));
+        });
+        compN = lines.length;
+        lines.forEach(function (l) {
+          if (!l.file || !fileCol) return;
+          chain = chain.then(function () { return readFileAsDataUri(l.file); })
+            .then(function (uri) { return postFull('uploadFile', { resource: type, id: res.id, name: l.file.name, dataUri: uri }); })
+            .then(function (r) { if (r && r.status === 'ok' && r.data && r.data.id) l.values[fileCol.id] = String(r.data.id); else failed.push(l.file.name); })
+            .catch(function () { failed.push(l.file.name); });
+        });
+        if (lines.length) {
+          chain = chain.then(function () {
+            return postFull('leadCompliance', { id: res.id, lines: lines.map(function (l) { return { values: l.values }; }) })
+              .then(function (r) { if (!r || r.status !== 'ok') { failed.push('compliance items'); compN = 0; } });
+          }).catch(function () { failed.push('compliance items'); compN = 0; });
+        }
+      }
       chain.then(function () {
-        say(word + ' ' + res.id + ' created in NetSuite' +
-          (files.length && !failed.length ? ' with ' + files.length + ' attachment' + (files.length > 1 ? 's' : '') : '') +
-          (failed.length ? ' · could not attach ' + failed.join(', ') : '') + contactNote);
-        S.formVals = {}; S.formFiles = [];
+        var parts = [];
+        if (files.length && failed.length === 0) parts.push(files.length + ' attachment' + (files.length > 1 ? 's' : ''));
+        if (compN) parts.push(compN + ' compliance item' + (compN > 1 ? 's' : ''));
+        say(word + ' ' + res.id + ' created in NetSuite' + (parts.length ? ' with ' + parts.join(' and ') : '') +
+          (failed.length ? ' · could not save ' + failed.join(', ') : '') + contactNote);
+        S.formVals = {}; S.formFiles = []; S.compLines = [];
         go('list', type);
         refresh(type, 1);
       });
@@ -7314,7 +7515,8 @@
         var ft = (fd && fd.def.title) || SINGULAR[S.type] || 'record';
         if (S.type === 'customers' && S.custEdit) return { title: ft, heading: 'Edit customer ' + S.custEdit.id, sub: 'Changes are saved to NetSuite. Fields marked * are required.' };
         return { title: ft, heading: 'New ' + ft.toLowerCase(),
-          sub: (S.formFrom ? 'From ' + S.formFrom + ' · grey fields were filled in from the opportunity. ' : '') + 'Fields marked * are required.' };
+          sub: (S.formFrom ? 'From ' + S.formFrom + ' · grey fields were filled in from the opportunity. '
+            : S.formFromLead ? 'Converting ' + S.formFromLead + ' · the lead, sales rep, department and location are filled in. ' : '') + 'Fields marked * are required.' };
       case 'vehview':
         var vd = S.vehView && S.vehView.data;
         return { title: 'Vehicle Insured', heading: vd ? vd.name : 'Vehicle Insured',
@@ -8248,19 +8450,15 @@
     if (a === 'back') { goBack(); return; }
     if (a === 'entpick') {
       var ep = S.entityPick, eh = (ep.all || ep.hits).filter(function (x) { return String(x.id) === String(arg); })[0];
-      if (eh) {
-        ep.chosen = eh; ep.q = eh.name; ep.open = false;
-        // NetSuite takes the sales rep and currency from the customer.
-        // The customer's rep, as NetSuite sources it; empty when they aren't an active sales rep.
-        S.formVals[fKey('Sales Rep')] = eh.rep || '';
-        S.repExtra = eh.rep ? { id: eh.rep, name: eh.repName || ('Employee ' + eh.rep) } : null;
-        if (eh.currency) S.formVals[fKey('Currency')] = eh.currency;
-        formLog('Lead/Prospect set to ' + eh.name);
-        render();
-      }
+      if (eh) { chooseEntity(eh); render(); }
       return;
     }
     if (a === 'entopen') { openEntityList(); return; }
+    if (a === 'dtpick') {
+      var dpk = document.querySelector('.dt-pick[data-bind="formVals.' + String(arg).replace(/"/g, '\\"') + '"]');
+      if (dpk) { try { dpk.showPicker(); } catch (e) { dpk.focus(); dpk.click(); } }
+      return;
+    }
     if (a === 'specedit') { if (!LIVE || !liveT('specs')) { say('Editing a slip runs in the live portal: it saves to NetSuite.'); return; } openSpecEdit(); return; }
     if (a === 'specmore') { S.specMore = !S.specMore; render(); return; }
     if (a === 'cbopen') { if (!cbState(arg).open) cbOpen(arg); return; }
@@ -8714,7 +8912,37 @@
       if (ev.type === 'change' && ['vclass', 'make', 'model', 'variant'].indexOf(vk) !== -1) onVehChange(vk);
       return;
     }
+    if (path.indexOf('dt.') === 0) {
+      var dk = path.slice(3);
+      S.dtRaw = S.dtRaw || {};
+      var typed = String(v);
+      // Typing forward: keep digits and put the slashes in (15122026 -> 15/12/2026). Deleting is left alone.
+      if (ev.type === 'input' && !(ev.inputType && ev.inputType.indexOf('delete') === 0)) {
+        var dg = typed.replace(/\D/g, '').slice(0, 8);
+        typed = dg.length > 4 ? dg.slice(0, 2) + '/' + dg.slice(2, 4) + '/' + dg.slice(4) : dg.length > 2 ? dg.slice(0, 2) + '/' + dg.slice(2) : dg;
+        if (dg.length === 2 || dg.length === 4) typed += '/';
+        if (typed !== el.value) el.value = typed;
+      }
+      S.dtRaw[dk] = typed;
+      var di = isoFromDmy(typed);
+      var dOk = di && !isNaN(new Date(di).getTime()) && Number(di.slice(5, 7)) <= 12 && Number(di.slice(8)) <= 31;
+      if (dOk || !typed) {
+        S.formVals[dk] = dOk ? di : ''; delete S.formPre[dk];
+        if (dOk) delete S.dtRaw[dk];
+        if (dOk && /\|Period of Insurance Start Date$/.test(dk)) {
+          var ek2 = fKey('Period of Insurance End Date');
+          if (!S.formVals[ek2] || S.formPre[ek2]) { S.formVals[ek2] = specEndFromStart(di); S.formPre[ek2] = true; if (S.dtRaw) delete S.dtRaw[ek2]; }
+        }
+        if (dOk && S.formMissing) S.formMissing = S.formMissing.filter(function (x) { return fKey(x) !== dk; });
+      }
+      // Repaint only once a date is complete (or on leaving the box), so typing is never interrupted.
+      if (ev.type === 'change' || dOk) render();
+      return;
+    }
     if (path.indexOf('formVals.') === 0) {
+      // A date box mid-edit reports "" (e.g. a day of 0): not a value, keep what was there.
+      if (el.type === 'date' && v === '' && el.validity && el.validity.badInput) return;
+      if (el.type === 'date' && S.dtRaw) delete S.dtRaw[path.slice(9)];
       // Phone fields take only digits and spaces, with an optional + in front.
       if (typeof v === 'string' && isPhoneLabel(path.split('|').slice(2).join('|'))) {
         var cleanTel = cleanPhone(v);
@@ -8728,7 +8956,9 @@
         render();
       } else if (S.screen === 'form' && S.type === 'specs' && ev.type === 'change' && (S.formMissing || /\|(Premium|Insurer|Period of Insurance End Date|Fleet)$/.test(path))) render();
       if (ev.type === 'change' && S.screen === 'form' && S.type === 'opportunities') {
-        if (/\|Policy Class$/.test(path) && !S.formVals[fKey('Class')]) { S.formVals[fKey('Class')] = v; render(); }
+        if (/\|Policy Class$/.test(path)) { applyOppDefaults(); render(); }   // Class follows it until the user picks one
+        else if (/\|Sales Rep$/.test(path)) { oppDeptFromRep(v, ''); render(); }
+        else if (/\|Department$/.test(path)) { applyOppDefaults(); render(); }   // Location follows it until the user picks one
         else if (/\|Status$/.test(path)) {
           var so = ((oppCreateOpts() || {}).status || []).filter(function (x) { return String(x.id) === String(v); })[0];
           if (so && so.probability !== undefined && so.probability !== '') S.formVals[fKey('Probability')] = so.probability + '%';
@@ -9075,10 +9305,10 @@
     var css = document.createElement('style');
     css.textContent =
       '#aiFab{position:fixed;right:18px;bottom:46px;z-index:900;display:none;align-items:center;gap:8px;height:44px;padding:0 18px 0 12px;border:0;border-radius:999px;background:var(--primary,#1c1a18);color:#fff;font:600 14px/1 var(--oj-font,sans-serif);box-shadow:0 10px 26px rgba(28,26,24,.28);cursor:pointer}' +
-      '#aiFab:hover{background:var(--primary-hover,#000)}#aiFab .ai-dot{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#9fd6e6,#227e9e 65%,#155a73);display:flex;align-items:center;justify-content:center;color:#fff}' +
+      '#aiFab:hover{background:var(--primary-hover,#000)}#aiFab .ai-dot{width:24px;height:24px;display:flex;align-items:center;justify-content:center}#aiFab .ai-ring{transform-origin:0 0;transition:transform .5s cubic-bezier(.65,0,.3,1)}#aiFab:hover .ai-ring{transform:rotate(60deg)}#aiFab .ai-iq{color:#F0333A}#aiHead .ai-iq{color:#EC1F27}' +
       '#aiPanel{position:fixed;top:12px;right:12px;bottom:12px;width:420px;max-width:calc(100vw - 24px);z-index:901;background:#fff;border:1px solid var(--edge,#ece8e4);border-radius:18px;box-shadow:0 24px 60px rgba(22,21,19,.22);display:none;flex-direction:column;overflow:hidden;font-family:var(--oj-font,sans-serif);color:#161513}' +
       '#aiPanel.open{display:flex}#aiHead{padding:14px 16px;border-bottom:1px solid #f0ece8;display:flex;align-items:center;gap:10px}' +
-      '#aiHead .ai-logo{width:34px;height:34px;border-radius:10px;background:var(--primary,#1c1a18);display:flex;align-items:center;justify-content:center;color:#9fd6e6}' +
+      '#aiHead .ai-logo{width:34px;height:34px;border-radius:10px;background:var(--primary,#1c1a18);display:flex;align-items:center;justify-content:center}' +
       '#aiHead .ai-t{font-size:15px;font-weight:700}#aiCtx{font-size:12px;color:#8a837c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
       '#aiHead button{border:0;background:none;cursor:pointer;color:#8a837c;font:600 12px var(--oj-font,sans-serif)}#aiClose{width:30px;height:30px;border-radius:8px!important;background:#f4f2ef!important;font-size:18px!important;color:#5c5650!important}' +
       '#aiMsgs{flex:1;overflow-y:auto;padding:14px 16px;background:#faf9f7}' +
@@ -9095,14 +9325,18 @@
       '.ai-note{font-size:10.5px;color:#a39d97;margin-top:6px}.ai-empty{padding:24px 8px;text-align:center;color:#8a837c;font-size:13px;line-height:1.55}.ai-empty b{display:block;font-size:15px;color:#3a3631;margin-bottom:6px}' +
       '.ai-busy{margin:8px 0;font-size:13px;color:#8a837c}';
     document.head.appendChild(css);
-    var spark = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"></path></svg>';
+    // AskIQ's icon is the InsurIQ mark (ring of a red and a grey arrow round a cube), in its dark-background colours.
+    var spark = '<svg class="ai-mk" width="22" height="22" viewBox="-62 -62 124 124" aria-hidden="true">' +
+      '<g class="ai-ring"><polygon fill="#F0333A" points="-51.83,23.73 -44.41,10.19 -35.69,16.04 -35.69,-20.6 0,-41.21 34.81,-21.11 43.11,-15.54 51.19,-30.3 0,-59.85 -51.83,-29.93"/><polygon fill="#8C8D91" points="51.83,-23.73 44.41,-10.19 35.69,-16.04 35.69,20.6 0,41.21 -34.81,21.11 -43.11,15.54 -51.19,30.3 0,59.85 51.83,29.93"/></g>' +
+      '<polygon fill="#8C8D91" points="-19.74,-12.4 0,-1 19.74,-12.4 0,-23.8"/><polygon fill="#CBD2D7" points="-20.61,-10.9 -20.61,11.9 -0.87,23.3 -0.87,0.5"/>' +
+      '<polygon fill="#F0333A" points="0.87,0.5 0.87,23.3 20.61,11.9 20.61,-10.9"/></svg>';
     var fab = document.createElement('button');
     fab.id = 'aiFab'; fab.type = 'button'; fab.setAttribute('aria-label', 'AskIQ');
     fab.innerHTML = '<span class="ai-dot">' + spark + '</span><span>Ask<span class="ai-iq">IQ</span></span>';
     document.body.appendChild(fab);
     var p = document.createElement('div');
     p.id = 'aiPanel'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'AskIQ');
-    p.innerHTML = '<div id="aiHead"><span class="ai-logo">' + spark.replace(/14/g, '17') + '</span>' +
+    p.innerHTML = '<div id="aiHead"><span class="ai-logo">' + spark.replace(/22/g, '26') + '</span>' +
         '<div style="flex:1;min-width:0"><div class="ai-t">Ask<span class="ai-iq">IQ</span></div><div id="aiCtx"></div></div>' +
         '<button id="aiClear" type="button" title="New conversation">Clear</button>' +
         '<button id="aiClose" type="button" title="Close" aria-label="Close">&times;</button></div>' +

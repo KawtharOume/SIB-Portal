@@ -1,6 +1,6 @@
 # SIB Portal: what to build on each screen
 
-_Version 3.2, updated 15 Dec 2026 (3.2: Ask AI renamed AskIQ; InsurIQ logo merged from the sandbox; 3.1: header buttons on every screen sit side by side). Version 2 was written on 10 Dec. This version records what has been built since then (commits `f7b08e9` → `2c77998`, by Haya and Nusayhah) and what is still left. Based on SIB's own NetSuite setup in SIB SB (8332859-sb1, subsidiary 11, **Safelane Insurance Brokers Ltd**). The Omnicane portal is used only as the benchmark for how complete a screen should feel._
+_Version 3.3, updated 16 Dec 2026 (3.3: the New spec slip form is laid out like NetSuite, fills from the opportunity, and has working date boxes; 3.2: Ask AI renamed AskIQ; InsurIQ logo merged from the sandbox; 3.1: header buttons on every screen sit side by side). Version 2 was written on 10 Dec. This version records what has been built since then (commits `f7b08e9` → `2c77998`, by Haya and Nusayhah) and what is still left. Based on SIB's own NetSuite setup in SIB SB (8332859-sb1, subsidiary 11, **Safelane Insurance Brokers Ltd**). The Omnicane portal is used only as the benchmark for how complete a screen should feel._
 
 ## The idea in one paragraph
 
@@ -161,9 +161,19 @@ See **Part B**.
 - The page shows **every NetSuite section** in NetSuite's order. Unused NetSuite tabs and dead buttons were removed, and rare fields fold away.
 - The list shows **Waiting** days for Submitted slips (amber from 7, red from 14).
 
+**What changed in 3.3 (16 Dec):**
+- **The New spec slip form looks like NetSuite's.** Same sections in the same order: Primary Information, Placing Details, Sales Information, Classification, Driver Details, then Items. Nothing is folded away any more.
+- **Status is Submitted by default** (NetSuite only has Submitted and Won).
+- **Picking the opportunity fills the slip from NetSuite**: customer, type, fleet, class, sales rep, partner, subsidiary, department, location, vehicle and sum insured, insurance type, plan, the **driver details** (from the opportunity, else the customer's name, occupation and date of birth) and the opportunity's **items**. Filled fields are shaded and every one can be changed.
+- **Dropdowns use NetSuite's own lists** for that field (class, status, posting period, insurance type, plan, claim history, financial institutions, sales rep, partner, subsidiary, department, location), and you can type to find an option.
+- **Dates fixed.** Typing a 0 used to wipe the whole date. Now you type dd/mm/yyyy (the slashes go in by themselves) or pick from the calendar button.
+- **Everything on the form is saved on the slip**, not only the main fields.
+- The slip page's **History** is a plain timeline, and Items is now called **Premium lines** on a saved slip.
+
 **Still to do:**
-1. **Set Lost needs a "Lost" status** (status C) added to the slip type in NetSuite. Check it exists in the sandbox.
-2. **Nice to have (big win):** send the slip to several insurers, type in or upload each answer, and compare side by side (Omnicane's RFQ idea, for insurers).
+1. **Set Lost needs a "Lost" status** (status C) on the slip type in NetSuite. Checked on 16 Dec: the sandbox still has only Submitted (A) and Won (B). Not added yet, on purpose.
+2. **Check on a real slip** that the driver fields and period dates land in the right NetSuite fields (field ids taken from the field list, not yet seen on a saved slip).
+3. **Nice to have (big win):** send the slip to several insurers, type in or upload each answer, and compare side by side (Omnicane's RFQ idea, for insurers).
 
 ### C9. Quotations. Status: Done
 **What it's for:** the price for the client, which becomes the placing order.

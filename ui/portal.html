@@ -238,6 +238,13 @@
     border-radius:var(--oj-radius); padding:12px 16px; font-size:14px; color:#6b3e07; margin-bottom:16px; }
   .feed-r { display:flex; gap:14px; padding:14px 20px; border-bottom:1px solid var(--line); align-items:flex-start; }
   .dot { flex:0 0 8px; height:8px; margin-top:6px; border-radius:50%; }
+  /* Spec slip dates: type dd/mm/yyyy or pick on the calendar */
+  .dt { position:relative; display:flex; align-items:center; }
+  .dt .dt-in { padding-right:40px; width:100%; }
+  .dt-cal { position:absolute; right:6px; top:50%; transform:translateY(-50%); border:0; background:none; color:#655f5b; cursor:pointer; padding:6px; border-radius:6px; display:flex; }
+  .dt-cal:hover { background:#f1efed; color:#161513; }
+  .dt-pick { position:absolute; right:0; bottom:0; width:1px; height:1px; opacity:0; pointer-events:none; border:0; padding:0; }
+  .dt-err { font-size:12px; color:#b3311f; margin-top:4px; }
   /* Spec slip History: the slip's story as a timeline, newest first */
   .tl { padding:6px 24px 18px; }
   .tl-i { position:relative; display:flex; gap:16px; padding:14px 0 0; }
@@ -1799,7 +1806,7 @@
               T('Class', 's', ['Motor']),
               T('Opportunity', 's*'),
               T('Insurer', 's*'),
-              T('Status', 's', ['Submitted', 'Won', 'Lost']),
+              T('Status', 's', ['Submitted', 'Won']),
               T('Date', 'd*'),
               T('Period of Insurance Start Date', 'd*'),
               T('Period of Insurance End Date', 'd*'),
@@ -1839,7 +1846,7 @@
               T('Class', 's', ['NON MOTOR -COMMERCIAL', 'NON MOTOR -PERSONAL']),
               T('Opportunity', 's*'),
               T('Insurer', 's*'),
-              T('Status', 's', ['Submitted', 'Won', 'Lost']),
+              T('Status', 's', ['Submitted', 'Won']),
               T('Date', 'd*'),
               T('Period of Insurance Start Date', 'd*'),
               T('Period of Insurance End Date', 'd*'),
@@ -3944,6 +3951,7 @@
     var now = new Date();
     var set = function (label, v) { var k = fKey(label); if (!S.formVals[k] && v) { S.formVals[k] = v; S.formPre[k] = true; } };
     set('Date', isoDay(now));
+    set('Status', 'Submitted');
     // NetSuite's posting periods are named like "Dec 2026".
     set('Posting Period', ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][now.getMonth()] + ' ' + now.getFullYear());
     set('Subsidiary', 'Safelane Insurance Brokers Ltd');
@@ -3982,6 +3990,10 @@
     var vals = { 'Customer': r.name, 'Opportunity': r.id, 'Class': cls || '', 'Sales Rep': clean(r.rep),
       'Department': clean(r.dept), 'Location': clean(r.location) };
     if (motor && veh) { vals['Vehicle'] = veh.reg; if (veh.sumInsured) vals['Sum Insured'] = String(veh.sumInsured); }
+    // Driver details: the customer (demo: the opportunity's lead).
+    var dl = (S.data.leads || []).filter(function (x) { return x.id === r.lead || x.name === r.name; })[0] || {};
+    vals['Driver Name'] = r.name; vals['Occupation'] = clean(dl.occupation);
+    vals['Subsidiary'] = 'Safelane Insurance Brokers Ltd';
     Object.keys(vals).forEach(function (label) {
       if (!vals[label]) return;
       var k = fKey(label);
@@ -3989,8 +4001,92 @@
       S.formPre[k] = true;
     });
     if (S.cbIds) delete S.cbIds.Customer;
+    // Items: the opportunity's lines (demo: its premium as one Basic Premium line). Editable below.
+    if (!LIVE && !(S.oppLines || []).length && r.amount) {
+      var bp = (itemList() || []).filter(function (i) { return /basic premium/i.test(i.name); })[0];
+      if (bp) { var ln = lineFromItem(bp, 1); ln.rate = ln.amount = Number(r.amount).toFixed(2); S.oppLines = [ln]; }
+    }
     specDefaults();
     formLog('Filled from opportunity ' + r.id);
+    if (LIVE && liveT('specs')) specFillLive(r.id);
+  }
+
+  /** Live: what NetSuite's opportunity holds (ids for the dropdowns, driver, vehicle, item lines). Every value stays editable. */
+  function specFillLive(oppId) {
+    S.specFilling = oppId; render();
+    post('specFromOpp', { id: oppId }).then(function (d) {
+      if (S.specFilling !== oppId) return;
+      S.specFilling = null;
+      if (!d || !d.values) { render(); return; }
+      if (d.values.Type && d.values.Type !== S.formVariant && FORMS.specs.variants[d.values.Type]) { carryFormVals(S.formVariant, d.values.Type); S.formVariant = d.values.Type; }
+      Object.keys(d.values).forEach(function (label) {
+        if (label === 'customerId' || label === 'Type') return;
+        var k = fKey(label);
+        if (label === 'Customer' || label === 'Opportunity') return;
+        S.formVals[k] = d.values[label]; S.formPre[k] = true;
+        if (d.names && d.names[label]) { S.specNames = S.specNames || {}; S.specNames[label + '|' + d.values[label]] = d.names[label]; }
+      });
+      S.cbIds = S.cbIds || {};
+      if (d.values.customerId) S.cbIds.Customer = d.values.customerId;
+      if ((d.lines || []).length) S.oppLines = d.lines.map(function (l) { return Object.assign({ units: '' }, l); });
+      render();
+    });
+  }
+
+  /** The New spec slip's dropdowns: NetSuite's own lists live, small sample lists in the demo. */
+  var SPEC_SELECTS = { 'Class': 1, 'Status': 1, 'Posting Period': 1, 'Insurance Type': 1, 'Financial Institutions': 1, 'Plan': 1,
+    'Claim History': 1, 'Sales Rep': 1, 'Partner': 1, 'Subsidiary': 1, 'Department': 1, 'Location': 1, 'Vehicle': 1 };
+  function specFormOpts() {
+    if (S.specFormOpts) return S.specFormOpts;
+    if (!LIVE || !liveT('specs')) {
+      var uniq = function (arr) { var seen = {}; return arr.filter(function (x) { if (!x || x === '-' || seen[x]) return false; seen[x] = 1; return true; }).map(function (x) { return { id: x, name: x }; }); };
+      var ops = S.data.opportunities || [];
+      var now = new Date(), mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      S.specFormOpts = {
+        'Status': uniq(['Submitted', 'Won']),
+        'Class': uniq(['Motor', 'NON MOTOR -COMMERCIAL', 'NON MOTOR -PERSONAL']),
+        'Posting Period': uniq([-1, 0, 1].map(function (k) { var d = new Date(now.getFullYear(), now.getMonth() + k, 1); return mon[d.getMonth()] + ' ' + d.getFullYear(); })),
+        'Insurance Type': uniq(['Motor Insurance', 'Fire Insurance', 'Medical Insurance']),
+        'Claim History': uniq(['Yes', 'No']),
+        'Sales Rep': uniq(ops.map(function (o) { return o.rep; }).concat(DEMO_CREATE_OPTS.rep.map(function (o) { return o.name; }))),
+        'Department': uniq(ops.map(function (o) { return o.dept; }).concat(DEMO_CREATE_OPTS.dept.map(function (o) { return o.name; }))),
+        'Location': uniq(ops.map(function (o) { return o.location; }).concat(['Port Louis'])),
+        'Subsidiary': uniq(['Safelane Insurance Brokers Ltd']),
+        'Plan': [], 'Partner': [], 'Financial Institutions': []
+      };
+      return S.specFormOpts;
+    }
+    if (!S.specFormOptsLoading) {
+      S.specFormOptsLoading = true;
+      post('specFormOptions', {}).then(function (d) { S.specFormOpts = d || {}; S.specFormOptsLoading = false; render(); })
+        .catch(function () { S.specFormOpts = {}; S.specFormOptsLoading = false; render(); });
+    }
+    return null;
+  }
+  /** A spec slip dropdown: type to find, or scroll. A name filled in before the list arrived is matched to its NetSuite id. */
+  function specSelectHtml(f, key, val, lbl) {
+    var all = specFormOpts();
+    if (!all) return '<div style="min-width:0">' + lbl + ldField() + '</div>';
+    var opts = (all[f.label] || []).slice();
+    if (val && !opts.some(function (o) { return String(o.id) === String(val); })) {
+      var byName = opts.filter(function (o) { return o.name === val || o.name.replace(/^.* : /, '') === val; })[0];
+      if (byName) { S.formVals[key] = val = byName.id; }
+      else opts.push({ id: val, name: (S.specNames && S.specNames[f.label + '|' + val]) || val });
+    }
+    var miss = S.formMissing && !val && S.formMissing.indexOf(f.label) !== -1;
+    return '<div style="min-width:0"' + (S.formPre[key] && val ? ' class="f-prewrap"' : '') + '>' + lbl + fselHtml('f:' + key, opts, val, miss, f.type.slice(-1) !== '*', f.label) + '</div>';
+  }
+
+  /** Date on the spec slip: type dd/mm/yyyy (slashes go in by themselves) or pick it on the calendar. */
+  function specDateHtml(key, val, lbl, miss) {
+    var raw = S.dtRaw && S.dtRaw[key] !== undefined ? S.dtRaw[key] : (val ? dmyFromIso(val).split('/').map(function (x, i) { return i < 2 && x.length < 2 ? '0' + x : x; }).join('/') : '');
+    var bad = raw && !isoFromDmy(raw);
+    return '<div style="min-width:0">' + lbl + '<div class="dt">' +
+      '<input class="fld f-in dt-in' + (S.formPre[key] && val ? ' f-pre' : '') + (bad || miss ? ' f-miss' : '') + '" data-bind="dt.' + esc(key) + '" value="' + esc(raw) + '" placeholder="dd/mm/yyyy" inputmode="numeric" maxlength="10" autocomplete="off">' +
+      '<button type="button" class="dt-cal" aria-label="Pick a date" ' + act('dtpick', key) + '>' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>' +
+      '<input type="date" class="dt-pick" tabindex="-1" aria-hidden="true" data-bind="formVals.' + esc(key) + '" value="' + esc(val || '') + '">' +
+      '</div>' + (bad ? '<div class="dt-err">Use dd/mm/yyyy, e.g. 15/12/2026</div>' : '') + '</div>';
   }
 
   /** Switching Motor/Non-Motor keeps what was already typed into fields both forms share. */
@@ -5377,7 +5473,7 @@
     S.formVariant = def.variants ? Object.keys(def.variants)[0] : null;
     S.formSaving = false;
     window.scrollTo(0, 0);
-    S.cb = {}; S.cbIds = {}; S.specMore = false;
+    S.cb = {}; S.cbIds = {}; S.specMore = false; S.dtRaw = {}; S.specFilling = null; S.specNames = {};
     if (type === 'opportunities') { oppCreateOpts(); applyOppDefaults(); }
     if (type === 'specs') specDefaults();
     if (type === 'cra') craInit(opt && opt.client);
@@ -5451,6 +5547,8 @@
 
     if (S.screen === 'form' && S.type === 'opportunities' && f.label === 'Lead/Prospect') return entityPickerHtml(f.label, lbl());
     if (S.screen === 'form' && CB_FIELDS[S.type] && CB_FIELDS[S.type][f.label]) return cbHtml(f, lbl());
+    if (S.screen === 'form' && S.type === 'specs' && t === 'd') return specDateHtml(key, val, lbl(), S.formMissing && !val && S.formMissing.indexOf(f.label) !== -1);
+    if (S.screen === 'form' && S.type === 'specs' && t === 's' && SPEC_SELECTS[f.label]) return specSelectHtml(f, key, val, lbl());
     if (S.screen === 'form' && S.type === 'opportunities' && t === 's' && OPP_LIST_FOR[f.label]) {
       var lo = oppCreateOpts();
       var olist = lo ? (lo[OPP_LIST_FOR[f.label]] || []) : null;
@@ -6182,8 +6280,17 @@
     var values = {
       type: S.formVariant === 'Non-Motor' ? 'Non-Motor' : 'Motor', opportunity: pick('Opportunity'), customerId: ids.Customer || '',
       insurer: ids.Insurer || '', date: pick('Date'), startDate: pick('Period of Insurance Start Date'),
-      endDate: pick('Period of Insurance End Date'), premium: pick('Premium'), sumInsured: pick('Sum Insured'), memo: pick('Memo')
+      endDate: pick('Period of Insurance End Date'), premium: pick('Premium'), sumInsured: pick('Sum Insured'), memo: pick('Memo'), fields: {}
     };
+    ['Fleet', 'Class', 'Status', 'Posting Period', 'Insurance Type', 'Expiry Insurer Name', 'Financial Institutions', 'Vehicle', 'RTO Num',
+      'Plan', 'Claim History', 'Fleet Rate', 'Fleet Minimum Rate', 'Sales Rep', 'Partner', 'Subsidiary', 'Department', 'Location',
+      'Driver Name', 'Occupation', 'Date of Birth', 'Driver Licence Number', 'Date of Issue of Licence'].forEach(function (l) {
+      var x = S.formVals[fKey(l)];
+      if (x !== undefined && x !== '' && x !== null) values.fields[l] = x;
+    });
+    if (S.dtRaw && Object.keys(S.dtRaw).some(function (k) { return k.indexOf(S.type + '|') === 0 && S.dtRaw[k] && !isoFromDmy(S.dtRaw[k]); })) {
+      say('A date is not in dd/mm/yyyy: please correct the red box'); render(); return;
+    }
     var missing = [];
     if (!values.opportunity) missing.push('Opportunity');
     if (!pick('Customer')) missing.push('Customer');
@@ -6290,53 +6397,25 @@
    *  - Custom Form follows Type; Document # comes on save; fleet rates only
    *    show for a fleet.
    */
-  var SPEC_SKIP = { 'Custom Form': 1, 'Document #': 1, 'Created By': 1 };
-  var SPEC_MORE = { 'Memo': 1, 'Insurance Type': 1, 'Expiry Insurer Name': 1, 'Financial Institutions': 1, 'PO #': 1,
-    'Partner': 1, 'RTO Num': 1, 'Sales Rep': 1, 'Department': 1, 'Subsidiary': 1, 'Location': 1, 'Currency': 1,
-    'Posting Period': 1 };
-  var SPEC_AUTO = { 'Subsidiary': 1, 'Location': 1, 'Posting Period': 1 };
-  var SPEC_FLEET = { 'Fleet Rate': 1, 'Fleet Minimum Rate': 1 };
+  // New spec slip: NetSuite's sections in NetSuite's order. Custom Form follows Type, so it is not shown.
+  var SPEC_SKIP = { 'Custom Form': 1, 'Created By': 1 };
 
   function specNewFormHtml(fd) {
     var v = fd.v, secs = v.sections || [];
-    var all = {}, order = [];
-    secs.forEach(function (sec) {
-      (sec.fields || []).forEach(function (f) { if (!all[f.label]) { all[f.label] = { f: f, sec: sec.title }; order.push(f.label); } });
-    });
-    var fleet = !!S.formVals[fKey('Fleet')];
-    var show = function (l) {
-      var x = all[l];
-      if (!x || SPEC_SKIP[l] || !fieldShown(x.f)) return false;
-      if (SPEC_FLEET[l] && !fleet) return false;
-      return true;
-    };
-    // A required field stays up front unless the portal fills it in.
-    var isMore = function (l) { return SPEC_MORE[l] && (all[l].f.type.slice(-1) !== '*' || SPEC_AUTO[l]); };
     var used = {};
-    var pick = function (labels) {
-      return labels.filter(function (l) { return !used[l] && show(l); }).map(function (l) { used[l] = 1; return fieldHtml(all[l].f); }).join('');
-    };
-    var card = function (title, inner, sub) {
-      return inner ? '<div class="card onf-card"><div class="onf-h">' + esc(title) + (sub ? '<span class="onf-sub">' + esc(sub) + '</span>' : '') + '</div><div class="onf-grid">' + inner + '</div></div>' : '';
-    };
-    var main = card('Slip details', pick(['Type', 'Opportunity', 'Customer', 'Class', 'Insurer', 'Status', 'Fleet']), 'Pick the opportunity first: it fills the rest') +
-      card('Dates', pick(['Date', 'Period of Insurance Start Date', 'Period of Insurance End Date']), 'End date fills in one year from the start');
-    // The other sections, in NetSuite's order, minus what is shown above or kept for More details.
-    secs.forEach(function (sec) {
-      var labels = (sec.fields || []).map(function (f) { return f.label; }).filter(function (l) { return all[l].sec === sec.title && !isMore(l); });
-      var title = sec.title === 'Primary Information' ? 'Cover' : sec.title === 'Placing Details' ? 'Cover and premium' : sec.title;
-      main += card(title, pick(labels));
+    var main = '';
+    if (S.specFilling) main += '<div class="note" style="margin-bottom:16px">Filling in from opportunity ' + esc(S.specFilling) + ' in NetSuite…</div>';
+    secs.forEach(function (sec, si) {
+      var inner = (sec.fields || []).filter(function (f) {
+        if (used[f.label] || SPEC_SKIP[f.label] || !fieldShown(f)) return false;
+        used[f.label] = 1; return true;
+      }).map(fieldHtml).join('');
+      if (!inner) return;
+      main += '<div class="card onf-card"><div class="onf-h">' + esc(sec.title) +
+        (si === 0 ? '<span class="onf-sub">Pick the opportunity: it fills the slip. Shaded fields came from it and can be changed.</span>' : '') +
+        '</div><div class="onf-grid">' + inner + '</div></div>';
     });
     main += specLinesCardHtml();
-    var moreLabels = order.filter(function (l) { return !used[l] && show(l); });
-    var moreMissing = S.formMissing && moreLabels.some(function (l) { return S.formMissing.indexOf(l) !== -1; });
-    var moreOpen = S.specMore || moreMissing;
-    if (moreLabels.length) {
-      main += '<div class="card onf-card"><button class="onf-more" ' + act('specmore') + ' aria-expanded="' + !!moreOpen + '">' +
-        '<span><b>More details</b><small>' + moreLabels.length + ' fields filled in for you or rarely needed: ' + esc(moreLabels.slice(0, 4).join(', ')) + (moreLabels.length > 4 ? '…' : '') + '</small></span>' +
-        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="transform:rotate(' + (moreOpen ? 180 : 0) + 'deg)"><path d="M6 9l6 6 6-6"/></svg></button>' +
-        (moreOpen ? '<div class="onf-grid" style="margin-top:18px">' + pick(moreLabels) + '</div>' : '') + '</div>';
-    }
     var val = function (l) { return S.formVals[fKey(l)] || ''; };
     var num = function (x) { var n = parseFloat(String(x || '').replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; };
     var from = val('Period of Insurance Start Date'), to = val('Period of Insurance End Date');
@@ -6353,16 +6432,15 @@
         (S.formFrom
           ? '<button class="btn-2 onf-save" ' + act('open', 'opportunities|' + S.formFrom) + '>Cancel</button>'
           : '<button class="btn-2 onf-save" ' + act('nav', 'list|specs') + '>Cancel</button>') +
-        '<div class="onf-sum-note" style="margin-bottom:0">Saved to NetSuite: customer, opportunity, insurer, dates, premium, sum insured, memo and premium lines. ' +
-        'Department, class, location, type and vehicle come from the opportunity. Cover details, notes and emails are on the slip once it is saved.</div>' +
+        '<div class="onf-sum-note" style="margin-bottom:0">Everything on this form is saved on the slip in NetSuite. Cover details, notes and emails are on the slip once it is saved.</div>' +
       '</div>';
     return '<div class="onf"><div class="onf-main">' + main + '</div><div class="onf-side">' + side + formSideCardsHtml() + '</div></div>' + itemModalHtml();
   }
 
   /** The slip's premium lines: same editor and NetSuite item list as New opportunity. No lines = the opportunity's lines are copied. */
   function specLinesCardHtml() {
-    return lineItemsCardHtml({ lineHeader: [] }, 'Premium lines') +
-      (S.oppLines && S.oppLines.length ? '' : '<div class="onf-sub" style="margin:-8px 4px 0">No lines added: the opportunity\'s lines are copied when you save.</div>');
+    return lineItemsCardHtml({ lineHeader: [] }, 'Items') +
+      (S.oppLines && S.oppLines.length ? '' : '<div class="onf-sub" style="margin:-8px 4px 0">No items: pick the opportunity to bring its items, or add them here.</div>');
   }
 
   /* ---------------- Type-ahead dropdown (customer form) ----------------
@@ -8333,6 +8411,11 @@
       return;
     }
     if (a === 'entopen') { openEntityList(); return; }
+    if (a === 'dtpick') {
+      var dpk = document.querySelector('.dt-pick[data-bind="formVals.' + String(arg).replace(/"/g, '\\"') + '"]');
+      if (dpk) { try { dpk.showPicker(); } catch (e) { dpk.focus(); dpk.click(); } }
+      return;
+    }
     if (a === 'specedit') { if (!LIVE || !liveT('specs')) { say('Editing a slip runs in the live portal: it saves to NetSuite.'); return; } openSpecEdit(); return; }
     if (a === 'specmore') { S.specMore = !S.specMore; render(); return; }
     if (a === 'cbopen') { if (!cbState(arg).open) cbOpen(arg); return; }
@@ -8786,7 +8869,37 @@
       if (ev.type === 'change' && ['vclass', 'make', 'model', 'variant'].indexOf(vk) !== -1) onVehChange(vk);
       return;
     }
+    if (path.indexOf('dt.') === 0) {
+      var dk = path.slice(3);
+      S.dtRaw = S.dtRaw || {};
+      var typed = String(v);
+      // Typing forward: keep digits and put the slashes in (15122026 -> 15/12/2026). Deleting is left alone.
+      if (ev.type === 'input' && !(ev.inputType && ev.inputType.indexOf('delete') === 0)) {
+        var dg = typed.replace(/\D/g, '').slice(0, 8);
+        typed = dg.length > 4 ? dg.slice(0, 2) + '/' + dg.slice(2, 4) + '/' + dg.slice(4) : dg.length > 2 ? dg.slice(0, 2) + '/' + dg.slice(2) : dg;
+        if (dg.length === 2 || dg.length === 4) typed += '/';
+        if (typed !== el.value) el.value = typed;
+      }
+      S.dtRaw[dk] = typed;
+      var di = isoFromDmy(typed);
+      var dOk = di && !isNaN(new Date(di).getTime()) && Number(di.slice(5, 7)) <= 12 && Number(di.slice(8)) <= 31;
+      if (dOk || !typed) {
+        S.formVals[dk] = dOk ? di : ''; delete S.formPre[dk];
+        if (dOk) delete S.dtRaw[dk];
+        if (dOk && /\|Period of Insurance Start Date$/.test(dk)) {
+          var ek2 = fKey('Period of Insurance End Date');
+          if (!S.formVals[ek2] || S.formPre[ek2]) { S.formVals[ek2] = specEndFromStart(di); S.formPre[ek2] = true; if (S.dtRaw) delete S.dtRaw[ek2]; }
+        }
+        if (dOk && S.formMissing) S.formMissing = S.formMissing.filter(function (x) { return fKey(x) !== dk; });
+      }
+      // Repaint only once a date is complete (or on leaving the box), so typing is never interrupted.
+      if (ev.type === 'change' || dOk) render();
+      return;
+    }
     if (path.indexOf('formVals.') === 0) {
+      // A date box mid-edit reports "" (e.g. a day of 0): not a value, keep what was there.
+      if (el.type === 'date' && v === '' && el.validity && el.validity.badInput) return;
+      if (el.type === 'date' && S.dtRaw) delete S.dtRaw[path.slice(9)];
       // Phone fields take only digits and spaces, with an optional + in front.
       if (typeof v === 'string' && isPhoneLabel(path.split('|').slice(2).join('|'))) {
         var cleanTel = cleanPhone(v);

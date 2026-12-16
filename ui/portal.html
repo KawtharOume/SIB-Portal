@@ -2341,7 +2341,7 @@
     ] },
     { title: 'Contact & address', fields: [
       T('Email', 't', 'name@example.com'), T('Mobile Phone', 't', 'e.g. 5711 3451'),
-      T('Phone', 't'), T('Home Phone', 't'),
+      T('Phone', 't*', 'e.g. 5711 3451'), T('Home Phone', 't'),   // mandatory in NetSuite
       // NetSuite stores the address as a structured subrecord
       T('Address Line 1', 't'), T('Address Line 2', 't'),
       T('City', 't', 'e.g. Port Louis'), D(T('Country', 's', ['Mauritius', 'Other']), 'Mauritius')
@@ -2420,7 +2420,7 @@
       { title: 'Email | Phone | Address', fields: [
         T('Email', 't', 'name@example.com'),
         T('Alt. Email', 't', '', CUS_IND),
-        T('Phone', 't', 'e.g. 5711 3451'),
+        T('Phone', 't*', 'e.g. 5711 3451'),   // mandatory in NetSuite ("Please enter value(s) for: Phone")
         T('Alt. Phone', 't'),
         T('Mobile Phone', 't', '', CUS_IND),
         T('Home Phone', 't', '', CUS_IND),
@@ -5501,7 +5501,9 @@
     } else if (t === 'd') {
       body = '<input class="fld f-in' + (S.formPre[key] && val ? ' f-pre' : '') + '" type="date" value="' + esc(val || '') + '" data-bind="formVals.' + esc(key) + '">';
     } else {
-      body = '<input class="fld f-in' + (S.formPre[key] ? ' f-pre' : '') + '" type="text" value="' + esc(val || '') + '" placeholder="' + esc(hint) + '" data-bind="formVals.' + esc(key) + '">';
+      var tel = isPhoneLabel(f.label);
+      body = '<input class="fld f-in' + (S.formPre[key] ? ' f-pre' : '') + (S.formMissing && !val && S.formMissing.indexOf(f.label) !== -1 ? ' f-miss' : '') + '" type="' + (tel ? 'tel' : 'text') + '"' + (tel ? ' inputmode="tel" maxlength="20"' : '') +
+        ' value="' + esc(val || '') + '" placeholder="' + esc(hint) + '" data-bind="formVals.' + esc(key) + '">';
     }
     return '<div style="min-width:0' + (wide ? ';grid-column:1/-1' : '') + '"><div class="f-l form-l">' +
       esc(f.label) + (req ? ' <i class="req">*</i>' : '') + '</div>' + body + '</div>';
@@ -6918,6 +6920,15 @@
     });
   }
 
+  var PHONE_LABELS = /^(phone|alt\. phone|mobile phone|home phone|office number|fax|telephone)$/i;
+  function isPhoneLabel(label) { return PHONE_LABELS.test(String(label || '').replace(/\s*\*\s*$/, '').trim()); }
+  function cleanPhone(v) {
+    var s = String(v || '').replace(/[^\d+ ]/g, '');
+    return (s.charAt(0) === '+' ? '+' : '') + s.replace(/\+/g, '').replace(/ {2,}/g, ' ');
+  }
+  /** A phone number: an optional + then 7 to 15 digits (spaces allowed between them). */
+  function phoneOk(v) { var d = String(v).replace(/[ +]/g, ''); return /^\+?[\d ]+$/.test(String(v).trim()) && d.length >= 7 && d.length <= 15; }
+
   function saveForm() {
     if (S.type === 'opportunities') { saveNewOpp(); return; }
     var type = S.type;
@@ -6954,7 +6965,10 @@
         nic = String(pick(idType === 'Passport' ? 'Passport Number' : 'NIC Number')).trim();
         if (!nic && type !== 'leads') { say(idType + ' number is required'); return; } // optional on leads (ENH-005)
       }
-      if (type === 'leads' && !String(pick('Phone')).trim()) { say('Phone is required'); return; }
+      // Phone is mandatory in NetSuite for leads, prospects and customers.
+      if (!String(pick('Phone')).trim()) { S.formMissing = ['Phone']; say('Phone is required'); render(); return; }
+      var badTel = ['Phone', 'Alt. Phone', 'Mobile Phone', 'Home Phone', 'Office Number', 'Fax'].filter(function (l) { var x = String(pick(l)).trim(); return x && !phoneOk(x); });
+      if (badTel.length) { say(badTel.join(', ') + ': enter a valid number, digits only (7 to 15), e.g. +230 5711 3451'); return; }
       if (LIVE) { createLeadLive(ltype); return; }
       if (type === 'customers') {
         var demoRow = { name: name, type: ltype, status: 'Customer-06-Closed Won', category: ltype === 'Company' ? 'Corporate' : 'Individual',
@@ -8127,7 +8141,27 @@
       var back = root.querySelector('[data-bind="' + keep.bind + '"]');
       if (back) { back.focus(); if (keep.pos !== null && back.setSelectionRange) { try { back.setSelectionRange(keep.pos, keep.pos); } catch (e) {} } }
     }
+    placeFsel();
   }
+
+  /** An open type-to-filter dropdown floats over the page, so a card or a scrolling table can't cut it off. */
+  function placeFsel() {
+    var dd = document.querySelector('#sib-root .fsel-dd');
+    if (!dd || !dd.parentNode) return;
+    var r = dd.parentNode.getBoundingClientRect(), vh = window.innerHeight || 800;
+    var below = vh - r.bottom - 12, above = r.top - 12, up = below < 220 && above > below;
+    var h = Math.max(140, Math.min(320, up ? above : below));
+    dd.style.position = 'fixed';
+    dd.style.left = Math.round(r.left) + 'px';
+    dd.style.width = Math.round(Math.max(r.width, 220)) + 'px';
+    dd.style.right = 'auto';
+    dd.style.maxHeight = Math.round(h) + 'px';
+    dd.style.zIndex = '80';
+    if (up) { dd.style.top = 'auto'; dd.style.bottom = Math.round(vh - r.top + 4) + 'px'; }
+    else { dd.style.bottom = 'auto'; dd.style.top = Math.round(r.bottom + 4) + 'px'; }
+  }
+  window.addEventListener('scroll', function () { placeFsel(); }, true);
+  window.addEventListener('resize', function () { placeFsel(); });
 
 
   // Redwood uses sentence case for labels and column headers. The render
@@ -8667,6 +8701,11 @@
       return;
     }
     if (path.indexOf('formVals.') === 0) {
+      // Phone fields take only digits and spaces, with an optional + in front.
+      if (typeof v === 'string' && isPhoneLabel(path.split('|').slice(2).join('|'))) {
+        var cleanTel = cleanPhone(v);
+        if (cleanTel !== v) { var cur = el.selectionStart; el.value = cleanTel; try { el.setSelectionRange(cur - (v.length - cleanTel.length), cur - (v.length - cleanTel.length)); } catch (e) {} v = cleanTel; }
+      }
       S.formVals[path.slice(9)] = v;
       delete S.formPre[path.slice(9)];
       if (S.screen === 'form' && S.type === 'specs' && /\|Period of Insurance Start Date$/.test(path) && ev.type === 'change') {

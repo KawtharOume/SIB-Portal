@@ -118,11 +118,16 @@ See **Part B**.
 ### C5. Leads. Status: Done (small items left)
 **What it's for:** capture a new enquiry (person or company) and follow it until it becomes an opportunity.
 **What changed since v2:**
-- **Convert to Opportunity works in NetSuite.** It asks for title, Motor / Non-Motor, policy class and expected close, creates the opportunity, and the lead becomes a prospect.
-- **Duplicate check** (name, NIC / passport, BRN, email, mobile) with *Create anyway*.
+- **Convert to Opportunity opens the New opportunity form (16 Dec),** filled in from the lead: the lead as Lead/Prospect, its sales rep and currency, Department from the rep's own department (Location follows Department), Status 02-In Discussion and Expected Close today. Saving creates the opportunity in NetSuite, and the lead becomes a prospect. (It used to be a small popup that created the opportunity straight away.)
+- **Duplicate check** (name, NIC / passport, BRN, email, mobile) with *Create anyway*. **Fixed (16 Dec):** if NetSuite then refused the save, the popup stayed open on "Saving…" and kept coming back after the details were changed. It now closes and NetSuite's message shows. The popup also says which details match. This applies to leads, prospects and customers.
 - **The form follows the enhancement register (ENH-001…036):** Title label, Gender "Others", NIC / passport optional, Business Activity as NetSuite's own dropdown, Phone required, Home Phone removed, subsidiary hidden (always SIB), and for companies a required Contact Person (saved as a NetSuite contact) and Office Number.
 - **WhatsApp Number** (ENH-027).
-- **Attachments on the New lead form**, uploaded right after the lead is created.
+- **Saved on the SIB Lead Form (16 Dec).** New leads used to land on NetSuite's standard lead form, so WhatsApp Number and the SIB tabs did not show in NetSuite. They are now created on the SIB Lead Form (id 1188).
+- **Searchable dropdowns (16 Dec):** every dropdown on the New lead form can be typed into to narrow the list, like the customer form.
+- **Address 1 and Address 2** as on NetSuite (16 Dec). The single Address line was rolled back.
+- **Compliance on the New lead form (16 Dec):** the Senior Executives of State-Owned Corporations flag and Compliance Items (item, document, reference, dates, location, status). They are saved once NetSuite has created the lead, and each document is uploaded first.
+- **The three Tax & compliance boxes** (Politically Exposed Person, CRA Completed, Blacklisted) are unticked unless the user ticks them.
+- **Attachments on the New lead form**, uploaded right after the lead is created. They are stored in the File Cabinet under SuiteScripts > ITBS SIB Portal Insurance > Portal Attachments > Leads, and attached to the lead (Communication > Files). **Fixed (16 Dec):** file types the portal did not know (webp, zip...) were saved as plain text and came out unreadable. They are now kept as binary. If NetSuite will not attach a file to the lead itself, it is attached to the customer record underneath.
 - **Saving no longer fails** on NetSuite-only mandatory fields.
 - Edit status, related opportunities and activities, Communication and History tabs.
 

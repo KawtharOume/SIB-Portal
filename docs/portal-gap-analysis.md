@@ -123,6 +123,8 @@ See **Part B**.
 - **The form follows the enhancement register (ENH-001…036):** Title label, Gender "Others", NIC / passport optional, Business Activity as NetSuite's own dropdown, Phone required, Home Phone removed, subsidiary hidden (always SIB), and for companies a required Contact Person (saved as a NetSuite contact) and Office Number.
 - **WhatsApp Number** (ENH-027).
 - **Saved on the SIB Lead Form (16 Dec).** New leads used to land on NetSuite's standard lead form, so WhatsApp Number and the SIB tabs did not show in NetSuite. They are now created on the SIB Lead Form (id 1188).
+- **Tested end to end in the sandbox (16 Dec)** with LEAD/SIB/3576: SIB Lead Form, every field, address, contact, compliance item with its document, and both files (File Cabinet Leads folder and the lead's Files tab). Convert to Opportunity opened the New opportunity form with the lead, rep, department, 02-In Discussion, today and MUR filled in.
+- **Business Activity shows on the SIB Lead Form (16 Dec):** the form shows the older free-text Business Activity field, while the portal's dropdown saves to the list field (custentity46). The chosen activity's name is now written to both.
 - **Searchable dropdowns (16 Dec):** every dropdown on the New lead form can be typed into to narrow the list, like the customer form.
 - **Address 1 and Address 2** as on NetSuite (16 Dec). The single Address line was rolled back.
 - **Compliance on the New lead form (16 Dec):** the Senior Executives of State-Owned Corporations flag and Compliance Items (item, document, reference, dates, location, status). They are saved once NetSuite has created the lead, and each document is uploaded first.

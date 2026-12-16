@@ -5049,6 +5049,20 @@
         });
         return { loading: true };
       }
+      // Risk assessments: if NetSuite sent no Policy Class / Risk Rating / Status options (an older
+      // lib/portal_data.js on the server), take them from the assessments already on the list.
+      if (type === 'cra' && !o.loading) {
+        var crows = S.data.cra || [], fromRows = function (k) {
+          var seen = {};
+          crows.forEach(function (r) { if (r[k] && r[k] !== '-' && r[k] !== '—') seen[r[k]] = 1; });
+          return Object.keys(seen).sort().map(function (n) { return { id: n, name: n }; });
+        };
+        var fill = {};
+        [['profile', 'policyClass'], ['risk', 'risk'], ['status', 'status']].forEach(function (p) {
+          fill[p[0]] = o[p[0]] && o[p[0]].length ? o[p[0]] : fromRows(p[1]);
+        });
+        return Object.assign({}, o, fill);
+      }
       return o;
     }
     var rows = S.data[type] || [];

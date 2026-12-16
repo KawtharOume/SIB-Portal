@@ -1149,7 +1149,8 @@
   .iq.go .iq-w { animation:iqRise .45s ease calc((.5s + var(--i)*.08s)*var(--t) - var(--el)) forwards; }
   .iq-pb { height:3px; border-radius:2px; background:var(--c3); overflow:hidden; margin-top:14px; }
   .iq-pb i { display:block; height:100%; width:38%; border-radius:2px; background:linear-gradient(90deg,var(--c1),var(--c2)); transform:translateX(-110%); }
-  .iq.go .iq-pb i { animation:iqSlide 1.1s cubic-bezier(.6,0,.4,1) calc(1s*var(--t)) infinite; }
+  /* One pass of the red light, starting at once and ending (~1.25s) as the loading screen is ready to lift. */
+  .iq.go .iq-pb i { animation:iqSlide 1.1s cubic-bezier(.6,0,.4,1) calc(.15s*var(--t)) 1 forwards; }
   /* After the intro: the finished lockup, nothing moving. */
   .iq.done .iq-out, .iq.done .iq-ln, .iq.done .iq-qt path { stroke-dashoffset:0; }
   .iq.done .iq-fill, .iq.done .iq-ch, .iq.done .iq-w { opacity:1; transform:none; filter:none; }

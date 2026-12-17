@@ -6128,29 +6128,20 @@
     }).join('');
   }
 
+  /* Items on the remaining NetSuite-style forms: the same working line editor as
+     opportunities, quotations and policies (add one / many, edit, remove, totals).
+     NetSuite's other subtabs (Promotions, Billing...) do nothing on a new record, so they are left off. */
   function formSubtabCardHtml(v) {
-    if (!v.subtabs || !v.subtabs.length) return '';
-    var html = '<div class="card"><div class="tabs">' +
-      v.subtabs.map(function (t, i) {
-        return '<div class="tab' + (i === 0 ? ' on' : '') + '" style="cursor:default">' + esc(t) + '</div>';
-      }).join('') + '</div>';
-    if (v.lineHeader && v.lineHeader.length) {
-      html += '<div class="fgrid" style="padding:18px 18px 4px">' + v.lineHeader.map(fieldHtml).join('') + '</div>';
+    if (!v.sublist) {
+      return v.lineHeader && v.lineHeader.length ? '<div class="card onf-card"><div class="li-cur">' + v.lineHeader.map(fieldHtml).join('') + '</div></div>' : '';
     }
-    if (v.sublist) {
-      var cols = v.sublist.cols;
-      html += '<div style="display:flex;gap:8px;padding:14px 18px 12px;flex-wrap:wrap">' +
-        (v.sublist.buttons || []).map(function (b) {
-          return '<button class="line-btn" ' + act('lineinfo') + '>' + esc(b) + '</button>';
-        }).join('') + '</div>';
-      html += '<div class="tbl-wrap"><table class="data" style="min-width:620px"><thead><tr>' +
-        cols.map(function (c, i) {
-          return '<th' + (i >= cols.length - 2 ? ' style="text-align:right"' : '') + '>' + esc(c) + '</th>';
-        }).join('') + '</tr></thead><tbody><tr>' +
-        cols.map(function () { return '<td>&nbsp;</td>'; }).join('') + '</tr></tbody></table></div>' +
-        '<div style="padding:14px 18px;font-size:12.5px;color:var(--muted)">One blank line shown. Line entry arrives with the data Suitelet.</div>';
+    // Notes (claims) aren't items: they go on the record's Communication tab once it is saved.
+    if (!/^item/i.test(String((v.sublist.cols || [])[0] || ''))) {
+      return '<div class="card onf-card"><div class="onf-h">' + esc(v.sublist.title || 'Notes') + '</div>' +
+        '<div class="li-muted" style="font-size:13px">Add ' + esc(String(v.sublist.title || 'notes').toLowerCase()) + ' on the Communication tab once this is saved.</div></div>';
     }
-    return html + '</div>';
+    itemList();
+    return lineItemsCardHtml(v, v.sublist.title || 'Items') + itemModalHtml();
   }
 
   function formSummaryHtml(v) {
@@ -7272,22 +7263,113 @@
   function poDraftLoad(quote) {
     try { var raw = localStorage.getItem(poDraftKey(quote)); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
   }
+  /* A draft's files, kept in this browser's IndexedDB (they can be several MB, too big for localStorage). */
+  function poFilesDb() {
+    return new Promise(function (ok, no) {
+      try {
+        var rq = indexedDB.open('sib_portal_drafts', 1);
+        rq.onupgradeneeded = function () { rq.result.createObjectStore('files'); };
+        rq.onsuccess = function () { ok(rq.result); };
+        rq.onerror = function () { no(rq.error); };
+      } catch (e) { no(e); }
+    });
+  }
+  function poFilesPut(key, files) {
+    return poFilesDb().then(function (db) {
+      return new Promise(function (ok, no) {
+        var tx = db.transaction('files', 'readwrite');
+        if (files && files.length) tx.objectStore('files').put(files.map(function (f) { return { name: f.name, size: f.size, file: f.file }; }), key);
+        else tx.objectStore('files').delete(key);
+        tx.oncomplete = function () { ok(); }; tx.onerror = function () { no(tx.error); };
+      });
+    });
+  }
+  function poFilesGet(key) {
+    return poFilesDb().then(function (db) {
+      return new Promise(function (ok) {
+        var rq = db.transaction('files', 'readonly').objectStore('files').get(key);
+        rq.onsuccess = function () { ok(rq.result || []); }; rq.onerror = function () { ok([]); };
+      });
+    }).catch(function () { return []; });
+  }
+  function poFilesDrop(key) { poFilesPut(key, []).catch(function () { /* nothing kept */ }); }
+
+  /** This user's saved placing order drafts, as rows of the Placing Orders list (newest first). */
+  function poDraftRows() {
+    var pre = poDraftKey(''), out = [];
+    try {
+      Object.keys(localStorage).forEach(function (k) {
+        if (k.indexOf(pre) !== 0) return;
+        try {
+          var d = JSON.parse(localStorage.getItem(k)), q = d.quote || k.slice(pre.length);
+          if (!d.name) d.name = poDraftClient(k, q, d);   // older drafts: the client insured from the quotation
+          out.push({ id: 'Draft', draft: true, quote: q, name: d.name || '', insurer: d.insurer || '', status: 'Draft',
+            premium: d.total || 0, quotation: q, at: d.at || '' });
+        } catch (e) { /* skip a broken draft */ }
+      });
+    } catch (e) { return []; }
+    var when = function (r) { var m = String(r.at).match(/(\d+)\/(\d+)\/(\d+) (\d+):(\d+)/); return m ? m[3] + m[2] + m[1] + m[4] + m[5] : ''; };
+    return out.sort(function (a, b) { return when(a) < when(b) ? 1 : -1; });
+  }
+  /**
+   * The client insured of a draft saved without it: the quotation's client, read from the
+   * quotations already loaded or, once, from NetSuite; written back into the draft.
+   */
+  function poDraftClient(key, quote, d) {
+    var clean = function (n) { return String(n || '').replace(/^\d+\s+/, ''); };
+    var keep = function (name) {
+      if (!name) return;
+      try { var cur = JSON.parse(localStorage.getItem(key) || 'null'); if (cur) { cur.name = clean(name); cur.quote = quote; localStorage.setItem(key, JSON.stringify(cur)); } } catch (e) { /* nothing kept */ }
+    };
+    var row = (S.data.quotations || []).filter(function (r) { return r.id === quote; })[0];
+    if (row && row.name) { keep(row.name); return clean(row.name); }
+    if (LIVE && liveT('quotations')) {
+      S.poDraftAsk = S.poDraftAsk || {};
+      if (!S.poDraftAsk[quote]) {
+        S.poDraftAsk[quote] = true;
+        postFull('get', { resource: 'quotations', id: quote }).then(function (res) {
+          if (res && res.data && res.data.name) { keep(res.data.name); if (S.screen === 'list' && S.type === 'placing') render(); }
+        });
+      }
+    }
+    return '';
+  }
+
+  /** Drafts shown at the top of the Placing Orders list: page 1, no filter other than the search, matching the search. */
+  function poDraftsForList() {
+    var f = flt('placing');
+    if (((S.listPage.placing || {}).page || 1) > 1) return [];
+    if (FILTER_KEYS.some(function (k) { return k !== 'q' && f[k]; })) return [];
+    var q = String(f.q || '').toLowerCase().trim();
+    return poDraftRows().filter(function (r) { return !q || (r.name + ' ' + r.insurer + ' ' + r.quote + ' draft').toLowerCase().indexOf(q) !== -1; });
+  }
+
   function poDraftSave() {
     var po = S.po; if (!po || po.loading || po.error) return;
     var d = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
     var at = p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
     try {
-      localStorage.setItem(poDraftKey(po.quote), JSON.stringify({ v: po.v, lines: S.oppLines || [], at: at }));
+      var pins = ((po.lists && po.lists.insurer) || []).filter(function (o) { return String(o.id) === String(po.v.insurer); })[0];
+      var ptot = (S.oppLines || []).reduce(function (t, l) { var c = lineCalc(l); return t + c.amount + c.tax; }, 0);
+      localStorage.setItem(poDraftKey(po.quote), JSON.stringify({ v: po.v, lines: S.oppLines || [], at: at,
+        // What the Placing Orders list shows for the draft.
+        quote: po.quote, name: String(po.names.customer || '').replace(/^\d+\s+/, ''), insurer: pins ? pins.name.replace(/^\d+\s+/, '') : '', total: ptot }));
     } catch (e) { say('Could not save the draft in this browser'); return; }
     po.draftAt = at; po.dirty = false;
     formLog('Draft saved');
-    say('Draft saved' + (S.formFiles.length ? ' · attachments are not kept in a draft, add them again before you submit' : ''));
+    var nf = S.formFiles.length;
+    poFilesPut(poDraftKey(po.quote), S.formFiles.slice()).then(function () {
+      say('Draft saved' + (nf ? ' with ' + nf + ' attachment' + (nf === 1 ? '' : 's') : ''));
+    }).catch(function () {
+      say('Draft saved, but this browser could not keep the attachments: add them again before you submit');
+    });
     render();
   }
   function poDraftDrop() {
     var po = S.po; if (!po) return;
     if (!window.confirm('Discard the saved draft and start again from ' + po.quote + '?')) return;
     try { localStorage.removeItem(poDraftKey(po.quote)); } catch (e) { /* nothing kept */ }
+    poFilesDrop(poDraftKey(po.quote));
     var r = rec() || { id: po.quote };
     openPoForm(r, true);
   }
@@ -7313,6 +7395,20 @@
         po.v = Object.assign(po.v, dr.v || {});
         if (Array.isArray(dr.lines)) S.oppLines = dr.lines;
         po.draftAt = dr.at || '';
+        if (!dr.name || !dr.insurer) {
+          try {
+            var dins = ((po.lists && po.lists.insurer) || []).filter(function (o) { return String(o.id) === String(po.v.insurer); })[0];
+            dr.quote = r.id; dr.name = dr.name || String(po.names.customer || '').replace(/^\d+\s+/, '');
+            dr.insurer = dr.insurer || (dins ? dins.name.replace(/^\d+\s+/, '') : '');
+            localStorage.setItem(poDraftKey(r.id), JSON.stringify(dr));
+          } catch (e) { /* nothing kept */ }
+        }
+        // The draft's attachments come back too.
+        poFilesGet(poDraftKey(r.id)).then(function (files) {
+          if (!S.po || S.po.quote !== r.id || !files.length) return;
+          S.formFiles = files.filter(function (f) { return f && f.file; }).map(function (f) { return { name: f.name, size: f.size, file: f.file }; });
+          render();
+        });
       }
       formLog(dr ? 'Draft reopened' : 'Filled from ' + r.id);
       render();
@@ -7425,6 +7521,7 @@
     var files = (S.formFiles || []).slice(), quote = po.quote;
     var done = function (no, msg) {
       try { localStorage.removeItem(poDraftKey(quote)); } catch (e) { /* nothing kept */ }
+      poFilesDrop(poDraftKey(quote));
       S.po = null; S.oppLines = [];
       say(msg);
       if (LIVE) { refresh('placing', 1); refresh('quotations', (S.listPage.quotations || {}).page || 1); delete REC_CACHE[recKey('quotations', quote)]; }
@@ -8952,7 +9049,7 @@
     });
     h += '</tr></thead><tbody>';
     rows.forEach(function (r) {
-      h += '<tr ' + act('open', type + '|' + r.id) + '>';
+      h += '<tr ' + (r.draft ? act('podraftopen', r.quote) + ' title="Draft saved ' + esc(r.at) + ' · open to carry on"' : act('open', type + '|' + r.id)) + '>';
       cells(type, r).forEach(function (c) {
         var style = (c.align === 'r' ? 'text-align:right;' : '') +
                     (c.badge ? '' : 'color:' + c.fg + ';font-weight:' + c.weight + ';');
@@ -9374,6 +9471,7 @@
 
   function listHtml() {
     var type = S.type, rows = filtered(type);
+    if (type === 'placing') rows = poDraftsForList().concat(rows);   // saved drafts first, status Draft
     if (!can('view', type)) {
       return '<div class="card"><div class="empty"><b>Not available for your role</b><span>Your portal role (' +
         esc(user().role) + ') does not include ' + esc(TITLES[type]) + '. An administrator can tick it on your SIB Portal Role in NetSuite.</span></div></div>';
@@ -10194,6 +10292,7 @@
     if (a === 'specedit') { openSpecEdit(); return; }
     if (a === 'pocancel') { var pq = S.po && S.po.quote; S.po = null; S.oppLines = []; S.itemModal = null; if (pq) go('record', 'quotations', pq); else go('list', 'quotations'); render(); return; }
     if (a === 'podraft') { poDraftSave(); return; }
+    if (a === 'podraftopen') { openPoForm({ id: arg }); return; }
     if (a === 'podraftdrop') { poDraftDrop(); return; }
     if (a === 'posubmit') { poSubmit(); return; }
     if (a === 'specmore') { S.specMore = !S.specMore; render(); return; }
@@ -10511,6 +10610,7 @@
     }
     if (path.indexOf('po.') === 0) {
       if (S.po) { S.po.v[path.slice(3)] = v; S.po.dirty = true; if (ev.type === 'change' && el.type === 'date') render(); }
+      return;
     }
     if (path.indexOf('pl.') === 0) {
       if (S.pl) {

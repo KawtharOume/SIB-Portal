@@ -22,7 +22,8 @@ function fakeBill() {
 }
 let bill;
 const record = { Type: { PURCHASE_ORDER: 'po', VENDOR_BILL: 'vb' }, transform: () => bill };
-const query = { runSuiteQL: () => ({ asMappedResults: () => [{ tranid: 'DN-1' }] }) };
+let poCustomer = { id: 25974, name: '3551 DOOBAREE Dharamraj' };
+const query = { runSuiteQL: o => ({ asMappedResults: () => (/custbody_itbs_ins_customer_insured/.test(o.query) ? [poCustomer] : [{ tranid: 'DN-1' }]) }) };
 const perms = { can: (p, right) => !!p[right] };
 const actions = load('lib/portal_actions.js', { 'N/record': record, 'N/query': query, portal_perms: perms });
 const row = o => Object.assign({ id: 'PO/1', nsid: 1, status: 'Pending Bill' }, o);
@@ -59,4 +60,12 @@ test('save refuses missing numbers and bad rates', () => {
     assert.throws(() => save(row(), input(bad)));
     assert.strictEqual(bill.saved, 0);
   }
+});
+
+test('customer comes from the placing order when the transform leaves it empty', () => {
+  bill = fakeBill();
+  bill.body.custbody_itbs_ins_customer_insured = '';
+  assert.strictEqual(actions.billDraft(row(), p).customer, '3551 DOOBAREE Dharamraj');
+  save(row(), input());
+  assert.strictEqual(bill.body.custbody_itbs_ins_customer_insured, 25974);
 });

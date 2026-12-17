@@ -427,13 +427,13 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
     }
   }
 
-  /** Edit a saved spec slip's insurer, amounts, dates and memo. */
+  /** Edit a saved spec slip: every field on its form and, when sent, its item lines. */
   function handleSpecUpdate(res, body, user, p) {
     if (!body.id || !body.values) { fail(res, 'Missing specification slip data.'); return; }
     try {
       findRow('specs', body.id, p);
       perms.require(p, 'edit', 'specs', 'edit specification slips');
-      const saved = portalSpecs.update(body.id, body.values);
+      const saved = portalSpecs.update(body.id, body.values, body.lines);
       audit.write({ action: 'updateSpecSlip', module: 'Pipeline', ok: true,
         message: 'Specification slip ' + body.id + ' updated', recordType: 'customsale_itbs_ins_specif_slip', recordId: saved.id, user: who(user) });
       ok(res, portalData.getResource('specs', body.id, p));

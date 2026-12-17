@@ -274,6 +274,7 @@
   .f-in { height:40px; font-size:14px; }
   .f-area { height:auto; min-height:80px; padding:10px 12px; resize:vertical; }
   .qn-lock { cursor:default; color:#6f6965; }
+  .li-rel { color:#6f6965; white-space:nowrap; }
   .qn-note { font-size:12px; line-height:1.4; color:#a0522d; margin-top:6px; }
   .qn-pre .fsel-in { background-color:#f1efed; border-color:#e4e1dd; }
   .f-pre, .fld.f-pre, select.fld.f-pre { background-color:#f1efed; border-color:#e4e1dd; color:#4a4542; }
@@ -393,6 +394,9 @@
   .att-row.on { background:#f8f6f4; }
   .att-name { min-width:0; font-size:13.5px; color:var(--ink); word-break:break-word; }
   .att-name span { display:block; font-size:12px; color:var(--muted); margin-top:1px; }
+  a.att-open { text-decoration:none; cursor:pointer; }
+  a.att-open:hover { color:var(--accent, #c74634); text-decoration:underline; }
+  a.att-open:hover span { text-decoration:none; }
   .att-acts { display:flex; gap:6px; flex:0 0 auto; }
   .att-prev { padding:12px 18px 16px; }
   .att-prev-h { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
@@ -1736,14 +1740,12 @@
           T('Business Activity', 't', 'e.g. Retail, Construction'),   // free text, as on the SIB Lead Form
           T('Category', 's*', ['Retail', 'Corporate', 'SME', 'Broker Referral']),
           D(T('Lead Status', 's*', ['Lead-00-Unqualified', 'Lead-01-Qualified']), 'Lead-00-Unqualified'), // NetSuite's Lead-stage customer statuses
-          // NetSuite 'leadsource' = marketing campaigns; set on ~75% of existing leads
-          T('Lead Source', 's', ['Event 3: ABC AutoFair 2025', 'GHL - New Business', 'GHL - Renewals', 'Motor Campaign 7: Preventive Awareness', 'Partner Referral']),
           T('Sales Rep', 's'),
           T('Partner', 's'),
           D(T('Currency', 's*', ['MUR', 'EUR', 'USD', 'GBP', 'ZAR']), 'MUR'), // required on the NetSuite customer record
-          // Mandatory on the SIB Lead Form (Classification); options from NetSuite's own list.
-          T('Transaction Type', 's*', ['Business to Business', 'Business to Consumer', 'Business to Government',
-            'Taxable supplies made to exempt bodies or persons', 'Zero rated supplies – Exports'])
+          // Mandatory on the SIB Lead Form (Classification); options from NetSuite's own list. Business to Consumer unless changed.
+          D(T('Transaction Type', 's*', ['Business to Business', 'Business to Consumer', 'Business to Government',
+            'Taxable supplies made to exempt bodies or persons', 'Zero rated supplies – Exports']), 'Business to Consumer')
         ] },
         { title: 'Contact & address', fields: [
           // Corporate: a named contact and office number (ENH-025/026); the
@@ -3925,7 +3927,8 @@
       } else if (active.feed || active.compliance) {
         html += richSubHtml(active);
       } else if (active.rows.length) {
-        html += '<div class="tbl-wrap opp-scroll"><table class="opp-tbl' + (active.wide ? ' wide' : '') + '"><thead><tr>' +
+        // Wide tables (the items carry all of NetSuite's columns) scroll sideways; long text wraps in its column.
+        html += '<div class="tbl-wrap opp-scroll"><table class="opp-tbl' + (active.wide || active.cols.length > 6 ? ' wide' : '') + '"><thead><tr>' +
           active.cols.map(function (c, i) {
             return '<th' + (i === active.cols.length - 1 ? ' style="text-align:right"' : '') + '>' + esc(c) + '</th>';
           }).join('') + '</tr></thead><tbody>' +
@@ -3933,6 +3936,7 @@
             var ln = active.links && active.links[ri];
             return '<tr>' + rw.map(function (c, i) {
               var cell = (i === 0 && ln) ? '<a href="#" class="opp-rowlink" ' + act(ln[0], ln[1]) + '>' + esc(c) + '</a>' : esc(c);
+              if (String(c).length > 30) cell = '<div class="cell-wrap">' + cell + '</div>';
               return '<td' + (i === 0 ? ' class="opp-key"' : '') + (i === rw.length - 1 ? ' style="text-align:right"' : '') + '>' + cell + '</td>';
             }).join('') + '</tr>';
           }).join('') + '</tbody></table></div>';
@@ -5998,11 +6002,11 @@
      ============================================================ */
   // SIB's sales items as NetSuite has them (subsidiary 11), for sample mode.
   var DEMO_ITEMS = [
-    { id: '4844', code: 'Premium Control - AR', name: 'Basic Premium', type: 'Service', description: 'Basic Premium', price: '', taxCode: '12' },
-    { id: '4843', code: 'Policy Fee - AR', name: 'Policy Fee', type: 'Service', description: 'Policy Fee', price: '', taxCode: '12' },
+    { id: '4844', code: 'Premium Control - AR', related: 'Premium Control - AP', name: 'Basic Premium', type: 'Service', description: 'Basic Premium', price: '', taxCode: '12' },
+    { id: '4843', code: 'Policy Fee - AR', related: 'Policy Fee - AP', name: 'Policy Fee', type: 'Service', description: 'Policy Fee', price: '', taxCode: '12' },
     { id: '4851', code: 'Brokerage Fee', name: 'Brokerage Fee', type: 'Service', description: 'Brokerage Fee', price: 391.30434783, taxCode: '14' },
-    { id: '4841', code: 'FSC Fee - AR', name: 'FSC Fee', type: 'Service', description: 'FSC Fee', price: '', taxCode: '12' },
-    { id: '4842', code: 'Hit and Run Fee - AR', name: 'Hit and Run Fee', type: 'Service', description: 'Hit and Run Fee', price: '', taxCode: '12' },
+    { id: '4841', code: 'FSC Fee - AR', related: 'FSC Fee - AP', name: 'FSC Fee', type: 'Service', description: 'FSC Fee', price: '', taxCode: '12' },
+    { id: '4842', code: 'Hit and Run Fee - AR', related: 'Hit and Run Fee - AP', name: 'Hit and Run Fee', type: 'Service', description: 'Hit and Run Fee', price: '', taxCode: '12' },
     { id: '8128', code: 'Medical Premium Control - AR', name: 'Medical Premium Control - AR', type: 'Service', description: 'Medical Premium', price: '', taxCode: '33' },
     { id: '8751', code: 'COMM001', name: 'Commission Medical', type: 'Service', description: 'Commission medical', price: '', taxCode: '33' },
     { id: '8750', code: 'DISC001', name: 'Discount 5%', type: 'Discount', description: 'Discount 5%', price: -5, taxCode: '33' },
@@ -6046,7 +6050,7 @@
   function lineFromItem(i, qty) {
     var q = qty === undefined || qty === '' ? '1' : String(qty);
     var rate = itemIsPct(i) || i.price === '' || i.price === null ? '' : Number(i.price).toFixed(2);
-    return { itemId: i.id, item: i.name, code: i.code, description: i.description || i.name, qty: q, units: '',
+    return { itemId: i.id, item: i.name, code: i.code, related: i.related || '', description: i.description || i.name, qty: q, units: '',
       rate: rate, amount: rate === '' ? '' : (numOf(q) * numOf(rate)).toFixed(2), tax: i.taxCode || '' };
   }
   function lineCalc(l) {
@@ -6072,7 +6076,9 @@
         return '<option value="' + esc(o.id) + '"' + (String(o.id) === String(lines[i].tax || '') ? ' selected' : '') + '>' + esc(o.name) + '</option>';
       }).join('') + '</select>';
     };
-    var head = ['Item <i>*</i>', 'Description', 'Quantity', 'Units', 'Rate', 'Amount', 'Tax Code <i>*</i>', 'Tax Amt', 'Gross Amt', ''];
+    // Quotations: NetSuite's Related Item column too (the AP item, filled from the item; read only).
+    var rel = S.type === 'quotations';
+    var head = ['Item <i>*</i>', 'Description', 'Quantity', 'Units', 'Rate', 'Amount', 'Tax Code <i>*</i>', 'Tax Amt', 'Gross Amt'].concat(rel ? ['Related Item'] : []).concat(['']);
     var rows = lines.length ? lines.map(function (l, i) {
       var c = lineCalc(l);
       return '<tr><td class="li-item"><b>' + esc(l.item) + '</b><small>' + esc(l.code) + '</small></td>' +
@@ -6084,6 +6090,7 @@
         '<td>' + taxSel(i) + '</td>' +
         '<td class="li-r">' + money2(c.tax) + '</td>' +
         '<td class="li-r"><b>' + money2(c.gross) + '</b></td>' +
+        (rel ? '<td class="li-rel">' + esc((itemById(l.itemId) || {}).related || l.related || '—') + '</td>' : '') +
         '<td><button class="li-rm" ' + act('olrm', String(i)) + ' title="Remove line" aria-label="Remove line">&times;</button></td></tr>';
     }).join('') : '<tr><td colspan="' + head.length + '" class="li-empty">No items yet. Use Add item or Add multiple.</td></tr>';
     var total = linesTotal();
@@ -8612,6 +8619,12 @@
         }).join('') + '</div>' : '';
     var html = '<div class="card opp-main' + (editing ? ' opp-editing' : '') + '"><div class="opp-main-l">' + groupsHtml + '</div>' + sum + '</div>';
 
+    // Editing: the items are edited here (same editor as New quotation); the Items tab steps aside meanwhile.
+    if (editing) {
+      html += '<div class="onf-items">' + lineItemsCardHtml({}, 'Items') + '</div>' + itemModalHtml();
+      det = Object.assign({}, det, { subs: det.subs.filter(function (x) { return x.title !== 'Items'; }) });
+    }
+
     var tabIdx = Math.min(S.tab, Math.max(0, det.subs.length - 1));
     var active = det.subs[tabIdx];
     if (active) {
@@ -8658,7 +8671,10 @@
       S.qEdit.values = { status: idOf(o.status, r.status) || ((o.status || [])[0] || {}).id || '', rep: idOf(o.rep, r.rep), policyClass: idOf(o.policyClass, r.policyClass),
         expires: dmy.length === 3 ? dmy[2] + '-' + ('0' + dmy[1]).slice(-2) + '-' + ('0' + dmy[0]).slice(-2) : '',
         probability: r.probability ? String(r.probability) : '', memo: r.memo || '' };
-      S.qEdit.loading = false; render();
+      S.qEdit.loading = false;
+      qeLoadLines([{ key: '1', itemId: '4844', item: 'Premium Control - AR', description: 'Basic Premium', qty: '1',
+        rate: String(r.subtotal || ''), amount: String(r.subtotal || ''), tax: '12' }]);
+      render();
       return;
     }
     var ed = S.qEdit;
@@ -8666,7 +8682,23 @@
       if (S.qEdit !== ed) return;
       if (!res || !res.data) { S.qEdit = null; render(); return; }
       ed.values = res.data.values || {}; ed.lists = res.data.lists || {}; ed.loading = false;
+      qeLoadLines(res.data.lines || []);
       render();
+    });
+  }
+  /** The quotation's lines into the item editor (S.oppLines), remembering how they started. */
+  function qeLoadLines(lines) {
+    oppCreateOpts(); itemList();   // tax codes and items for the editor
+    S.oppLines = lines.map(function (l) {
+      var it = itemById(l.itemId);
+      return { key: l.key || '', itemId: l.itemId, item: it ? it.name : l.item, code: it ? it.code : l.item, related: l.related || (it && it.related) || '',
+        description: l.description || '', qty: l.qty || '', units: '', rate: l.rate || '', amount: l.amount || '', tax: l.tax || '' };
+    });
+    S.qEdit.linesAtStart = JSON.stringify(qeLinesOut());
+  }
+  function qeLinesOut() {
+    return (S.oppLines || []).map(function (l) {
+      return { key: l.key || '', itemId: l.itemId, qty: l.qty, rate: l.rate, amount: l.amount, description: l.description, taxCode: l.tax };
     });
   }
 
@@ -8674,6 +8706,16 @@
     var ed = S.qEdit, r = rec();
     if (!ed || ed.saving || ed.loading || !r) return;
     if (!ed.values.status) { say('Stage is required'); return; }
+    var linesNow = qeLinesOut(), linesChanged = JSON.stringify(linesNow) !== ed.linesAtStart;
+    if (linesChanged) {
+      var real = (S.oppLines || []).filter(function (l) { return l.itemId; });
+      if (!real.length) { say('A quotation needs at least one item'); return; }
+      var noTax = real.filter(function (l) { return !l.tax && String(l.itemId) !== '-2'; }).length;
+      if (noTax) { S.formMissing = ['Tax Code']; say('Choose a Tax Code on ' + noTax + ' line' + (noTax === 1 ? '' : 's')); render(); return; }
+      var gone = itemList() ? real.filter(function (l) { return String(l.itemId) !== '-2' && !itemById(l.itemId); }).map(function (l) { return l.item || l.code; }) : [];
+      if (gone.length) { say(gone.join(', ') + (gone.length === 1 ? ' is' : ' are') + ' inactive in NetSuite: remove ' + (gone.length === 1 ? 'it' : 'them') + ' and add an active item.'); return; }
+    }
+    S.formMissing = null;
     if (!LIVE) {
       var nm = function (list, id) { var x = (ed.lists[list] || []).filter(function (i) { return String(i.id) === String(id); })[0]; return x ? x.name : ''; };
       r.status = nm('status', ed.values.status) || r.status;
@@ -8682,15 +8724,16 @@
       r.probability = ed.values.probability ? Number(ed.values.probability) : '';
       r.expires = ed.values.expires ? ed.values.expires.split('-').reverse().join('/') : '';
       r.memo = ed.values.memo || '';
-      S.qEdit = null; say('Quotation ' + r.id + ' saved'); render();
+      if (linesChanged) { var tot = 0; (S.oppLines || []).forEach(function (l) { if (String(l.itemId) !== '-2') tot += lineCalc(l).amount; }); r.subtotal = tot; }
+      S.qEdit = null; S.oppLines = []; say('Quotation ' + r.id + ' saved'); render();
       return;
     }
     ed.saving = true; render();
-    postFull('quoteUpdate', { id: r.id, values: ed.values }).then(function (res) {
+    postFull('quoteUpdate', { id: r.id, values: Object.assign({}, ed.values, linesChanged ? { lines: linesNow } : {}) }).then(function (res) {
       if (S.qEdit !== ed) return;
       ed.saving = false;
       if (!res || res.status !== 'ok') { render(); return; }  // postFull already showed the error
-      S.qEdit = null;
+      S.qEdit = null; S.oppLines = [];
       say('Quotation ' + r.id + ' saved to NetSuite');
       loadRecord('quotations', r.id, true);
       render();
@@ -8715,11 +8758,10 @@
           var open = a.preview && String(a.preview.id) === String(f.id);
           var busy = String(a.opening) === String(f.id);
           return '<div class="att-row' + (open ? ' on' : '') + '">' +
-            '<div class="att-name">' + esc(f.name) + '<span>' + (busy ? 'Opening…' : esc(fileSize(f.size) || (f.native ? 'Attached in NetSuite' : ''))) + '</span></div>' +
-            '<div class="att-acts">' +
-              '<button class="att-btn" ' + act('viewfile', arg + '|' + f.id) + (busy ? ' disabled' : '') + '>View</button>' +
-              '<button class="att-btn" title="Maximise" aria-label="Maximise" ' + act('maxview', arg + '|' + f.id) + (busy ? ' disabled' : '') + '>⤢</button>' +
-            '</div></div>';
+            // Click the file name to open it (the preview has its own maximise button).
+            '<a href="#" class="att-name att-open" title="View ' + esc(f.name) + '" ' + act('viewfile', arg + '|' + f.id) + '>' + esc(f.name) +
+              '<span>' + (busy ? 'Opening…' : esc(fileSize(f.size) || (f.native ? 'Attached in NetSuite' : ''))) + '</span></a>' +
+            '</div>';
         }).join('');
     }
 
@@ -9303,7 +9345,7 @@
     if (a === 'email') { var re = rec(); if (re) openEmail(S.type, re); return; }
     if (a === 'quoteedit') { quoteEditStart(); return; }
     if (a === 'quotesave') { quoteEditSave(); return; }
-    if (a === 'quotecancel') { S.qEdit = null; render(); return; }
+    if (a === 'quotecancel') { S.qEdit = null; S.oppLines = []; S.formMissing = null; render(); return; }
     if (a === 'activity') { openActivity(arg); return; }
     if (a === 'actfilter') { S.actFilter = arg; render(); return; }
     if (a === 'modalx') { closeModal(); render(); return; }

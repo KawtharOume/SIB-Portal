@@ -108,7 +108,13 @@ define(['N/runtime', 'N/file', 'N/log', 'N/url',
   function nsLoginUrl() {
     try {
       const me = runtime.getCurrentScript();
-      return url.resolveScript({ scriptId: me.id, deploymentId: me.deploymentId, returnExternalUrl: false });
+      const path = url.resolveScript({ scriptId: me.id, deploymentId: me.deploymentId, returnExternalUrl: false });
+      // resolveScript gives a path (/app/site/hosting/scriptlet.nl?...). The sign-in page runs on the
+      // public (no-login) domain, so the path alone would open there, without the NetSuite session:
+      // it needs NetSuite's own domain in front.
+      if (/^https?:/i.test(path)) return path;
+      const host = url.resolveDomain({ hostType: url.HostType.APPLICATION, accountId: runtime.accountId });
+      return 'https://' + host + path;
     } catch (err) {
       log.error({ title: 'portal: NetSuite sign-in address not resolved', details: err });
       return '';

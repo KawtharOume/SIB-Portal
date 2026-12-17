@@ -26,9 +26,9 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
   '../lib/portal_leads', '../lib/portal_vehicle', '../lib/portal_opportunity', '../lib/portal_audit',
   '../lib/portal_perms', '../lib/portal_records', '../lib/portal_actions', '../lib/portal_validation',
   '../lib/portal_history', '../lib/portal_docs', '../lib/portal_covers', '../lib/portal_specs', '../lib/portal_ai',
-  '../lib/portal_cra', '../lib/portal_quote'],
+  '../lib/portal_cra', '../lib/portal_quote', '../lib/portal_policy'],
 (log, identity, portalData, portalFiles, portalLeads, portalVehicle, portalOpp, audit,
-  perms, portalRecords, portalActions, valid, history, docs, portalCovers, portalSpecs, portalAi, portalCra, portalQuote) => {
+  perms, portalRecords, portalActions, valid, history, docs, portalCovers, portalSpecs, portalAi, portalCra, portalQuote, portalPolicy) => {
 
   const TYPES = perms.TYPES;
   const MODULE = {
@@ -410,6 +410,26 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
     }
   }
 
+  /** New insurance policy (Motor or Non-Motor form), with any attachments sent after. */
+  function handlePolicyCreate(res, body, user, p) {
+    try {
+      perms.require(p, 'create', 'policies', 'create policies');
+      const v = body.values || {};
+      if (v.quote) findRow('quotations', v.quote, p);
+      if (v.po) findRow('placing', v.po, p);
+      const saved = portalPolicy.create(v, body.lines || [], user && user.id);
+      audit.write({ action: 'createPolicy', module: 'Placement', ok: true,
+        message: 'Policy ' + saved.tranid + ' created', recordType: portalPolicy.TYPE, recordId: saved.id, user: who(user) });
+      let row = null;
+      try { row = portalData.getResource('policies', saved.tranid, p); } catch (e) { row = null; }
+      ok(res, { id: saved.id, tranid: saved.tranid, row: row });
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data policyCreate failed', details: err });
+      audit.write({ action: 'createPolicy', module: 'Placement', ok: false, message: err.message || String(err), user: who(user) });
+      fail(res, err.message || 'Could not create the policy.');
+    }
+  }
+
   /** New risk assessment: High goes for approval; otherwise it's approved and ticks CRA Completed on the client. */
   function handleCraCreate(res, body, user, p) {
     try {
@@ -588,6 +608,14 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
         return portalQuote.links({ entity: body.entity, opportunity: body.opportunity, spec: body.spec });
       }, 'Could not read the opportunity or slip from NetSuite.'); return;
       case 'quoteCreate': handleQuoteCreate(res, body, user, p); return;
+      case 'policyFormOptions': simple(res, () => { perms.require(p, 'create', 'policies', 'create policies'); return portalPolicy.formOptions(); }, 'Could not load the policy form lists from NetSuite.'); return;
+      case 'policyLinks': simple(res, () => {
+        perms.require(p, 'create', 'policies', 'create policies');
+        if (body.quote) findRow('quotations', body.quote, p);
+        if (body.po) findRow('placing', body.po, p);
+        return portalPolicy.links({ customer: body.customer, quote: body.quote, po: body.po, vehicle: body.vehicle });
+      }, 'Could not read the customer, quotation or vehicle from NetSuite.'); return;
+      case 'policyCreate': handlePolicyCreate(res, body, user, p); return;
       case 'craFormOptions': simple(res, () => { perms.require(p, 'create', 'cra', 'create risk assessments'); return portalCra.formOptions(); }, 'Could not load the risk assessment lists from NetSuite.'); return;
       case 'craQuestions': simple(res, () => { perms.require(p, 'create', 'cra', 'create risk assessments'); return portalCra.questions(body.profile); }, 'Could not load the risk profile questions from NetSuite.'); return;
       case 'craCreate': handleCraCreate(res, body, user, p); return;

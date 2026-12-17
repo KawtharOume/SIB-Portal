@@ -1787,7 +1787,6 @@
               T('Fleet', 'c'),
               T('Lead/Prospect', 's*'),
               T('Policy Class', 's*'),
-              T('Department', 's*'),
               T('Sales Rep', 's'),
               T('Status', 's*', ['01-Prospecting', '02-In Discussion', '03-Proposal', '04-Negotiation', '05-Closed Won', '06-Closed Lost']),
               T('Expected Close', 'd*'),
@@ -1797,7 +1796,7 @@
             // Class starts as the Policy Class and Location follows Department (Phoenix showroom ->
             // Phoenix, else Port Louis) until the user picks one themselves.
             { title: 'Classification', fields: [
-              T('Subsidiary', 's*'), T('Class', 's*'), T('Location', 's*'), T('Last Sales Activity', 'r', '')
+              T('Subsidiary', 's*'), T('Department', 's*'), T('Class', 's*'), T('Location', 's*'), T('Last Sales Activity', 'r', '')
             ] }
             // Enhancement register ENH-038/041/047/048 (Motor) and ENH-052/055/060/061 (Non-Motor):
             // no Probability, Details or Forecasting. Probability follows Status.
@@ -1818,7 +1817,6 @@
               T('Opportunity #', 'r', 'To Be Generated'),
               T('Lead/Prospect', 's*'),
               T('Policy Class', 's*'),
-              T('Department', 's'),
               T('Sales Rep', 's'),
               T('Status', 's*', ['01-Prospecting', '02-In Discussion', '03-Proposal', '04-Negotiation', '05-Closed Won', '06-Closed Lost']),
               T('Expected Close', 'd*'),
@@ -1828,7 +1826,7 @@
             // Class starts as the Policy Class and Location follows Department (Phoenix showroom ->
             // Phoenix, else Port Louis) until the user picks one themselves.
             { title: 'Classification', fields: [
-              T('Subsidiary', 's*'), T('Class', 's*'), T('Location', 's*'), T('Last Sales Activity', 'r', '')
+              T('Subsidiary', 's*'), T('Department', 's'), T('Class', 's*'), T('Location', 's*'), T('Last Sales Activity', 'r', '')
             ] }
             // Enhancement register ENH-038/041/047/048 (Motor) and ENH-052/055/060/061 (Non-Motor):
             // no Probability, Details or Forecasting. Probability follows Status.
@@ -3872,13 +3870,14 @@
     var rep = r.rep && r.rep !== '-' ? r.rep : '—';
     var info = [
       ['Opportunity #', r.id], ['Lead / prospect', r.name, r.lead ? 'leads|' + r.lead : ''], ['Policy class', r.policyClass, '', 'policyClass'], ['Type', r.type],
-      ['Status', r.status, '', 'status'], ['Department', r.dept, '', 'dept'], ['Sales rep', rep, '', 'rep'],
+      ['Status', r.status, '', 'status'], ['Sales rep', rep, '', 'rep'],
       ['Expected close', r.expClose, '', 'expClose'], ['Win/Loss reason', r.winLoss, '', 'winLoss'], ['Vehicles insured', isMotorOpp(r) ? String(vl.length) : '—'], ['Currency', CONFIG.currency]
     ];
     var editing = S.oppEdit && S.oppEdit.id === r.id && !S.oppEdit.loading;
     // NetSuite's Classification section: Subsidiary, Class and Location (mandatory), Last Sales Activity.
     var classInfo = [
       ['Subsidiary', r.subsidiary && r.subsidiary !== '-' ? r.subsidiary : 'Safelane Insurance Brokers Ltd'],
+      ['Department', r.dept, '', 'dept'],
       ['Class', r.cls && r.cls !== '-' ? r.cls : r.policyClass, '', 'cls'], ['Location', r.location, '', 'location'],
       ['Last Sales Activity', r.lastSalesActivity || '']
     ];
@@ -5795,6 +5794,12 @@
     if (S.screen === 'form' && CB_FIELDS[S.type] && CB_FIELDS[S.type][f.label]) return cbHtml(f, lbl());
     if (S.screen === 'form' && S.type === 'specs' && t === 'd') return specDateHtml(key, val, lbl(), S.formMissing && !val && S.formMissing.indexOf(f.label) !== -1);
     if (S.screen === 'form' && S.type === 'specs' && t === 's' && SPEC_SELECTS[f.label]) return specSelectHtml(f, key, val, lbl());
+    if (S.screen === 'form' && S.type === 'opportunities' && f.label === 'Subsidiary') {
+      // Always Safelane Insurance Brokers Ltd: filled in and greyed (its id 11 is what is saved).
+      var so = (oppCreateOpts() || {}).subsidiary || [];
+      var sName = (so.filter(function (o) { return String(o.id) === String(val || ''); })[0] || so[0] || {}).name || 'Safelane Insurance Brokers Ltd';
+      return '<div style="min-width:0">' + lbl() + '<input class="fld f-in f-pre qn-lock" value="' + esc(sName) + '" readonly tabindex="-1"></div>';
+    }
     if (S.screen === 'form' && S.type === 'opportunities' && t === 's' && OPP_LIST_FOR[f.label]) {
       var lo = oppCreateOpts();
       var olist = lo ? (lo[OPP_LIST_FOR[f.label]] || (f.label === 'Class' ? lo.policyClass : null) || []) : null;
@@ -6630,11 +6635,11 @@
       '<div class="card onf-card"><div class="onf-h">Opportunity details</div>' +
         group('Basics', ['Type', 'Lead/Prospect', 'Policy Class', 'Fleet']) +
         group('Stage', ['Status', 'Expected Close', 'Win/Loss Reason']) +
-        group('Team', ['Sales Rep', 'Department']) +
+        group('Team', ['Sales Rep']) +
       '</div>' +
-      // NetSuite's Classification section: Subsidiary, Class and Location are mandatory.
+      // NetSuite's Classification section: Subsidiary (always Safelane), Department, Class and Location.
       '<div class="card onf-card"><div class="onf-h">Classification</div>' +
-        group('Classification', ['Subsidiary', 'Class', 'Location', 'Last Sales Activity']) +
+        group('Classification', ['Subsidiary', 'Department', 'Class', 'Location', 'Last Sales Activity']) +
       '</div>';
     if (v.sublist) html += lineItemsCardHtml(v);
     html += '</div><div class="onf-side"><div class="card onf-sum">' +

@@ -219,7 +219,9 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
 
   function handleUploadFile(res, body, user, p) {
     if (!body.resource || !body.id || !body.name || !body.dataUri) { fail(res, 'Missing file data.'); return; }
-    if (!perms.can(p, 'edit', permFor(body.resource))) { fail(res, 'Your portal role cannot change ' + body.resource + '.'); return; }
+    // A new placing order's files go up with it: whoever may create placing orders may attach to the one they just made.
+    const mayAdd = perms.can(p, 'edit', permFor(body.resource)) || (body.resource === 'placing' && perms.can(p, 'create', 'placing'));
+    if (!mayAdd) { fail(res, 'Your portal role cannot change ' + body.resource + '.'); return; }
     try {
       const saved = portalFiles.uploadFile(body.resource, body.id, body.name, body.dataUri);
       audit.write({ action: 'uploadFile', module: MODULE[body.resource] || 'Portal', ok: true,
@@ -532,6 +534,7 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'get': handleGet(res, body, p); return;
       case 'getRecord': handleGetRecord(res, body, p); return;
       case 'action': handleAction(res, body, user, p); return;
+      case 'placingForm': simple(res, () => portalActions.placingForm(findRow('quotations', body.id, p), p), 'Could not load the placing order details.'); return;
       case 'print': handlePrint(res, body, user, p); return;
       case 'sendEmail': handleEmail(res, body, user, p); return;
       case 'addActivity': handleActivity(res, body, user, p); return;

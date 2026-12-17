@@ -2665,6 +2665,7 @@
     recDet: null,     // live record page: { key, loading, data, error } from op getRecord
     approvals: null,  // live approval queue (op approvals)
     riskQ: null,      // risk assessments waiting on this user (op riskApprovals)
+    bill: null,       // New Vendor Bill screen: draft from the placing plus what was typed
     riskRev: {},      // review views, by assessment number (op riskReview)
     auditLive: null,  // live audit trail { loading, rows, page, hasMore, filters, modules }
     roles: null,      // live portal roles for Roles & permissions
@@ -2826,6 +2827,7 @@
     if (screen === 'record') fetchRecordIfMissing(type, id);
     if (screen === 'record' && liveT(type)) loadRecord(type, id);
     if (screen === 'approvals') loadApprovals();
+    if (screen === 'newbill') loadBill(id);
     if (screen === 'riskapprovals') { loadRisk(); if (id) loadRiskReview(id); }
     if (screen === 'audit' && LIVE) loadAudit(1);
     if (screen === 'admin') loadRoles();
@@ -4795,6 +4797,7 @@
     // Create Placing Order opens the New placing order form; nothing is created until Submit.
     if (type === 'quotations' && a.key === 'createPlacingOrder') { openPoForm(r); return; }
     if (a.ns) { openInNetSuite(); return; }
+    if (a.key === 'createVendorBill') { openBill(r.id); return; }
     if (a.form) { openActionForm(type, r, a); return; }
     if (!window.confirm(a.label + ' — ' + r.id + '\n\n' + a.desc)) return;
     doAction(type, r.id, a.key, {});
@@ -5440,6 +5443,96 @@
     render();
   }
 
+  /* ---------------- New Vendor Bill: filled from an approved placing order ---------------- */
+
+  function openBill(placingId) { go('newbill', null, placingId); render(); }
+
+  function loadBill(id) {
+    if (S.bill && S.bill.id === id && S.bill.data) return;  // keep what was typed
+    var now = new Date(), two = function (n) { return (n < 10 ? '0' : '') + n; };
+    var today = now.getFullYear() + '-' + two(now.getMonth() + 1) + '-' + two(now.getDate());
+    var bill = S.bill = { id: id, data: null, v: { debitNote: '', policyNo: '', date: today, dueDate: today, memo: '' } };
+    var fill = function (d) {
+      if (S.bill !== bill) return;
+      bill.data = d || false;
+      if (d) {
+        bill.v.memo = d.memo;
+        d.lines.forEach(function (l, i) { bill.v['rate' + i] = String(l.rate); });
+      }
+      render();
+    };
+    if (LIVE) { post('billDraft', { id: id }).then(fill); return; }
+    var po = S.data.placing.filter(function (r) { return r.id === id; })[0];
+    bill.data = !po ? false : { placing: id, vendor: po.insurer, customer: po.name, subsidiary: 'Safelane Insurance Brokers Ltd', currency: 'MUR',
+      memo: 'PERIOD : (sample)', lines: [
+        { item: 'Premium Control - AP', description: 'Premium Control', quantity: 1, rate: po.premium, taxCode: 'VAT_MU:6.5' },
+        { item: 'Policy Fee - AP', description: 'Policy Fee', quantity: 1, rate: 150, taxCode: 'VAT_MU:6.5' }] };
+    if (bill.data) fill(bill.data);
+  }
+
+  function billTotal() {
+    var b = S.bill;
+    return b.data.lines.reduce(function (sum, l, i) { return sum + (Number(b.v['rate' + i]) || 0) * (l.quantity || 1); }, 0);
+  }
+
+  function billHtml() {
+    var b = S.bill;
+    if (!b || b.data === null) return '<div class="card"><div class="empty">' + ldHtml('Loading from NetSuite…') + '</div></div>';
+    if (b.data === false) return '<div class="card"><div class="empty"><b>No vendor bill can be created here</b><span>The placing order must be approved and not yet billed.</span></div></div>';
+    var d = b.data;
+    var box = 'width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid #ddd;border-radius:10px;font:inherit';
+    var input = function (label, key, type) {
+      return '<label><div class="f-l">' + label + '</div><input style="' + box + '" type="' + (type || 'text') + '" data-bind="bill.v.' + key + '" value="' + esc(b.v[key]) + '"></label>';
+    };
+    var fixed = function (label, v) { return '<div><div class="f-l">' + label + '</div><div class="f-v">' + esc(v || '—') + '</div></div>'; };
+    var section = function (title, inner) {
+      return '<div class="card" style="margin-bottom:16px"><div class="card-h"><b>' + title + '</b></div>' +
+        '<div style="padding:16px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px">' + inner + '</div></div>';
+    };
+    var cell = 'padding:10px 18px';
+    var dis = S.busy ? ' disabled' : '';
+    return section('Primary information',
+        input('REFERENCE NO. (DEBIT NOTE NUMBER) *', 'debitNote') + input('REFERENCE NO. (POLICY NUMBER) *', 'policyNo') +
+        fixed('VENDOR', d.vendor) + input('DATE *', 'date', 'date') + input('DUE DATE', 'dueDate', 'date') +
+        input('MEMO', 'memo') + fixed('CUSTOMER', d.customer)) +
+      section('Classification', fixed('SUBSIDIARY', d.subsidiary) + fixed('CURRENCY', d.currency)) +
+      '<div class="card" style="overflow:auto"><div class="card-h"><b>Items</b><b id="bill-total">' + esc(money(billTotal())) + '</b></div>' +
+      '<table style="width:100%;border-collapse:collapse;text-align:left"><tr>' +
+      ['Item', 'Description', 'Quantity', 'Rate', 'Tax code'].map(function (h) { return '<th class="f-l" style="' + cell + '">' + h + '</th>'; }).join('') + '</tr>' +
+      d.lines.map(function (l, i) {
+        return '<tr style="border-top:1px solid #eee"><td style="' + cell + '">' + esc(l.item) + '</td><td style="' + cell + '">' + esc(l.description) +
+          '</td><td style="' + cell + '">' + esc(String(l.quantity)) + '</td><td style="' + cell + '"><input style="' + box + ';max-width:160px;text-align:right" type="number" min="0" step="0.01" data-bind="bill.v.rate' + i + '" value="' + esc(b.v['rate' + i]) + '"></td>' +
+          '<td style="' + cell + '">' + esc(l.taxCode) + '</td></tr>';
+      }).join('') + '</table></div>' +
+      '<div style="display:flex;gap:10px;margin-top:16px"><button class="btn" ' + act('billsave') + dis + '>Save</button>' +
+      '<button class="btn-no" ' + act('billcancel') + dis + '>Cancel</button></div>';
+  }
+
+  function saveBill() {
+    var b = S.bill;
+    if (!b || !b.data || S.busy) return;
+    if (!b.v.debitNote.trim()) { say('Enter the debit note number'); return; }
+    if (!b.v.policyNo.trim()) { say('Enter the policy number'); return; }
+    if (!b.v.date) { say('Enter the bill date'); return; }
+    var rates = b.data.lines.map(function (l, i) { return String(b.v['rate' + i] || '').trim(); });
+    if (rates.some(function (r) { return r === '' || !(Number(r) >= 0); })) { say('Each line needs a rate of 0 or more'); return; }
+    if (!LIVE) { say('Sample data: nothing is saved'); return; }
+    S.busy = 'createVendorBill';
+    render();
+    postFull('action', { resource: 'placing', id: b.id, action: 'createVendorBill',
+      input: { debitNote: b.v.debitNote, policyNo: b.v.policyNo, date: b.v.date, dueDate: b.v.dueDate, memo: b.v.memo, rates: rates } }).then(function (res) {
+      S.busy = null;
+      if (!res || !res.data) { render(); return; }  // the screen keeps what was typed
+      var d = res.data;
+      S.bill = null;
+      say(d.message || 'Vendor bill created.');
+      refresh('placing', (S.listPage.placing || {}).page || 1);
+      refresh('bills', 1);
+      go('record', 'bills', d.nextId);
+      render();
+    });
+  }
+
   function loadAudit(page) {
     var a = S.auditLive || (S.auditLive = { filters: { q: '', from: '', to: '', module: '', result: '' }, rows: [], page: 1, hasMore: false, modules: [] });
     a.loading = true;
@@ -5740,6 +5833,7 @@
   function advance() {
     var r = rec(); if (!r) return;
     var type = S.type, d = S.data;
+    if (!LIVE && type === 'placing' && !isPendingApproval(r) && r.status !== 'Rejected') { openBill(r.id); return; }
 
     if (LIVE) {
       var rd = recDetFor(type, r.id);
@@ -9622,6 +9716,7 @@
         return { title: 'New Vehicle Insured', heading: 'New Vehicle Insured',
           sub: S.veh ? (S.veh.oppId ? 'From ' + S.veh.oppId + ' · ' + (S.veh.name || '') + ' · Motor' : 'Choose the opportunity first') : '' };
       case 'approvals': return { title:'Approvals', heading:'Approvals', sub:'Placing orders waiting on a decision.' };
+      case 'newbill': return { title:'New Vendor Bill', heading:'New Vendor Bill', sub:'From placing order ' + (S.id || '') + '. Nothing is saved until you click Save.' };
       case 'riskapprovals': return { title:'Risk Approvals', heading: S.id || 'Risk Approvals', sub:'Risk assessments waiting on your decision.' };
       case 'audit': return { title:'Audit trail', heading:'Audit trail', sub: LIVE ? 'Every action taken through the portal, from the audit log in NetSuite. Newest first.' : 'Every status change, newest first.' };
       case 'notifications': return { title:'Notifications', heading:'Notifications', sub:'What changed since you last signed in.' };
@@ -10396,6 +10491,7 @@
       case 'list': body = listHtml(); break;
       case 'record': body = recordHtml(); break;
       case 'approvals': body = approvalsHtml(); break;
+      case 'newbill': body = billHtml(); break;
       case 'riskapprovals': body = S.id ? riskReviewHtml() : riskListHtml(); break;
       case 'audit': body = LIVE ? auditLiveHtml() : feedHtml(S.audit); break;
       case 'notifications': body = notifications().length ? feedHtml(notifications())
@@ -10748,6 +10844,8 @@
     if (a === 'audclear') { S.auditLive.filters = { q: '', from: '', to: '', module: '', result: '' }; loadAudit(1); return; }
     if (a === 'approve') { decide(arg, true); return; }
     if (a === 'reject') { decide(arg, false); return; }
+    if (a === 'billsave') { saveBill(); return; }
+    if (a === 'billcancel') { var back = S.bill && S.bill.id; S.bill = null; go('record', 'placing', back); render(); return; }
     if (a === 'riskopen') { go('riskapprovals', null, arg); render(); return; }
     if (a === 'riskapprove') { decideRisk(arg, true); return; }
     if (a === 'riskreject') { decideRisk(arg, false); return; }
@@ -10926,6 +11024,13 @@
       if (ev.type !== 'input') return;
       S.fsel = { key: decodeURIComponent(path.slice(5)), q: v, hi: 0 };
       render();
+      return;
+    }
+    if (path.indexOf('bill.v.') === 0) {
+      if (!S.bill) return;
+      S.bill.v[path.slice(7)] = v;
+      var total = document.getElementById('bill-total');  // updated in place so typing keeps focus
+      if (total) total.textContent = money(billTotal());
       return;
     }
     if (path.indexOf('qn.') === 0) {
@@ -11349,6 +11454,7 @@
       case 'form': return S.formFrom ? '#/opportunities/' + enc(S.formFrom) : '#/' + S.type;
       case 'vehicle': return !S.veh ? '#/home' : S.veh.fromList ? '#/vehicles' : '#/opportunities/' + enc(S.veh.oppId);
       case 'vehview': return S.vehView ? '#/vehicle/' + enc(S.vehView.id) + (S.vehView.oppId ? '/' + enc(S.vehView.oppId) : '') : '#/home';
+      case 'newbill': return '#/newbill/' + enc(S.id);
       case 'riskapprovals': return '#/riskapprovals' + (S.id ? '/' + enc(S.id) : '');
       default: return '#/' + S.screen;
     }
@@ -11375,6 +11481,7 @@
     else if (S.screen === 'vehicle' && S.veh) go('record', 'opportunities', S.veh.oppId);
     else if (S.screen === 'vehview' && S.vehView && S.vehView.fromList) go('vehicles');
     else if (S.screen === 'vehview' && S.vehView && S.vehView.oppId) go('record', 'opportunities', S.vehView.oppId);
+    else if (S.screen === 'newbill') go('record', 'placing', S.id);
     else if (S.screen === 'record') { var t = S.type; go('list', t); refresh(t); }
     else go('home');
   }
@@ -11406,6 +11513,7 @@
     else if (p[0] === 'vehicle' && p[1]) {
       S.type = 'opportunities'; S.id = restId(2) || null; openVehicleView(p[1]); if (p[2]) S.vehView.oppId = restId(2);
     }
+    else if (p[0] === 'newbill' && p[1]) { go('newbill', null, restId(1)); }
     else if (p[0] === 'riskapprovals') { go('riskapprovals', null, restId(1) || null); }
     else if (known(p[0]) && p[1]) { go('record', p[0], restId(1)); }
     else if (known(p[0])) { go('list', p[0]); refresh(p[0]); }

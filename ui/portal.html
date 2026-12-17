@@ -308,6 +308,17 @@
   table.li-tbl.pl-tbl .li-in.li-num { width:96px; }
   table.li-tbl.pl-tbl td.li-rel { white-space:normal; font-size:13px; color:#5b5652; }
   .pl-dup svg { width:12px; height:12px; }
+  .pl-lines .tabs { margin:0 0 18px; align-items:center; }
+  .pl-lines .tab { cursor:pointer; display:inline-flex; align-items:center; justify-content:center; line-height:1; user-select:none;
+    transition:background .15s ease, color .15s ease; }
+  .pl-lines .tab:hover:not(.on) { background:#e9e5e1; color:#1c1a18; }
+  .pl-lbtns { display:flex; gap:8px; flex-wrap:wrap; margin:4px 0 12px; }
+  .pl-lbtns .line-btn { height:36px; padding:0 14px; cursor:pointer; }
+  .pl-lbtns .line-btn:disabled { opacity:.4; cursor:default; }
+  table.li-tbl.pl-tbl tbody tr.pl-on td { background:#f6f3ef; }
+  table.li-tbl.pl-tbl tbody tr.pl-on td:first-child { box-shadow:inset 3px 0 0 #1f1b17; }
+  table.li-tbl.pl-tbl td.li-item { cursor:pointer; }
+  .pl-tabnote { font-size:13px; color:#5b5652; line-height:1.5; padding:6px 2px 4px; }
   .pl-sum-sep { height:1px; background:#ece9e5; margin:8px 0; }
   .li-empty.pl-empty-miss { color:#b3261e; }
   .qn-note { font-size:12px; line-height:1.4; color:#a0522d; margin-top:6px; }
@@ -6500,16 +6511,28 @@
     setTimeout(function () { var el = document.querySelector('[data-bind="im.q"]'); if (el) el.focus(); }, 0);
   }
 
+  // New lines go at the end, or above the selected line after Insert (policy form); the new line becomes selected.
+  function plPutLines(add) {
+    var at = S.imInsertAt;
+    if (at != null && at >= 0 && at <= S.oppLines.length) {
+      S.oppLines.splice.apply(S.oppLines, [at, 0].concat(add));
+      S.imInsertAt = at + add.length;
+      if (S.pl && S.type === 'policies') S.pl.selLine = at + add.length - 1;
+    } else {
+      add.forEach(function (l) { S.oppLines.push(l); });
+      if (S.pl && S.type === 'policies') S.pl.selLine = S.oppLines.length - 1;
+    }
+  }
   function addItemFromModal(again) {
     var m = S.itemModal;
     if (!m || !m.item) { say('Pick an item first'); return; }
     var l = lineFromItem(m.item, m.qty);
     l.description = m.desc || l.description; l.units = m.units || '';
     if (m.amount !== '') { l.amount = numOf(m.amount).toFixed(2); if (numOf(l.qty)) l.rate = (numOf(m.amount) / numOf(l.qty)).toFixed(2); }
-    S.oppLines.push(l);
+    plPutLines([l]);
     formLog('Item added: ' + l.item);
     say(l.item + ' added');
-    if (again) openItemModal('one'); else { S.itemModal = null; render(); }
+    if (again) openItemModal('one'); else { S.itemModal = null; S.imInsertAt = null; render(); }
   }
 
   /* ============================================================
@@ -8055,8 +8078,26 @@
   };
 
   /** NetSuite's Items subtab, made to work: discount header, editable lines, totals. */
+  // NetSuite's Items subtab: the same subtabs, buttons and columns, all working.
+  // Click a line's item to select it; Copy Previous, Insert and Remove act on the selected line.
+  var PL_TABS = ['Items', 'Promotions', 'Billing', 'Accounting', 'Communication', 'System Information'];
+  var PL_TAB_NOTE = {
+    'Promotions': 'No promotions apply to insurance policies. Use <b>Discount Item</b> on the Items tab for a discount.',
+    'Billing': 'Billing (bill-to address and terms) comes from the customer when the policy is saved in NetSuite.',
+    'Accounting': 'Accounting fields are set by NetSuite when the policy is saved.',
+    'Communication': 'Messages, notes and files can be added once the policy is saved. Files dropped on this form are attached on save.',
+    'System Information': 'NetSuite records who created the policy and when, once it is saved.'
+  };
   function plLinesCardHtml(L, sel, input) {
-    var lines = S.oppLines || [];
+    var p = S.pl, lines = S.oppLines || [], tab = p.tab || 'Items';
+    if (p.selLine == null || p.selLine >= lines.length) p.selLine = lines.length ? lines.length - 1 : null;
+    var cur = p.selLine;
+    var tabs = '<div class="tabs">' + PL_TABS.map(function (t) {
+      return '<div class="tab' + (t === tab ? ' on' : '') + '" ' + act('pltab', t) + '>' + esc(t) + '</div>';
+    }).join('') + '</div>';
+    if (tab !== 'Items') {
+      return '<div class="card onf-card li-card pl-lines">' + tabs + '<div class="pl-tabnote">' + PL_TAB_NOTE[tab] + '</div></div>';
+    }
     var cell = function (i, k, cls, ph) {
       return '<input class="li-in' + (cls ? ' ' + cls : '') + '" data-bind="ol.' + i + '.' + k + '" value="' + esc(lines[i][k] || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>';
     };
@@ -8065,31 +8106,31 @@
         return '<option' + (o === (lines[i].units || '') ? ' selected' : '') + '>' + esc(o) + '</option>';
       }).join('') + '</select>';
     };
-    var head = ['Item <i>*</i>', 'Description', 'Quantity', 'Units', 'Rate', 'Amount', 'Related Item', ''];
+    var head = ['Item <i>*</i>', 'Description', 'Quantity', 'Units', 'Rate', 'Amount', 'Options', 'Related Item'];
     var rows = lines.length ? lines.map(function (l, i) {
       var rel = l.related || l.relatedItem || ((itemById(l.itemId) || {}).related) || '';
-      return '<tr><td class="li-item"><b>' + esc(l.item) + '</b><small>' + esc(l.code && l.code !== l.item ? l.code : '') + '</small></td>' +
+      return '<tr class="' + (i === cur ? 'pl-on' : '') + '"><td class="li-item" ' + act('plsel', String(i)) + ' title="Select this line"><b>' + esc(l.item) + '</b><small>' + esc(l.code && l.code !== l.item ? l.code : '') + '</small></td>' +
         '<td>' + cell(i, 'description', 'li-wide') + '</td>' +
         '<td>' + cell(i, 'qty', 'li-num li-qty') + '</td>' +
         '<td>' + unitSel(i) + '</td>' +
         '<td>' + cell(i, 'rate', 'li-num', '0.00') + '</td>' +
         '<td>' + cell(i, 'amount', 'li-num', '0.00') + '</td>' +
-        '<td class="li-rel">' + (rel ? esc(rel) : '<span class="li-muted">—</span>') + '</td>' +
-        '<td class="pl-row-acts"><button class="li-rm pl-dup" ' + act('pldup', String(i)) + ' title="Copy this line" aria-label="Copy this line">' + ICON.plus + '</button>' +
-          '<button class="li-rm" ' + act('olrm', String(i)) + ' title="Remove line" aria-label="Remove line">&times;</button></td></tr>';
-    }).join('') : '<tr><td colspan="' + head.length + '" class="li-empty' + (S.pl.missing && S.pl.missing.indexOf('at least one item') !== -1 ? ' pl-empty-miss' : '') + '">' +
-      'No items yet. Pick the customer or quotation to bring its items, or use <b>Add item</b>.</td></tr>';
+        '<td class="li-rel">' + (l.options ? esc(l.options) : '<span class="li-muted">—</span>') + '</td>' +
+        '<td class="li-rel">' + (rel ? esc(rel) : '<span class="li-muted">—</span>') + '</td></tr>';
+    }).join('') : '<tr><td colspan="' + head.length + '" class="li-empty' + (p.missing && p.missing.indexOf('at least one item') !== -1 ? ' pl-empty-miss' : '') + '">' +
+      'No items yet. Pick the customer or quotation to bring its items, or click <b>Add</b>.</td></tr>';
+    var none = lines.length ? '' : ' disabled';
+    var btn = function (a, label, dis) { return '<button class="line-btn" ' + act(a) + (dis || '') + '>' + label + '</button>'; };
     var t = plTotals();
-    return '<div class="card onf-card li-card">' +
-      '<div class="li-h"><div class="onf-h" style="margin:0">Items <i class="req">*</i></div><div class="li-acts">' +
-        (lines.length ? '<button class="btn-2 li-btn" ' + act('plclear') + '>Clear all lines</button>' : '') +
-        '<button class="btn-2 li-btn" ' + act('imopen', 'multi') + '>' + ICON.grid + 'Add multiple</button>' +
-        '<button class="btn-2 li-btn" ' + act('imopen', 'one') + '>' + ICON.plus + 'Add item</button></div></div>' +
+    return '<div class="card onf-card li-card pl-lines">' + tabs +
       '<div class="li-cur pl-disc">' + sel('Discount Item', 'discountItem') + input('Rate', 'discountRate', 'text', 'e.g. 5% or 250.00') + '</div>' +
+      '<div class="pl-lbtns">' + btn('plclear', 'Clear All Lines', none) + btn('pladd', 'Add') + btn('plcopy', 'Copy Previous', none) +
+        btn('plins', 'Insert') + btn('plrm', 'Remove', none) + '</div>' +
       '<div class="li-box"><div class="opp-scroll li-scroll"><table class="li-tbl pl-tbl"><thead><tr>' +
         head.map(function (h) { return '<th>' + h + '</th>'; }).join('') +
       '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<div class="li-foot"><span class="li-muted">' + lines.length + ' line' + (lines.length === 1 ? '' : 's') + '</span><div class="li-tot"><span>Subtotal</span><b>' + money2(t.sub) + '</b></div></div></div>' +
+      '<div class="li-foot"><span class="li-muted">' + lines.length + ' line' + (lines.length === 1 ? '' : 's') +
+        (cur != null && lines[cur] ? ' · line ' + (cur + 1) + ' selected' : '') + '</span><div class="li-tot"><span>Subtotal</span><b>' + money2(t.sub) + '</b></div></div></div>' +
       '</div>';
   }
 
@@ -10746,7 +10787,7 @@
     }
     if (a === 'enttoggle') { if (S.entityPick.open) { S.entityPick.open = false; render(); } else openEntityList(); return; }
     if (a === 'imopen') { openItemModal(arg); return; }
-    if (a === 'imclose') { S.itemModal = null; render(); return; }
+    if (a === 'imclose') { S.itemModal = null; S.imInsertAt = null; render(); return; }
     if (a === 'impick') {
       var pi = itemById(arg), m1 = S.itemModal;
       if (pi && m1) {
@@ -10776,10 +10817,10 @@
     if (a === 'imaddall') {
       var ma = S.itemModal;
       if (ma && ma.sel.length) {
-        ma.sel.forEach(function (x) { S.oppLines.push(lineFromItem(x.item, x.qty)); });
+        plPutLines(ma.sel.map(function (x) { return lineFromItem(x.item, x.qty); }));
         formLog(ma.sel.length + ' item' + (ma.sel.length === 1 ? '' : 's') + ' added');
         say(ma.sel.length + ' item' + (ma.sel.length === 1 ? '' : 's') + ' added');
-        S.itemModal = null; render();
+        S.itemModal = null; S.imInsertAt = null; render();
       }
       return;
     }
@@ -10978,7 +11019,25 @@
     if (a === 'fseltoggle') { var fkt = decodeURIComponent(arg); if (S.fsel && S.fsel.key === fkt) { S.fsel = null; render(); } else fselOpen(fkt); return; }
     if (a === 'plvar') { plSwitch(arg); render(); return; }
     if (a === 'plretry') { if (S.pl && S.pl.linkErr) { plLinks(S.pl.linkErr.ask); render(); } return; }
-    if (a === 'plclear') { S.oppLines = []; formLog('All item lines cleared'); render(); return; }
+    if (a === 'plclear') { S.oppLines = []; if (S.pl) S.pl.selLine = null; formLog('All item lines cleared'); render(); return; }
+    if (a === 'pltab') { if (S.pl) S.pl.tab = arg; render(); return; }
+    if (a === 'plsel') { if (S.pl) S.pl.selLine = Number(arg); render(); return; }
+    if (a === 'pladd') { S.imInsertAt = null; openItemModal('one'); return; }
+    if (a === 'plins') {
+      // NetSuite's Insert puts the new line above the selected one.
+      S.imInsertAt = (S.pl && S.pl.selLine != null && (S.oppLines || []).length) ? S.pl.selLine : 0;
+      openItemModal('one'); return;
+    }
+    if (a === 'plcopy') {
+      var ci = S.pl && S.pl.selLine != null ? S.pl.selLine : (S.oppLines || []).length - 1, cl = (S.oppLines || [])[ci];
+      if (cl) { S.oppLines.splice(ci + 1, 0, Object.assign({}, cl, { fromQuote: false })); S.pl.selLine = ci + 1; formLog('Item copied: ' + cl.item); say(cl.item + ' copied'); }
+      render(); return;
+    }
+    if (a === 'plrm') {
+      var ri = S.pl && S.pl.selLine != null ? S.pl.selLine : (S.oppLines || []).length - 1, rl = (S.oppLines || [])[ri];
+      if (rl) { S.oppLines.splice(ri, 1); S.pl.selLine = S.oppLines.length ? Math.min(ri, S.oppLines.length - 1) : null; formLog('Item removed: ' + rl.item); say(rl.item + ' removed'); }
+      render(); return;
+    }
     if (a === 'pldup') { var dl = (S.oppLines || [])[Number(arg)]; if (dl) { S.oppLines.splice(Number(arg) + 1, 0, Object.assign({}, dl, { fromQuote: false })); formLog('Item copied: ' + dl.item); } render(); return; }
     if (a === 'pladdon') {
       if (S.pl) { var ao = String(S.pl.v.addOns || '').split(',').filter(Boolean), ai = ao.indexOf(arg);

@@ -1,6 +1,6 @@
 # SIB Portal: what to build on each screen
 
-_Version 3.4, updated 17 Dec 2026 (3.4: spec slips save Non-Motor slips on the Non-Motor form, Edit opens the full form with attachments, the slip page hides empty boxes; 3.3: the New spec slip form is laid out like NetSuite, fills from the opportunity, and has working date boxes; 3.2: Ask AI renamed AskIQ; InsurIQ logo merged from the sandbox; 3.1: header buttons on every screen sit side by side). Version 2 was written on 10 Dec. This version records what has been built since then (commits `f7b08e9` → `2c77998`, by Haya and Nusayhah) and what is still left. Based on SIB's own NetSuite setup in SIB SB (8332859-sb1, subsidiary 11, **Safelane Insurance Brokers Ltd**). The Omnicane portal is used only as the benchmark for how complete a screen should feel._
+_Version 3.5, updated 17 Dec 2026 (3.5: New policy form built like NetSuite's two policy forms, with a Motor / Non-Motor switch, autofill from the customer, quotation, placing order or vehicle, working item lines, and a real save to NetSuite; 3.4: spec slips save Non-Motor slips on the Non-Motor form, Edit opens the full form with attachments, the slip page hides empty boxes; 3.3: the New spec slip form is laid out like NetSuite, fills from the opportunity, and has working date boxes; 3.2: Ask AI renamed AskIQ; InsurIQ logo merged from the sandbox; 3.1: header buttons on every screen sit side by side). Version 2 was written on 10 Dec. This version records what has been built since then (commits `f7b08e9` → `2c77998`, by Haya and Nusayhah) and what is still left. Based on SIB's own NetSuite setup in SIB SB (8332859-sb1, subsidiary 11, **Safelane Insurance Brokers Ltd**). The Omnicane portal is used only as the benchmark for how complete a screen should feel._
 
 ## The idea in one paragraph
 
@@ -246,12 +246,19 @@ See **Part B**.
 
 **Nice to have:** upload the insurer's debit note and let OCR + AI fill the bill (Omnicane's Quick Capture).
 
-### C15. Policies. Status: Partly done
+### C15. Policies. Status: Partly done (New policy built)
 **What it's for:** the policy issued by the insurer.
 **What changed since v2:** live list and full record, with linked opportunity, quotation, placing order and vehicle.
+**New in 3.5 (17 Dec): New policy form.**
+- **Motor / Non-Motor switch** at the top. It picks NetSuite's form: *SIB Insurance Policy - Motor* (form 288) or *SIB Insurance Policy Form Non Motor* (form 287). Each shows that form's own sections and fields in NetSuite's order: Motor has Primary Information, Customer, Vehicle, Insurer, Policy Details, Sales Information, Classification; Non-Motor has Primary Information, Sales Information, Classification. Custom Form and Document # are not shown as fields: the switch sets the form, and the number comes on save (both appear in the side summary).
+- **Required fields are the same as NetSuite's.** Motor: Business Type, Customer, Date, Vehicle, Insurer, Plan, Policy Class, Renewable Flag, Subsidiary, Location. Non-Motor: Business Type, Customer, Date, Posting Period, Subsidiary, Location. Both need at least one item. Save lists whatever is missing and outlines it in red.
+- **Autofill.** The customer (searchable by name, number, NIC/BRN, phone or e-mail), a quotation, a placing order or a vehicle registration each belong to one client. Pick any one and the rest fills in by following NetSuite's own links (quotation → placing order → vehicle): customer, opportunity, quotation, placing order, vehicle, RTO, policy type, insured value, insurer (from the placing order, else the slip), plan, policy class, class, department, location, sales rep, and the quotation's items. Filled-in fields are shaded and can be changed; a field the user picked is never overwritten. Picking another customer clears what came from the last one. Policy Start/Expiry follow the Date (one year less a day) and Posting Period follows the Date's month. If a policy already exists on that quotation, the form warns about a duplicate.
+- **Items work.** Add item, Add multiple, Clear all lines, copy a line (+) and remove a line (×). Quantity × Rate recalculates Amount. Discount Item fills its Rate (a % or an amount) and the summary shows Subtotal, Discount Item and Total, as NetSuite does. NetSuite's Options column and the Promotions / Billing / Accounting / Communication / System Information subtabs are left off the new form: they do nothing on a new policy. *Policy Cancelled* is also left off a new policy (see 3 below).
+- **Save** writes the policy to NetSuite through new server steps `policyFormOptions`, `policyLinks` and `policyCreate` (`lib/portal_policy.js`, wired in the data Suitelet). Lists come from the policy forms themselves; customers, quotations, placing orders and vehicles are limited to Safelane. Attachments dropped on the form are uploaded after the save. In the standalone demo it saves to the sample list only.
+- **Left:** upload `lib/portal_policy.js`, the data Suitelet and `portal.html`, then test a Motor and a Non-Motor save in SB. The portal role needs *Transactions → Insurance Policy* (create) and view on Vehicle Insured. Check whether NetSuite's Non-Motor form also carries Quotation Ref (the portal shows it, because SIB's Non-Motor policies have one set).
 **Still to do:**
 1. ***Create Customer Invoice* only opens NetSuite** (flag F2). Ask SIB, then build it.
-2. ***New* policy pretends to save.** Hide it until *Issue Policy* (C14) is built.
+2. ~~*New* policy pretends to save.~~ Done in 3.5 (above). *Issue Policy* from a vendor bill (C14) can now open this form already filled from the bill's placing order.
 3. **Cancel policy:** tick *Cancel Policy*, set the date and reason, and create the credit note when money is due back.
 4. **Print the policy schedule / cover note.**
 5. **Tabs** for the policy's endorsements, claims, invoices and payments (if not already in the related records).

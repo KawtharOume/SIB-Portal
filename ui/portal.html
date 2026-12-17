@@ -283,6 +283,33 @@
   .f-area { height:auto; min-height:80px; padding:10px 12px; resize:vertical; }
   .qn-lock { cursor:default; color:#6f6965; }
   .li-rel { color:#6f6965; white-space:nowrap; }
+  /* New policy: Motor / Non-Motor switch, add-on chips, discount header */
+  .pl-type { padding:16px 20px; }
+  .pl-type-row { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .pl-type-note { font-size:12.5px; color:var(--muted); }
+  .pl-pill.f-seg.f-pill { border:0; border-radius:999px; background:#f3f1ee; padding:4px; gap:4px; overflow:visible; }
+  .pl-pill.f-seg.f-pill button { height:38px; padding:0 20px; border:0; border-radius:999px; display:inline-flex; align-items:center; gap:8px; font-size:14px;
+    color:#6f6a66; font-weight:600; background:transparent; cursor:pointer; transition:background .18s ease, color .18s ease, box-shadow .18s ease; }
+  .pl-pill.f-seg.f-pill button:hover:not(.on) { background:#e9e6e2; color:#1f1b17; }
+  .pl-pill.f-seg.f-pill button.on { background:#1f1b17; color:#fff; box-shadow:0 1px 2px rgba(0,0,0,.18); }
+  .pl-tip { display:flex; gap:8px; align-items:flex-start; margin-top:14px; font-size:12.5px; line-height:1.45; color:#5b5652; background:#f7f5f2; border-radius:10px; padding:10px 12px; }
+  .pl-tip svg { flex:none; width:14px; height:14px; margin-top:2px; color:#508223; }
+  .pl-hint { font-size:12px; color:var(--muted); margin-top:6px; }
+  .pl-chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .pl-chip { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border-radius:999px; border:1px solid var(--oj-core-border-color); background:#fff; font-size:13px; cursor:pointer; color:#3d3935; }
+  .pl-chip svg { width:13px; height:13px; }
+  .pl-chip.on { background:#1f1b17; border-color:#1f1b17; color:#fff; }
+  .pl-disc { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:16px; }
+  .pl-row-acts { white-space:nowrap; text-align:right; }
+  /* Policy items fit the card: no sideways scroll for 7 columns */
+  table.li-tbl.pl-tbl { min-width:0; table-layout:auto; }
+  table.li-tbl.pl-tbl .li-wide { width:100%; min-width:120px; }
+  table.li-tbl.pl-tbl select.li-in { width:84px; }
+  table.li-tbl.pl-tbl .li-in.li-num { width:96px; }
+  table.li-tbl.pl-tbl td.li-rel { white-space:normal; font-size:13px; color:#5b5652; }
+  .pl-dup svg { width:12px; height:12px; }
+  .pl-sum-sep { height:1px; background:#ece9e5; margin:8px 0; }
+  .li-empty.pl-empty-miss { color:#b3261e; }
   .qn-note { font-size:12px; line-height:1.4; color:#a0522d; margin-top:6px; }
   .qn-pre .fsel-in { background-color:#f1efed; border-color:#e4e1dd; }
   .f-pre, .fld.f-pre, select.fld.f-pre { background-color:#f1efed; border-color:#e4e1dd; color:#4a4542; }
@@ -5881,6 +5908,7 @@
     if (type === 'specs') specDefaults();
     if (type === 'cra') craInit(opt && opt.client);
     if (type === 'quotations') quoteInit();
+    if (type === 'policies') polInit();
     render();
     if (isEntityForm(type) && LIVE && !entityFormOpts(type)) {
       post(type === 'leads' ? 'leadFormOptions' : type === 'customers' ? 'customerFormOptions' : 'prospectFormOptions').then(function (opts) {
@@ -7221,6 +7249,491 @@
     return '<div class="onf"><div class="onf-main">' + main + '</div><div class="onf-side">' + side + formSideCardsHtml() + '</div></div>' + itemModalHtml();
   }
 
+  /* ---------------- New Insurance Policy ----------------
+     NetSuite's two policy forms behind one Motor / Non-Motor switch:
+       Motor     = SIB Insurance Policy - Motor (288)
+       Non-Motor = SIB Insurance Policy Form Non Motor (287)
+     Same sections, fields and required (*) fields as the forms.
+     Autofill: the customer, a quotation, a placing order or a vehicle
+     registration are each unique to one client - pick any one and the
+     rest (customer, opportunity, quotation, placing order, vehicle, RTO,
+     policy type, insurer, plan, class, department, location, sales rep,
+     dates and the quotation's items) is filled in. Shaded = filled in for
+     you; anything you pick yourself is never overwritten. */
+  var POL_DEMO = (function () {
+    var periods = [], d = new Date(), M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    for (var i = -6; i <= 3; i++) { var x = new Date(d.getFullYear(), d.getMonth() + i, 1); periods.push({ id: String(500 + i), name: M[x.getMonth()] + ' ' + x.getFullYear() }); }
+    return {
+      businessType: [{ id: '1', name: 'New Business' }, { id: '2', name: 'Renewal' }],
+      status: [{ id: 'A', name: 'In Force' }, { id: 'B', name: 'Pending Issue' }, { id: 'C', name: 'Cancelled' }, { id: 'D', name: 'Lapsed' }],
+      policyType: [{ id: '1', name: 'Private Car' }, { id: '2', name: 'Commercial Vehicle' }, { id: '3', name: 'Motor Cycle' }],
+      insuredDiff: [{ id: '1', name: 'Yes' }, { id: '2', name: 'No' }],
+      insurer: [{ id: '16425', name: 'Eagle Insurance Limited' }, { id: '16426', name: 'SWAN General Ltd' }, { id: '16427', name: 'The Mauritius Union Assurance CY. Ltd' },
+        { id: '16428', name: 'Quantum Insurance Ltd' }, { id: '16429', name: 'Jubilee Allianz General Insurance (Mauritius) Limited' }],
+      plan: [{ id: '3', name: 'EAGLE INSURANCE LIMITED (Comprehensive)' }, { id: '4', name: 'EAGLE INSURANCE LIMITED (Third Party)' },
+        { id: '7', name: 'SWAN GENERAL LTD (Comprehensive)' }, { id: '9', name: 'MUA (Excellence Plan Cover)' }, { id: '11', name: 'QUANTUM INSURANCE LTD (Comprehensive)' }],
+      payType: [{ id: '1', name: 'Annual' }, { id: '2', name: 'Half-yearly' }, { id: '3', name: 'Quarterly' }, { id: '4', name: 'Monthly' }],
+      addOns: [{ id: '1', name: 'Windscreen cover' }, { id: '2', name: 'Roadside assistance' }, { id: '3', name: 'Loss of use' }, { id: '4', name: 'Riot & strike' }],
+      renewFlag: [{ id: '1', name: 'Yes' }, { id: '2', name: 'No' }],
+      partner: [{ id: '17564', name: 'Island Auto Partners' }, { id: '18463', name: 'Coastal Leasing' }],
+      postingPeriod: periods,
+      insuranceType: [{ id: '1', name: 'Fire & Allied Perils' }, { id: '2', name: 'Marine Cargo' }, { id: '3', name: 'Public Liability' }, { id: '4', name: 'Medical' }],
+      customer: [
+        { id: '30101', name: '3601 RAMSAMY Kevin', find: 'R1203851200457 +23057123344 kevin.r@example.mu', rep: '16512' },
+        { id: '30102', name: '3602 BLUE LAGOON TRADING LTD', find: 'C19054321 +2302081100 accounts@bluelagoon.example', rep: '16326' },
+        { id: '30103', name: '3603 LI WAN PO Annabelle', find: 'L0507902300112 +23059004411', rep: '25111' },
+        { id: '30104', name: '3604 SEEBURN Ashvin', find: 'S2311882000771 +23057778899 ashvin.s@example.mu', rep: '16512' }
+      ],
+      quote: [
+        { id: 'EST/SIB/3711', name: 'EST/SIB/3711', customer: '30101', type: 'Motor' },
+        { id: 'EST/SIB/3712', name: 'EST/SIB/3712', customer: '30102', type: 'Non-Motor' },
+        { id: 'EST/SIB/3713', name: 'EST/SIB/3713', customer: '30103', type: 'Motor' },
+        { id: 'EST/SIB/3714', name: 'EST/SIB/3714', customer: '30103', type: 'Motor' },
+        { id: 'EST/SIB/3715', name: 'EST/SIB/3715', customer: '30104', type: 'Motor' }
+      ],
+      po: [
+        { id: 'PO/SIB/3911', name: 'PO/SIB/3911 · Eagle Insurance Limited', customer: '30101', quote: 'EST/SIB/3711' },
+        { id: 'PO/SIB/3912', name: 'PO/SIB/3912 · SWAN General Ltd', customer: '30102', quote: 'EST/SIB/3712' },
+        { id: 'PO/SIB/3913', name: 'PO/SIB/3913 · The Mauritius Union Assurance CY. Ltd', customer: '30103', quote: 'EST/SIB/3713' },
+        { id: 'PO/SIB/3915', name: 'PO/SIB/3915 · Quantum Insurance Ltd', customer: '30104', quote: 'EST/SIB/3715' }
+      ],
+      vehicle: [
+        { id: '9001', name: '1234 AP 21', customer: '30101', rto: 'MX 1', ptype: '1', si: '1250000' },
+        { id: '9003', name: '587 ZN 19', customer: '30103', rto: 'MX 1', ptype: '1', si: '680000' },
+        { id: '9004', name: '22 MR 24', customer: '30103', rto: 'MX 3', ptype: '3', si: '95000' },
+        { id: '9005', name: '4410 JN 18', customer: '30104', rto: 'MX 2', ptype: '2', si: '1900000' }
+      ],
+      // What each quotation carries (as NetSuite's estimate + its slip + its placing order).
+      quoteDetail: {
+        'EST/SIB/3711': { opp: ['4801', 'OPP/SIB/4801'], vehicle: '9001', po: 'PO/SIB/3911', insurer: '16425', plan: '3', policyClass: '21', cls: '21', dept: '11', location: '212', rep: '16512',
+          lines: [['4844', 'Basic Premium', 30650], ['4843', 'Policy Fee', 250], ['4841', 'FSC Fee', 150]] },
+        'EST/SIB/3712': { opp: ['4802', 'OPP/SIB/4802'], po: 'PO/SIB/3912', insurer: '16426', plan: '7', policyClass: '23', cls: '23', dept: '12', location: '212', rep: '16326', insuranceType: '1',
+          lines: [['4844', 'Fire & Allied Perils premium', 76167], ['4843', 'Policy Fee', 500]] },
+        'EST/SIB/3713': { opp: ['4803', 'OPP/SIB/4803'], vehicle: '9003', po: 'PO/SIB/3913', insurer: '16427', plan: '9', policyClass: '21', cls: '21', dept: '14', location: '213', rep: '25111',
+          lines: [['4844', 'Basic Premium', 21480], ['4843', 'Policy Fee', 250]] },
+        'EST/SIB/3714': { opp: ['4804', 'OPP/SIB/4804'], vehicle: '9004', insurer: '16425', plan: '4', policyClass: '21', cls: '21', dept: '14', location: '213', rep: '25111',
+          lines: [['4844', 'Basic Premium', 4200], ['4842', 'Hit and Run Fee', 75]] },
+        'EST/SIB/3715': { opp: ['4805', 'OPP/SIB/4805'], vehicle: '9005', po: 'PO/SIB/3915', insurer: '16428', plan: '11', policyClass: '21', cls: '21', dept: '11', location: '212', rep: '16512', renewal: true,
+          lines: [['4844', 'Basic Premium', 64900], ['4843', 'Policy Fee', 250], ['4851', 'Brokerage Fee', 391.3]] }
+      }
+    };
+  })();
+
+  // Form keys -> labels (for "Please fill in" and clearing the red border).
+  var PL_LBL = { businessType: 'Business Type', customer: 'Customer', date: 'Date', vehicle: 'Vehicle', insurer: 'Insurer', plan: 'Plan',
+    policyClass: 'Policy Class', renewFlag: 'Renewable Flag', subsidiary: 'Subsidiary', location: 'Location', postingPeriod: 'Posting Period' };
+  // Required, as each NetSuite form marks them.
+  var PL_REQ = {
+    'Motor': ['businessType', 'customer', 'date', 'vehicle', 'insurer', 'plan', 'policyClass', 'renewFlag', 'subsidiary', 'location'],
+    'Non-Motor': ['businessType', 'customer', 'date', 'postingPeriod', 'subsidiary', 'location']
+  };
+  // Filled in from the customer / quotation / placing order / vehicle (cleared when the customer changes).
+  var PL_LINKED = ['customer', 'opportunity', 'quote', 'po', 'vehicle', 'rto', 'policyType', 'insuredValue', 'insurer', 'plan', 'policyClass',
+    'cls', 'dept', 'location', 'rep', 'partner', 'insuranceType'];
+
+  function polInit() {
+    var today = qnIsoToday();
+    S.pl = { v: { type: 'Motor', fleet: false, date: today, startDate: today, endDate: plYearEnd(today) },
+      pre: { startDate: true, endDate: true }, picked: {}, names: {}, choices: {}, missing: null, saving: false, filling: '', linkErr: null, already: '' };
+    S.formVariant = 'Motor';
+    oppCreateOpts(); plExtra(); itemList();
+    plDefaults();
+  }
+  function plYearEnd(isoStart) {
+    var m = String(isoStart || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return '';
+    var d = new Date(Number(m[1]) + 1, Number(m[2]) - 1, Number(m[3]) - 1);
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  /** The policy forms' own lists (and the customers, quotations, placing orders, vehicles) from NetSuite. */
+  function plExtra() {
+    if (S.plExtra) return S.plExtra;
+    if (!LIVE) { S.plExtra = POL_DEMO; return S.plExtra; }
+    if (!S.plExtraLoading) {
+      S.plExtraLoading = true;
+      post('policyFormOptions', {}).then(function (d) { S.plExtra = d || {}; plDefaults(); render(); })
+        .catch(function () { S.plExtraLoading = false; say('Could not load the policy form lists from NetSuite'); render(); });
+    }
+    return null;
+  }
+  function plLists() {
+    var a = oppCreateOpts(), b = plExtra(), p = S.pl;
+    if (!a || !b) return null;
+    var out = Object.assign({}, a, b), c = p.choices || {}, cust = p.v.customer;
+    var mine = function (list) { return cust ? (list || []).filter(function (x) { return String(x.customer) === String(cust); }) : (list || []); };
+    out.policyClass = (a.policyClass || []).filter(oppClassFits);
+    out.quote = (c.quote || mine(b.quote)).map(function (x) { return { id: x.id, name: x.name + (x.type ? ' · ' + x.type : ''), type: x.type }; });
+    out.po = mine(b.po);
+    out.vehicle = c.vehicle || mine(b.vehicle);
+    out.opportunity = c.opportunity || [];
+    out.discountItem = (b.discountItem && b.discountItem.length) ? b.discountItem
+      : (itemList() || []).filter(function (i) { return i.type === 'Discount'; }).map(function (i) { return { id: i.id, name: i.name }; });
+    return out;
+  }
+  /** SIB's usual values once the lists are in: Safelane, In Force, New Business, Port Louis, the Motor class, this month. */
+  function plDefaults() {
+    var p = S.pl, L = p && plLists();
+    if (!L) return;
+    var setIf = function (k, id) { if (!p.v[k] && id) { p.v[k] = String(id); p.pre[k] = true; } };
+    var byName = function (list, re) { return (list || []).filter(function (o) { return re.test(o.name); })[0] || {}; };
+    setIf('subsidiary', (L.subsidiary || [])[0] && L.subsidiary[0].id);
+    setIf('status', byName(L.status, /in force/i).id);
+    setIf('businessType', byName(L.businessType, /new/i).id);
+    if (p.v.type === 'Motor') setIf('renewFlag', byName(L.renewFlag, /^yes$/i).id);
+    if (p.v.policyClass && !L.policyClass.some(function (o) { return String(o.id) === String(p.v.policyClass); })) { p.v.policyClass = ''; delete p.pre.policyClass; }
+    if (L.policyClass.length === 1) setIf('policyClass', L.policyClass[0].id);
+    if (p.v.policyClass && !p.picked.cls) { p.v.cls = p.v.policyClass; p.pre.cls = true; }
+    if (!p.v.location) setIf('location', oppLocationFor(L, p.v.dept));
+    plPeriodFromDate();
+  }
+  /** Posting Period follows the Date (the month it falls in), as NetSuite defaults it. */
+  function plPeriodFromDate() {
+    var p = S.pl, L = plLists();
+    if (!L || p.picked.postingPeriod) return;
+    var m = String(p.v.date || '').match(/^(\d{4})-(\d{2})/);
+    if (!m) return;
+    var want = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(m[2]) - 1] + ' ' + m[1];
+    var hit = (L.postingPeriod || []).filter(function (o) { return o.name === want; })[0];
+    if (hit) { p.v.postingPeriod = String(hit.id); p.pre.postingPeriod = true; }
+  }
+  function plSwitch(type) {
+    var p = S.pl;
+    if (!p || p.v.type === type) return;
+    p.v.type = type; S.formVariant = type;
+    if (type !== 'Motor') { p.v.fleet = false; }
+    if (!p.picked.policyClass) { p.v.policyClass = ''; delete p.pre.policyClass; if (!p.picked.cls) { p.v.cls = ''; } }
+    p.missing = null;
+    formLog('Type changed to ' + type);
+    plDefaults();
+  }
+
+  /** A choice in one of the form's dropdowns, and what it brings along. */
+  function plSet(key, id) {
+    var p = S.pl; if (!p) return;
+    var was = p.v[key];
+    id = id === undefined || id === null ? '' : String(id);
+    p.v[key] = id; p.picked[key] = true; delete p.pre[key];
+    if (p.missing && id) p.missing = p.missing.filter(function (x) { return x !== PL_LBL[key]; });
+    if (was === id) return;
+    var L = plLists() || {};
+    if (key === 'customer') {
+      // Another client: everything brought from the last one goes.
+      PL_LINKED.forEach(function (k) { if (k !== 'customer' && (p.pre[k] || ['quote', 'po', 'vehicle', 'opportunity', 'rto'].indexOf(k) !== -1)) { p.v[k] = ''; delete p.pre[k]; delete p.picked[k]; } });
+      p.choices = {}; p.already = '';
+      if ((S.oppLines || []).every(function (l) { return l.fromQuote; })) S.oppLines = [];
+      var c = qnOpt(L.customer, id);
+      if (c && c.rep) { p.v.rep = String(c.rep); p.pre.rep = true; plDeptFromRep(); }
+      if (id) plLinks({ customer: id });
+    } else if (key === 'quote' || key === 'po' || key === 'vehicle') {
+      if (key === 'vehicle') {
+        var vh = qnOpt(L.vehicle, id);
+        if (vh && vh.rto !== undefined) { p.v.rto = vh.rto || ''; p.pre.rto = true; }
+      }
+      if (id) { var ask = {}; ask[key] = id; plLinks(ask); }
+    } else if (key === 'policyClass') {
+      if (!p.picked.cls) { p.v.cls = id; p.pre.cls = true; }
+    } else if (key === 'rep') {
+      plDeptFromRep();
+    } else if (key === 'dept') {
+      if (!p.picked.location) { p.v.location = oppLocationFor(L, id); p.pre.location = true; }
+    } else if (key === 'businessType') {
+      if (!p.picked.renewal) { p.v.renewal = /renew/i.test((qnOpt(L.businessType, id) || {}).name || ''); }
+    } else if (key === 'discountItem') {
+      var di = itemById(id);
+      if (!p.picked.discountRate) { p.v.discountRate = di && di.price !== '' && di.price !== undefined ? String(di.price) + (itemIsPct(di) ? '%' : '') : ''; }
+    }
+  }
+  function plDeptFromRep() {
+    var p = S.pl, L = plLists() || {};
+    if (p.picked.dept) return;
+    var rep = qnOpt(L.rep, p.v.rep);
+    if (!rep || !rep.dept) return;
+    p.v.dept = String(rep.dept); p.pre.dept = true;
+    if (!p.picked.location) { p.v.location = oppLocationFor(L, rep.dept); p.pre.location = true; }
+  }
+  /** What the customer / quotation / placing order / vehicle brings from NetSuite. */
+  function plLinks(ask) {
+    var p = S.pl;
+    var what = ask.quote ? 'quotation ' + ask.quote : ask.po ? 'placing order ' + ask.po : ask.vehicle ? 'the vehicle' : 'the customer';
+    p.filling = 'Filling in from ' + what + '…'; p.linkErr = null;
+    var done = function (d) {
+      if (S.pl !== p) return;
+      plFill(d || {});
+      p.filling = '';
+      render();
+    };
+    if (!LIVE) { setTimeout(function () { done(plDemoLinks(ask)); }, 150); return; }
+    postFull('policyLinks', ask).then(function (res) {
+      if (S.pl !== p) return;
+      if (res && res.status === 'ok') done(res.data);
+      else { p.filling = ''; p.linkErr = { ask: ask, msg: (res && res.message) || 'NetSuite did not answer.' }; render(); }
+    }).catch(function () { if (S.pl === p) { p.filling = ''; p.linkErr = { ask: ask, msg: 'Could not reach NetSuite.' }; render(); } });
+  }
+  function plFill(d) {
+    var p = S.pl, vals = d.values || {}, names = d.names || {};
+    if (vals.type && vals.type !== p.v.type) plSwitch(vals.type);
+    if (vals.fleet && p.v.type === 'Motor') p.v.fleet = true;
+    Object.keys(vals).forEach(function (k) {
+      if (k === 'type' || k === 'fleet' || vals[k] === '' || vals[k] === undefined || p.picked[k]) return;
+      p.v[k] = String(vals[k]); p.pre[k] = true;
+      if (names[k]) p.names[k] = names[k];
+    });
+    if (vals.renewal && !p.picked.businessType) {
+      var rn = ((plLists() || {}).businessType || []).filter(function (o) { return /renew/i.test(o.name); })[0];
+      if (rn) { p.v.businessType = String(rn.id); p.pre.businessType = true; p.v.renewal = true; }
+    }
+    if (d.choices) p.choices = d.choices;
+    p.already = d.already || '';
+    if (!vals.cls && vals.policyClass && !p.picked.cls) { p.v.cls = vals.policyClass; p.pre.cls = true; }
+    // The quotation's own department and location win; otherwise they follow the sales rep.
+    if (!vals.dept) plDeptFromRep();
+    else if (!vals.location && !p.picked.location) { p.v.location = oppLocationFor(plLists() || {}, p.v.dept); p.pre.location = true; }
+    if (p.missing) p.missing = p.missing.filter(function (x) { var k = Object.keys(PL_LBL).filter(function (y) { return PL_LBL[y] === x; })[0]; return !k || !p.v[k]; });
+    // The quotation's items replace lines that came from an earlier quotation (never the user's own).
+    var lines = (d.lines || []).filter(function (l) { return l.itemId; });
+    if (lines.length && (S.oppLines || []).every(function (l) { return l.fromQuote; })) {
+      S.oppLines = lines.map(function (l) {
+        var it = itemById(l.itemId);
+        return { itemId: l.itemId, item: it ? it.name : (l.item || l.code), code: it ? it.code : (l.code || ''), description: l.description || '',
+          qty: l.qty || '1', units: '', rate: l.rate || '', amount: l.amount || '', tax: l.tax || (it && it.taxCode) || '',
+          related: it ? (it.related || it.relatedItem || '') : '', fromQuote: true };
+      });
+    }
+  }
+  /** Sample mode: the same chain, from POL_DEMO. */
+  function plDemoLinks(ask) {
+    var D = POL_DEMO, v = {}, names = {}, lines = [];
+    var find = function (list, id) { return (list || []).filter(function (x) { return String(x.id) === String(id); })[0]; };
+    var quote = ask.quote || '', cust = ask.customer || '', veh = ask.vehicle || '';
+    if (ask.po) { var po = find(D.po, ask.po); if (po) { quote = po.quote; cust = po.customer; } }
+    if (veh && !quote) {
+      var vv = find(D.vehicle, veh); if (vv) cust = cust || vv.customer;
+      Object.keys(D.quoteDetail).forEach(function (q) { if (D.quoteDetail[q].vehicle === veh) quote = q; });
+    }
+    if (!quote && cust) { var qs = D.quote.filter(function (q) { return q.customer === cust; }); if (qs.length) quote = qs[0].id; }
+    if (quote) {
+      var qd = D.quoteDetail[quote] || {}, qr = find(D.quote, quote) || {};
+      cust = cust || qr.customer;
+      v.type = qr.type || 'Motor'; v.quote = quote;
+      if (qd.opp) { v.opportunity = qd.opp[0]; names.opportunity = qd.opp[1]; }
+      ['insurer', 'plan', 'policyClass', 'cls', 'dept', 'location', 'rep', 'insuranceType'].forEach(function (k) { if (qd[k]) v[k] = qd[k]; });
+      if (qd.po) v.po = qd.po;
+      if (qd.renewal) v.renewal = true;
+      veh = veh || qd.vehicle || '';
+      lines = (qd.lines || []).map(function (l) { return { itemId: l[0], description: l[1], qty: '1', rate: l[2].toFixed(2), amount: l[2].toFixed(2) }; });
+    }
+    if (veh) {
+      var vr = find(D.vehicle, veh);
+      if (vr) { v.vehicle = vr.id; v.rto = vr.rto; v.policyType = vr.ptype; v.insuredValue = vr.si; cust = cust || vr.customer; }
+    }
+    if (cust) v.customer = cust;
+    var choices = cust ? {
+      quote: D.quote.filter(function (q) { return q.customer === cust; }),
+      vehicle: D.vehicle.filter(function (x) { return x.customer === cust; }),
+      opportunity: D.quote.filter(function (q) { return q.customer === cust && D.quoteDetail[q.id] && D.quoteDetail[q.id].opp; })
+        .map(function (q) { var o = D.quoteDetail[q.id].opp; return { id: o[0], name: o[1] }; })
+    } : {};
+    var issued = (S.data.policies || []).filter(function (r) { return r.quote && r.quote === quote; })[0];
+    return { values: v, names: names, lines: lines, choices: choices, already: issued ? issued.id : '' };
+  }
+
+  /** Subtotal, discount and total, as NetSuite's Summary shows them. */
+  function plTotals() {
+    var p = S.pl, sub = 0;
+    (S.oppLines || []).forEach(function (l) { if (String(l.itemId) !== '-2') sub += numOf(l.amount); });
+    var r = String(p.v.discountRate || '').trim(), disc = 0;
+    if (p.v.discountItem && r) disc = /%$/.test(r) ? sub * numOf(r) / 100 : numOf(r);
+    if (disc > 0) disc = -disc;   // a discount always takes off
+    return { sub: sub, disc: disc, total: sub + disc };
+  }
+
+  function policyNewFormHtml() {
+    var p = S.pl || (polInit(), S.pl), v = p.v, L = plLists(), motor = v.type === 'Motor';
+    var req = PL_REQ[v.type];
+    var isReq = function (k) { return req.indexOf(k) !== -1; };
+    var miss = function (k) { return !!(p.missing && p.missing.indexOf(PL_LBL[k]) !== -1 && !v[k]); };
+    var lbl = function (label, k) { return '<div class="f-l form-l">' + esc(label) + (isReq(k) ? REQ_STAR : '') + '</div>'; };
+    var cell = function (label, k, body, wide) { return '<div style="min-width:0' + (wide ? ';grid-column:1/-1' : '') + '">' + lbl(label, k) + body + '</div>'; };
+    var sel = function (label, k, list, hint) {
+      if (!L) return cell(label, k, ldField());
+      var opts = (L[list || k] || []).slice();
+      if (v[k] && !opts.some(function (o) { return String(o.id) === String(v[k]); })) opts.push({ id: v[k], name: p.names[k] || v[k] });
+      return cell(label, k, '<div' + (p.pre[k] && v[k] ? ' class="qn-pre"' : '') + '>' + fselHtml('pl:' + k, opts, v[k] || '', miss(k), !isReq(k), label) + '</div>' +
+        (hint ? '<div class="pl-hint">' + hint + '</div>' : ''));
+    };
+    var input = function (label, k, type, ph, wide) {
+      return cell(label, k, '<input class="fld f-in' + (p.pre[k] && v[k] ? ' f-pre' : '') + (miss(k) ? ' f-miss' : '') + '" type="' + (type || 'text') + '"' +
+        (type === 'number' ? ' inputmode="decimal"' : '') + (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' value="' + esc(v[k] || '') + '" data-bind="pl.' + k + '">', wide);
+    };
+    var ro = function (label, k, text) { return cell(label, k, '<input class="fld f-in f-pre qn-lock" value="' + esc(text || '') + '" placeholder="Filled in from the vehicle" readonly tabindex="-1">'); };
+    var check = function (label, k) {
+      return '<div style="min-width:0;align-self:end"><label class="f-check"><input type="checkbox" data-bind="pl.' + k + '"' + (v[k] ? ' checked' : '') + '><span>' + esc(label) + '</span></label></div>';
+    };
+    var card = function (title, sub, inner) {
+      return '<div class="card onf-card"><div class="onf-h">' + esc(title) + (sub ? '<span class="onf-sub">' + sub + '</span>' : '') + '</div><div class="onf-grid">' + inner + '</div></div>';
+    };
+    var multi = function (label, k) {
+      if (!L) return cell(label, k, ldField(), true);
+      var on = String(v[k] || '').split(',').filter(Boolean);
+      return cell(label, k, '<div class="pl-chips">' + (L.addOns || []).map(function (o) {
+        var is = on.indexOf(String(o.id)) !== -1;
+        return '<button type="button" class="pl-chip' + (is ? ' on' : '') + '" ' + act('pladdon', String(o.id)) + '>' + (is ? ICON.check : ICON.plus) + esc(o.name) + '</button>';
+      }).join('') + '</div>', true);
+    };
+
+    var main = '';
+    // Type switch: picks the NetSuite form.
+    main += '<div class="card onf-card pl-type"><div class="pl-type-row">' +
+      '<div class="f-seg f-pill pl-pill" role="tablist" aria-label="Policy type">' + ['Motor', 'Non-Motor'].map(function (t) {
+        return '<button type="button" role="tab" aria-selected="' + (v.type === t) + '" class="' + (v.type === t ? 'on' : '') + '" ' + act('plvar', t) + '>' + PL_ICON[t] + '<span>' + t + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="pl-type-note">' + (motor ? 'SIB Insurance Policy - Motor' : 'SIB Insurance Policy Form Non Motor') + '</div>' +
+      (motor ? '<div style="margin-left:auto">' + check('Fleet', 'fleet') + '</div>' : '') + '</div>' +
+      '<div class="pl-tip">' + ICON.check + '<span>Pick the <b>customer</b> (search by name, number, NIC/BRN, phone or e-mail), or a <b>quotation</b>, <b>placing order</b>' + (motor ? ' or <b>vehicle registration</b>' : '') +
+        ': the rest of the policy fills in. Shaded fields were filled in for you and can be changed.</div></div>';
+    if (p.filling) main += '<div class="note" style="margin-bottom:16px">' + esc(p.filling) + '</div>';
+    if (p.linkErr) main += '<div class="note" style="margin-bottom:16px;border-color:#e3b4a3;background:#fbefe9">Could not fill in from NetSuite: ' + esc(p.linkErr.msg) +
+      ' <button class="li-link" ' + act('plretry') + '>Try again</button></div>';
+    if (p.already) main += '<div class="note" style="margin-bottom:16px;border-color:#e8cf9a;background:#fdf6e7">Policy <b>' + esc(p.already) + '</b> was already issued on quotation ' + esc(v.quote) + '. Check this is not a duplicate.</div>';
+
+    if (motor) {
+      main += card('Primary Information', '',
+        sel('Business Type', 'businessType') + sel('Status', 'status') + input('Date', 'date', 'date') +
+        sel('Class', 'cls') + sel('Policy Type', 'policyType') + input('Memo', 'memo'));
+      main += card('Customer', '',
+        sel('Customer', 'customer') + sel('Quotation Ref', 'quote') +
+        sel('Opportunity', 'opportunity', null, v.customer && L && !L.opportunity.length && !v.opportunity ? 'No opportunity on this customer.' : '') +
+        sel('Insured different from client', 'insuredDiff'));
+      main += card('Vehicle', v.customer && L && !L.vehicle.length ? 'This customer has no vehicle insured yet. Add it on the opportunity first.' : '',
+        sel('Vehicle', 'vehicle') + ro('RTO Num', 'rto', v.rto));
+      main += card('Insurer', '', sel('Insurer', 'insurer') + sel('Plan', 'plan') + sel('Policy Class', 'policyClass'));
+      main += card('Policy Details', '',
+        input('Policy Number', 'policyNo', 'text', 'From the insurer') + input('Cover Note', 'coverNote') +
+        input('Client Ref No', 'clientRef') + sel('Placing Order', 'po') +
+        input('Policy Start Date', 'startDate', 'date') + input('Policy Expiry Date', 'endDate', 'date') +
+        input('Insured Value', 'insuredValue', 'text', '0.00') + sel('Premium Payment Type', 'payType') +
+        sel('Renewable Flag', 'renewFlag') + multi('Optional Add-Ons', 'addOns'));
+      main += card('Sales Information', '', sel('Sales Rep', 'rep') + sel('Partner', 'partner'));
+      main += card('Classification', '', sel('Subsidiary', 'subsidiary') + sel('Department', 'dept') + sel('Location', 'location') + check('Renewal', 'renewal'));
+    } else {
+      main += card('Primary Information', '',
+        sel('Business Type', 'businessType') + sel('Customer', 'customer') + sel('Quotation Ref', 'quote') +
+        sel('Status', 'status') + input('Date', 'date', 'date') + sel('Posting Period', 'postingPeriod') +
+        input('Start Date', 'startDate', 'date') + input('End Date', 'endDate', 'date') + input('Due Date', 'dueDate', 'date') +
+        sel('Insurance Type', 'insuranceType') + input('Memo', 'memo', 'text', '', true));
+      main += card('Sales Information', '', sel('Sales Rep', 'rep') + sel('Opportunity', 'opportunity') + sel('Partner', 'partner'));
+      main += card('Classification', '', sel('Subsidiary', 'subsidiary') + sel('Class', 'cls') + sel('Location', 'location') + sel('Department', 'dept'));
+    }
+    main += plLinesCardHtml(L, sel, input);
+
+    var t = plTotals();
+    var row = function (k, x) { return '<div class="opp-sum-r2"><span>' + esc(k) + '</span><b>' + esc(x || '—') + '</b></div>'; };
+    var nm = function (list, k) { return L ? ((qnOpt(L[list], v[k]) || {}).name || p.names[k] || '') : ''; };
+    var side = '<div class="card onf-sum">' +
+      '<div class="onf-sum-k">Total</div><div class="onf-sum-big">' + esc(money2(t.total)) + '</div>' +
+      row('Subtotal', money2(t.sub)) + row('Discount Item', money2(t.disc)) +
+      '<div class="pl-sum-sep"></div>' +
+      row('Type', v.type) + row('Customer', nm('customer', 'customer').replace(/^\d+\s+/, '')) +
+      (motor ? row('Vehicle', nm('vehicle', 'vehicle')) : '') + row('Insurer', nm('insurer', 'insurer')) +
+      row('Cover', v.startDate ? dmyFromIso(v.startDate) + (v.endDate ? ' – ' + dmyFromIso(v.endDate) : '') : '') +
+      '<div class="onf-sum-note">Document # is generated when you save.</div>' +
+      (p.missing && p.missing.length ? '<div class="onf-miss">Please fill in: ' + esc(p.missing.join(', ')) + '</div>' : '') +
+      '<button class="btn onf-save" ' + act('save') + (p.saving ? ' disabled' : '') + '>' + (p.saving ? 'Saving to NetSuite…' : 'Save policy') + '</button>' +
+      '<button class="btn-2 onf-save" ' + act('nav', 'list|policies') + '>Cancel</button></div>';
+    return '<div class="onf"><div class="onf-main">' + main + '</div><div class="onf-side">' + side + formSideCardsHtml() + '</div></div>' + itemModalHtml();
+  }
+  var PL_ICON = {
+    'Motor': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14M3 17v-4l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v4"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M4 12h16"/></svg>',
+    'Non-Motor': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>'
+  };
+
+  /** NetSuite's Items subtab, made to work: discount header, editable lines, totals. */
+  function plLinesCardHtml(L, sel, input) {
+    var lines = S.oppLines || [];
+    var cell = function (i, k, cls, ph) {
+      return '<input class="li-in' + (cls ? ' ' + cls : '') + '" data-bind="ol.' + i + '.' + k + '" value="' + esc(lines[i][k] || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>';
+    };
+    var unitSel = function (i) {
+      return '<select class="li-in" data-bind="ol.' + i + '.units">' + LINE_UNITS.map(function (o) {
+        return '<option' + (o === (lines[i].units || '') ? ' selected' : '') + '>' + esc(o) + '</option>';
+      }).join('') + '</select>';
+    };
+    var head = ['Item <i>*</i>', 'Description', 'Quantity', 'Units', 'Rate', 'Amount', 'Related Item', ''];
+    var rows = lines.length ? lines.map(function (l, i) {
+      var rel = l.related || l.relatedItem || ((itemById(l.itemId) || {}).related) || '';
+      return '<tr><td class="li-item"><b>' + esc(l.item) + '</b><small>' + esc(l.code && l.code !== l.item ? l.code : '') + '</small></td>' +
+        '<td>' + cell(i, 'description', 'li-wide') + '</td>' +
+        '<td>' + cell(i, 'qty', 'li-num li-qty') + '</td>' +
+        '<td>' + unitSel(i) + '</td>' +
+        '<td>' + cell(i, 'rate', 'li-num', '0.00') + '</td>' +
+        '<td>' + cell(i, 'amount', 'li-num', '0.00') + '</td>' +
+        '<td class="li-rel">' + (rel ? esc(rel) : '<span class="li-muted">—</span>') + '</td>' +
+        '<td class="pl-row-acts"><button class="li-rm pl-dup" ' + act('pldup', String(i)) + ' title="Copy this line" aria-label="Copy this line">' + ICON.plus + '</button>' +
+          '<button class="li-rm" ' + act('olrm', String(i)) + ' title="Remove line" aria-label="Remove line">&times;</button></td></tr>';
+    }).join('') : '<tr><td colspan="' + head.length + '" class="li-empty' + (S.pl.missing && S.pl.missing.indexOf('at least one item') !== -1 ? ' pl-empty-miss' : '') + '">' +
+      'No items yet. Pick the customer or quotation to bring its items, or use <b>Add item</b>.</td></tr>';
+    var t = plTotals();
+    return '<div class="card onf-card li-card">' +
+      '<div class="li-h"><div class="onf-h" style="margin:0">Items <i class="req">*</i></div><div class="li-acts">' +
+        (lines.length ? '<button class="btn-2 li-btn" ' + act('plclear') + '>Clear all lines</button>' : '') +
+        '<button class="btn-2 li-btn" ' + act('imopen', 'multi') + '>' + ICON.grid + 'Add multiple</button>' +
+        '<button class="btn-2 li-btn" ' + act('imopen', 'one') + '>' + ICON.plus + 'Add item</button></div></div>' +
+      '<div class="li-cur pl-disc">' + sel('Discount Item', 'discountItem') + input('Rate', 'discountRate', 'text', 'e.g. 5% or 250.00') + '</div>' +
+      '<div class="li-box"><div class="opp-scroll li-scroll"><table class="li-tbl pl-tbl"><thead><tr>' +
+        head.map(function (h) { return '<th>' + h + '</th>'; }).join('') +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="li-foot"><span class="li-muted">' + lines.length + ' line' + (lines.length === 1 ? '' : 's') + '</span><div class="li-tot"><span>Subtotal</span><b>' + money2(t.sub) + '</b></div></div></div>' +
+      '</div>';
+  }
+
+  function savePolicy() {
+    var p = S.pl; if (!p || p.saving) return;
+    var v = p.v, L = plLists() || {};
+    var missing = PL_REQ[v.type].filter(function (k) { return !String(v[k] || '').trim(); }).map(function (k) { return PL_LBL[k]; });
+    var lines = (S.oppLines || []).filter(function (l) { return l.itemId; });
+    if (!lines.length) missing.push('at least one item');
+    if (v.startDate && v.endDate && v.endDate < v.startDate) { say('The expiry date is before the start date'); return; }
+    if (missing.length) { p.missing = missing; say('Please fill in: ' + missing.join(', ')); render(); return; }
+    p.missing = null;
+    var payLines = lines.map(function (l) { return { itemId: l.itemId, qty: l.qty, rate: l.rate, amount: l.amount, description: l.description, taxCode: l.tax }; });
+    var values = Object.assign({}, v, { discountRate: String(v.discountRate || '').replace(/%$/, '') });
+    var files = (S.formFiles || []).slice();
+    var finish = function (tranid, row) {
+      p.saving = false;
+      if (row) { S.data.policies = (S.data.policies || []).filter(function (r) { return r.id !== row.id; }); S.data.policies.unshift(row); }
+      S.audit.unshift({ text: 'Policy ' + tranid + ' created', meta: tranid + ' · ' + user().name, time: 'Just now', dot: '#508223' });
+      go('record', 'policies', tranid);
+      render();
+    };
+    if (!LIVE || !liveT('policies')) {
+      var n = 3571;
+      (S.data.policies || []).forEach(function (r) { var m = String(r.id).match(/(\d+)$/); if (m) n = Math.max(n, Number(m[1])); });
+      var tranid = 'POLICY/SIB/' + (n + 1);
+      var nm = function (list, k) { return ((qnOpt(L[list], v[k]) || {}).name || p.names[k] || '').replace(/^\d+\s+/, ''); };
+      var dmy = function (x) { return x ? x.split('-').reverse().join('/') : ''; };
+      finish(tranid, { id: tranid, name: nm('customer', 'customer'), insurer: nm('insurer', 'insurer'),
+        policyClass: nm('policyClass', 'policyClass') || nm('cls', 'cls') || v.type, status: nm('status', 'status') || 'In Force',
+        premium: plTotals().total, from: dmy(v.startDate), to: dmy(v.endDate), placing: v.po || '', quote: v.quote || '' });
+      say('Policy ' + tranid + ' saved (demo: not sent to NetSuite)');
+      return;
+    }
+    p.saving = true; render();
+    postFull('policyCreate', { values: values, lines: payLines }).then(function (res) {
+      if (!res || res.status !== 'ok' || !res.data) { p.saving = false; if (res) say(res.message || 'Could not save the policy'); render(); return; }
+      var tranid = res.data.tranid, chain = Promise.resolve(), failed = [];
+      files.forEach(function (f) {
+        chain = chain.then(function () { return readFileAsDataUri(f.file); })
+          .then(function (uri) { return postFull('uploadFile', { resource: 'policies', id: tranid, name: f.name, dataUri: uri }); })
+          .then(function (r) { if (!r || r.status !== 'ok') failed.push(f.name); })
+          .catch(function () { failed.push(f.name); });
+      });
+      chain.then(function () {
+        say('Policy ' + tranid + ' created in NetSuite' + (failed.length ? ' · could not attach ' + failed.join(', ') : ''));
+        finish(tranid, res.data.row);
+      });
+    }).catch(function () { p.saving = false; say('Could not reach NetSuite to save'); render(); });
+  }
+
   /** Motor: NetSuite's Vehicle section - the vehicle insured on the opportunity, and the plan. */
   function qnVehicleCardHtml(sel) {
     var q = S.qn, v = q.v;
@@ -7329,7 +7842,7 @@
     var q = S.fsel && S.fsel.key === key ? String(S.fsel.q || '').trim().toLowerCase() : '';
     if (!q) return opts;
     var words = q.split(/\s+/);
-    return opts.filter(function (o) { var n = String(o.name).toLowerCase(); return words.every(function (w) { return n.indexOf(w) !== -1; }); });
+    return opts.filter(function (o) { var n = (String(o.name) + ' ' + (o.find || '')).toLowerCase().replace(/\s+/g, ' '), nc = n.replace(/\s/g, ''); return words.every(function (w) { return n.indexOf(w) !== -1 || nc.indexOf(w) !== -1; }); });
   }
   function fselHtml(key, opts, val, miss, clearable, label) {
     S.fselOpts = S.fselOpts || {};
@@ -7386,6 +7899,8 @@
       if (['vclass', 'make', 'model', 'variant'].indexOf(vkk) !== -1) onVehChange(vkk);   // models follow the make, and so on
     } else if (key.indexOf('qn:') === 0 && S.qn) {
       qnSet(key.slice(3), id);
+    } else if (key.indexOf('pl:') === 0 && S.pl) {
+      plSet(key.slice(3), id);
     } else if (key.indexOf('crs:') === 0 && S.cra) {
       if (id) S.cra.sc[key.slice(4)] = String(id); else delete S.cra.sc[key.slice(4)];
     } else if (key.indexOf('cra:') === 0 && S.cra) {
@@ -7738,6 +8253,7 @@
     if (S.type === 'opportunities' && fd.variants) return oppNewFormHtml(fd);
     if (S.type === 'specs' && fd.variants) return specNewFormHtml(fd);
     if (S.type === 'quotations') return quoteNewFormHtml();
+    if (S.type === 'policies') return policyNewFormHtml();
     var def = fd.def, v = fd.v;
     var html = '';
     // Motor/Non-Motor is picked in the Type field (see fieldHtml), as on opportunities.
@@ -8087,6 +8603,7 @@
     if (type === 'specs') { saveNewSpec(); return; }
     if (type === 'cra') { saveCra(); return; }
     if (type === 'quotations') { saveNewQuote(); return; }
+    if (type === 'policies') { savePolicy(); return; }
     var pick = function (label) { return S.formVals[type + '|' + (S.formVariant || '-') + '|' + label] || ''; };
     if (isEntityForm(type)) {
       var ltype = segVal('Type');
@@ -9705,6 +10222,15 @@
     }
     if (a === 'fselopen') { var fko = decodeURIComponent(arg); if (!(S.fsel && S.fsel.key === fko)) fselOpen(fko); return; }
     if (a === 'fseltoggle') { var fkt = decodeURIComponent(arg); if (S.fsel && S.fsel.key === fkt) { S.fsel = null; render(); } else fselOpen(fkt); return; }
+    if (a === 'plvar') { plSwitch(arg); render(); return; }
+    if (a === 'plretry') { if (S.pl && S.pl.linkErr) { plLinks(S.pl.linkErr.ask); render(); } return; }
+    if (a === 'plclear') { S.oppLines = []; formLog('All item lines cleared'); render(); return; }
+    if (a === 'pldup') { var dl = (S.oppLines || [])[Number(arg)]; if (dl) { S.oppLines.splice(Number(arg) + 1, 0, Object.assign({}, dl, { fromQuote: false })); formLog('Item copied: ' + dl.item); } render(); return; }
+    if (a === 'pladdon') {
+      if (S.pl) { var ao = String(S.pl.v.addOns || '').split(',').filter(Boolean), ai = ao.indexOf(arg);
+        if (ai === -1) ao.push(arg); else ao.splice(ai, 1); S.pl.v.addOns = ao.join(','); S.pl.picked.addOns = true; }
+      render(); return;
+    }
     if (a === 'qnretry') {
       if (S.qn && S.qn.linkErr) { var qa = S.qn.linkErr.ask; if (qa.entity) S.qn.opps = null; if (qa.opportunity) S.qn.specs = null; qnLinks(qa); render(); }
       return;
@@ -9752,6 +10278,20 @@
         S.qn.v[qk] = v; delete S.qn.pre[qk]; S.qn.picked[qk] = true;
         if (S.qn.missing && v) S.qn.missing = S.qn.missing.filter(function (x) { return !({ date: 'Date', expClose: 'Exp. Close', probability: 'Probability', exchangeRate: 'Exchange Rate' })[qk] || x !== ({ date: 'Date', expClose: 'Exp. Close', probability: 'Probability', exchangeRate: 'Exchange Rate' })[qk]; });
         if (ev.type === 'change' && (qk === 'fleet' || el.type === 'date')) render();
+      }
+      return;
+    }
+    if (path.indexOf('pl.') === 0) {
+      if (S.pl) {
+        var pk = path.slice(3), pp = S.pl;
+        pp.v[pk] = v; delete pp.pre[pk]; pp.picked[pk] = true;
+        if (pp.missing && v) pp.missing = pp.missing.filter(function (x) { return x !== PL_LBL[pk]; });
+        if (ev.type === 'change') {
+          // Expiry follows the start (one year less a day), Posting Period follows the Date.
+          if (pk === 'startDate' && !pp.picked.endDate) { pp.v.endDate = plYearEnd(v); pp.pre.endDate = true; }
+          if (pk === 'date') { if (!pp.picked.startDate) { pp.v.startDate = v; pp.pre.startDate = true; if (!pp.picked.endDate) { pp.v.endDate = plYearEnd(v); pp.pre.endDate = true; } } plPeriodFromDate(); }
+          render();
+        }
       }
       return;
     }

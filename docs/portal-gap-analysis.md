@@ -1,6 +1,6 @@
 # SIB Portal: what to build on each screen
 
-_Version 3.3, updated 16 Dec 2026 (3.3: the New spec slip form is laid out like NetSuite, fills from the opportunity, and has working date boxes; 3.2: Ask AI renamed AskIQ; InsurIQ logo merged from the sandbox; 3.1: header buttons on every screen sit side by side). Version 2 was written on 10 Dec. This version records what has been built since then (commits `f7b08e9` → `2c77998`, by Haya and Nusayhah) and what is still left. Based on SIB's own NetSuite setup in SIB SB (8332859-sb1, subsidiary 11, **Safelane Insurance Brokers Ltd**). The Omnicane portal is used only as the benchmark for how complete a screen should feel._
+_Version 3.4, updated 17 Dec 2026 (3.4: spec slips save Non-Motor slips on the Non-Motor form, Edit opens the full form with attachments, the slip page hides empty boxes; 3.3: the New spec slip form is laid out like NetSuite, fills from the opportunity, and has working date boxes; 3.2: Ask AI renamed AskIQ; InsurIQ logo merged from the sandbox; 3.1: header buttons on every screen sit side by side). Version 2 was written on 10 Dec. This version records what has been built since then (commits `f7b08e9` → `2c77998`, by Haya and Nusayhah) and what is still left. Based on SIB's own NetSuite setup in SIB SB (8332859-sb1, subsidiary 11, **Safelane Insurance Brokers Ltd**). The Omnicane portal is used only as the benchmark for how complete a screen should feel._
 
 ## The idea in one paragraph
 
@@ -180,10 +180,23 @@ See **Part B**.
 - **Everything on the form is saved on the slip**, not only the main fields.
 - The slip page's **History** is a plain timeline, and Items is now called **Premium lines** on a saved slip.
 
+**What changed in 3.4 (17 Dec):**
+- **Non-Motor slips were being saved on the Motor form** (e.g. SPS/SIB/6068), so NetSuite dropped their Non-Motor fields. A slip is now created on NetSuite's own form for its type: *SIB Specification Slip - Motor* or *- Non-Motor*.
+- **The Non-Motor fields are saved**: PO #, Zone, Situation to be insured, Perils Insured, Use of premises, Construction Type & Surroundings, Year of Construction, Others, Security Measures. Before, they were on the form but never sent.
+- **Zone is NetSuite's own list** (North, South… South-West). Perils, Construction Type and Security Measures are NetSuite's Cover Detail options, shown as chips you tick.
+- **Required on a Non-Motor slip:** Zone and Situation to be insured, plus the fields NetSuite's Non-Motor form already marks * (Financial Institutions, Perils, Construction Type, Security Measures; all 154 Non-Motor slips in the sandbox have them).
+- **Document # is no longer shown on the New form**: NetSuite gives the number on save.
+- **Use of premises, Others and Year of Construction stay**: they are on NetSuite's Non-Motor form (37 of its 154 slips use Use of premises), so they were not a portal addition.
+- **Items match NetSuite's columns**: Item, Description, Quantity, Rate, Amount, **Related Item**. The tax columns are gone (spec slips carry no tax lines in NetSuite). The related item comes from the item (e.g. Premium Control - AR → Premium Control - AP), as NetSuite does. On the slip page, Quantity shows as a number, not as money.
+- **Attachments work on slips**: files are saved in the Portal Attachments folder (Specification Slips) and attached to the slip in NetSuite. The slip page lists them.
+- **Edit opens the full form** with every field, the items and the attachments, all editable. Files can be viewed and added there. Items are rewritten in NetSuite only when they were changed.
+- **The slip page shows only what the slip holds**: no more empty boxes with a dash and no unticked Fleet, and a Non-Motor slip shows its own sections (Perils, Construction, Security) instead of Placing/Driver details.
+
 **Still to do:**
 1. **Set Lost needs a "Lost" status** (status C) on the slip type in NetSuite. Checked on 16 Dec: the sandbox still has only Submitted (A) and Won (B). Not added yet, on purpose.
-2. **Check on a real slip** that the driver fields and period dates land in the right NetSuite fields (field ids taken from the field list, not yet seen on a saved slip).
-3. **Nice to have (big win):** send the slip to several insurers, type in or upload each answer, and compare side by side (Omnicane's RFQ idea, for insurers).
+2. **Check on a real Non-Motor slip** in the live portal: create one, then open it in NetSuite and check it is on the Non-Motor form with Zone, Situation, Perils, Construction and Security filled in. Then edit it and add an attachment.
+3. **SPS/SIB/6068** was saved on the Motor form before this fix. Change its form in NetSuite, or make it again from OPP/SIB/4778.
+4. **Nice to have (big win):** send the slip to several insurers, type in or upload each answer, and compare side by side (Omnicane's RFQ idea, for insurers).
 
 ### C9. Quotations. Status: Done
 **What it's for:** the price for the client, which becomes the placing order.

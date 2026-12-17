@@ -241,6 +241,14 @@
   .dot { flex:0 0 8px; height:8px; margin-top:6px; border-radius:50%; }
   /* Spec slip dates: type dd/mm/yyyy or pick on the calendar */
   .dt { position:relative; display:flex; align-items:center; }
+  .ms { display:flex; flex-wrap:wrap; gap:8px; padding:4px 0; border-radius:10px; }
+  .ms.f-miss { outline:2px solid #c74634; outline-offset:4px; }
+  .ms-chip { display:inline-flex; align-items:center; gap:6px; border:1px solid #d9d3cd; background:#fff; color:#3a3633; border-radius:999px; padding:7px 13px; font:inherit; font-size:13px; cursor:pointer; }
+  .ms-chip:hover { border-color:#a39b94; }
+  .ms-chip.on { background:#2f2b28; border-color:#2f2b28; color:#fff; }
+  .ms-chip svg { width:13px; height:13px; }
+  .ms-none, .li-muted { color:#8a837c; font-size:13px; }
+  .li-rel { white-space:nowrap; font-size:13px; }
   .dt .dt-in { padding-right:40px; width:100%; }
   .dt-cal { position:absolute; right:6px; top:50%; transform:translateY(-50%); border:0; background:none; color:#655f5b; cursor:pointer; padding:6px; border-radius:6px; display:flex; }
   .dt-cal:hover { background:#f1efed; color:#161513; }
@@ -1916,8 +1924,8 @@
               T('Posting Period', 's*'),
               T('PO #', 't'),
               T('Memo', 't'),
-              T('Zone', 's'),
-              T('Situation to be insured', 't'),
+              T('Zone', 's*'),
+              T('Situation to be insured', 't*'),
               T('Insurance Type', 's'),
               T('Financial Institutions', 's*')
             ] },
@@ -2789,7 +2797,7 @@
     if (screen === 'record' && liveT(type) && ATTACH_TYPES.indexOf(type) !== -1) {
       loadAttachments(type, id);
       if (type === 'leads') loadLeadRelated(id);
-    } else if (!liveT(type) && screen === 'record' && (type === 'opportunities' || type === 'quotations')) {
+    } else if (!liveT(type) && screen === 'record' && (type === 'opportunities' || type === 'quotations' || type === 'specs')) {
       var dk = attachmentsKey(type, id);
       S.attachments = { key: dk, loading: false, list: S.demoFiles[dk] || (S.demoFiles[dk] = []), error: null, preview: null, maximized: false };
     } else {
@@ -3218,12 +3226,30 @@
           fld('DEPARTMENT', so.dept || '—'), fld('LOCATION', so.location || 'Port Louis')]),
         g('Driver details', [fld('DRIVER NAME', '—'), fld('OCCUPATION', '—'), fld('DATE OF BIRTH', '—'), fld('DRIVER LICENCE NUMBER', '—'), fld('DATE OF ISSUE OF LICENCE', '—')])
       ];
-      // Live, the slip's real lines come from NetSuite (op getRecord); the demo has none.
+      // A slip saved or edited in the demo shows what was entered on the form, in the form's sections.
+      var dsv = S.demoSpecEdits && S.demoSpecEdits[r.id];
+      if (dsv) {
+        var dvar = FORMS.specs.variants[dsv.Type === 'Non-Motor' ? 'Non-Motor' : 'Motor'];
+        var dseen = {};
+        groups = dvar.sections.map(function (sec) {
+          return g(sec.title, (sec.fields || []).filter(function (f) {
+            if (f.label === 'Custom Form' || f.label === 'Created By' || dseen[f.label]) return false;
+            dseen[f.label] = 1; return true;
+          }).map(function (f) {
+            if (f.label === 'Document #') return fld('DOCUMENT #', r.id);
+            if (f.label === 'Type') return fld('TYPE', dsv.Type);
+            if (f.label === 'Opportunity') return lnk('OPPORTUNITY', dsv.Opportunity, 'opportunities');
+            return fld(f.label.toUpperCase(), specDemoText(f.label, dsv[f.label]));
+          }));
+        });
+      }
+      var dlines = (S.demoSpecLines && S.demoSpecLines[r.id]) || [];
       var dq = by('quotations', 'spec', r.id);
       var dh = { audit: [], notes: [{ date: (r.created || '') + ' 09:00', user: r.rep || 'K. Dowlut', type: 'Create' }] };
       if (/won/i.test(r.status)) dh.notes.push({ date: (r.created || '') + ' 15:30', user: r.rep || 'K. Dowlut', field: 'Status', from: 'Submitted', to: 'Won' });
       subs = specTabs([
-        { title:'Items', cols:['Item','Description','Amount'], rows: [], empty: '' },
+        { title:'Items', cols:['Item','Description','Quantity','Rate','Amount','Related Item'],
+          rows: dlines.map(function (l) { return [l.item, l.description || '', String(l.qty || ''), l.rate ? money2(numOf(l.rate)) : '', money(numOf(l.amount)), l.relatedItem || ''];  }), empty: '' },
         { title:'Cover details', cols:['Cover','Sum Insured','Rate','Premium'], rows: [],
           empty: 'Sample data has no cover lines. Live, the slip\'s lines are read from NetSuite.' },
         { title:'Quotations' + (dq.length ? ' (' + dq.length + ')' : ''), cols:['Estimate #','Stage','Total'],
@@ -4165,7 +4191,17 @@
 
   /** The New spec slip's dropdowns: NetSuite's own lists live, small sample lists in the demo. */
   var SPEC_SELECTS = { 'Class': 1, 'Status': 1, 'Posting Period': 1, 'Insurance Type': 1, 'Financial Institutions': 1, 'Plan': 1,
-    'Claim History': 1, 'Sales Rep': 1, 'Partner': 1, 'Subsidiary': 1, 'Department': 1, 'Location': 1, 'Vehicle': 1 };
+    'Claim History': 1, 'Sales Rep': 1, 'Partner': 1, 'Subsidiary': 1, 'Department': 1, 'Location': 1, 'Vehicle': 1, 'Zone': 1 };
+  // Non-Motor multiple-selects (NetSuite's Cover Detail records): tick as many as apply.
+  var SPEC_MULTIS = { 'Perils Insured': 1, 'Contruction Type & Surroundings': 1, 'Security Measures': 1 };
+  // Spec slip fields saved by label (lib/portal_specs.js FORM_FIELDS).
+  var SPEC_FIELDS = ['Fleet', 'Class', 'Status', 'Posting Period', 'Insurance Type', 'Expiry Insurer Name', 'Financial Institutions', 'Vehicle', 'RTO Num',
+    'Plan', 'Claim History', 'Fleet Rate', 'Fleet Minimum Rate', 'Sales Rep', 'Partner', 'Subsidiary', 'Department', 'Location',
+    'Driver Name', 'Occupation', 'Date of Birth', 'Driver Licence Number', 'Date of Issue of Licence',
+    'PO #', 'Zone', 'Situation to be insured', 'Use of premises', 'Year of Construction', 'Others',
+    'Perils Insured', 'Contruction Type & Surroundings', 'Security Measures'];
+  // Required on the Non-Motor form (NetSuite's Non-Motor slips always have these).
+  var SPEC_NM_REQUIRED = ['Zone', 'Situation to be insured', 'Financial Institutions', 'Perils Insured', 'Contruction Type & Surroundings', 'Security Measures'];
   function specFormOpts() {
     if (S.specFormOpts) return S.specFormOpts;
     if (!LIVE || !liveT('specs')) {
@@ -4182,7 +4218,13 @@
         'Department': uniq(ops.map(function (o) { return o.dept; }).concat(DEMO_CREATE_OPTS.dept.map(function (o) { return o.name; }))),
         'Location': uniq(ops.map(function (o) { return o.location; }).concat(['Port Louis'])),
         'Subsidiary': uniq(['Safelane Insurance Brokers Ltd']),
-        'Plan': [], 'Partner': [], 'Financial Institutions': []
+        'Plan': [], 'Partner': [],
+        'Financial Institutions': [{ id: '1', name: 'Hong Kong & Shanghai Banking Corporation Ltd' }, { id: '2', name: 'The Mauritius Commercial Bank Ltd' }, { id: '3', name: 'SBM Bank (Mauritius) Ltd' }, { id: '4', name: 'None' }],
+        'Zone': ['North', 'South', 'East', 'West', 'North-East', 'North-West', 'South-East', 'South-West'].map(function (n, i) { return { id: String(i + 1), name: n }; }),
+        'Perils Insured': [{ id: '6', name: 'Breakage' }, { id: '11', name: 'Earthquake / Volcanic eruption' }, { id: '12', name: 'Entry of rainwater' }, { id: '32', name: 'Property left is unoccupied' }],
+        'Contruction Type & Surroundings': [{ id: '5', name: 'Appartment' }, { id: '24', name: 'House' }, { id: '31', name: 'Primary' }, { id: '36', name: 'Secondary' }],
+        'Security Measures': [{ id: '15', name: 'Fire Alarm' }, { id: '17', name: 'Fire extinguishers' }, { id: '37', name: 'Smoke detector' },
+          { id: '21', name: 'Full time security guard on site' }, { id: '33', name: 'Roller shutters / security doors / burglar bars' }]
       };
       return S.specFormOpts;
     }
@@ -4205,6 +4247,35 @@
     }
     var miss = S.formMissing && !val && S.formMissing.indexOf(f.label) !== -1;
     return '<div style="min-width:0"' + (S.formPre[key] && val ? ' class="f-prewrap"' : '') + '>' + lbl + fselHtml('f:' + key, opts, val, miss, f.type.slice(-1) !== '*', f.label) + '</div>';
+  }
+
+  /** Demo slip page: a saved form value as text (list names for ids, dd/mm/yyyy for dates). */
+  function specDemoText(label, v) {
+    if (v === undefined || v === null || v === '' || v === false) return '';
+    if (v === true) return 'Yes';
+    var lists = specFormOpts() || {};
+    var nameOf = function (id) { var o = (lists[label] || []).filter(function (x) { return String(x.id) === String(id); })[0]; return o ? o.name : id; };
+    if (SPEC_MULTIS[label]) return String(v).split(',').filter(Boolean).map(nameOf).join(', ');
+    if (SPEC_SELECTS[label]) return nameOf(v);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return dmyFromIso(v);
+    if (label === 'Premium' || label === 'Sum Insured') return money(numOf(v));
+    return String(v);
+  }
+
+  /** A spec slip multiple-select: NetSuite's options as chips; click to tick or untick. Saved as a list of ids. */
+  function specMultiHtml(f, key, val, lbl) {
+    var all = specFormOpts();
+    if (!all) return '<div style="min-width:0;grid-column:1/-1">' + lbl + ldField() + '</div>';
+    var on = String(val || '').split(',').filter(Boolean);
+    var opts = (all[f.label] || []).slice();
+    on.forEach(function (id) { if (!opts.some(function (o) { return String(o.id) === id; })) opts.push({ id: id, name: (S.specNames && S.specNames[f.label + '|' + id]) || id }); });
+    var miss = S.formMissing && !on.length && S.formMissing.indexOf(f.label) !== -1;
+    return '<div style="min-width:0;grid-column:1/-1">' + lbl + '<div class="ms' + (miss ? ' f-miss' : '') + '">' +
+      (opts.length ? opts.map(function (o) {
+        var picked = on.indexOf(String(o.id)) !== -1;
+        return '<button type="button" class="ms-chip' + (picked ? ' on' : '') + '" aria-pressed="' + picked + '" ' + act('specmulti', encodeURIComponent(key) + '|' + o.id) + '>' +
+          (picked ? ICON.check : '') + esc(o.name) + '</button>';
+      }).join('') : '<span class="ms-none">No options in NetSuite.</span>') + '</div></div>';
   }
 
   /** Date on the spec slip: type dd/mm/yyyy (slashes go in by themselves) or pick it on the calendar. */
@@ -4422,7 +4493,7 @@
      and its notes/calls/tasks/emails.
      ============================================================ */
   // Attachments are wired for these record types (lib/portal_files.js).
-  var ATTACH_TYPES = ['leads', 'prospects', 'customers', 'opportunities', 'quotations'];
+  var ATTACH_TYPES = ['leads', 'prospects', 'customers', 'opportunities', 'quotations', 'specs'];
 
   function isPendingApproval(p) { return /pending (supervisor )?approval/i.test(String((p && p.status) || '')); }
 
@@ -4744,39 +4815,109 @@
   }
 
   /** Edit a saved spec slip: insurer, amounts, period of insurance and memo, read from NetSuite first. */
+  /** Labels on the spec slip form for the current type (Motor or Non-Motor). */
+  function specShownLabels() {
+    var fd = formDef(), out = {};
+    ((fd && fd.v.sections) || []).forEach(function (sec) { (sec.fields || []).forEach(function (f) { out[f.label] = 1; }); });
+    return out;
+  }
+
+  /**
+   * Edit opens the same form as New, filled with everything on the slip
+   * (live: read from NetSuite), its items and its attachments. Files added
+   * here are attached straight away; Save writes every field and the items.
+   */
   function openSpecEdit() {
     var r = rec(); if (!r) return;
-    var lists = { insurer: [] };
-    var fields = [{ key: 'insurer', label: 'Insurer', type: 'select', required: true, options: function () { return lists.insurer; } },
-      { key: 'premium', label: 'Premium', type: 'number' }, { key: 'sumInsured', label: 'Sum insured', type: 'number' },
-      { key: 'startDate', label: 'Period of insurance start', type: 'date' }, { key: 'endDate', label: 'Period of insurance end', type: 'date' },
-      { key: 'memo', label: 'Memo', type: 'textarea' }];
-    S.modal = { kind: 'specedit', type: 'specs', id: r.id, title: 'Edit — ' + r.id, ok: 'Save', fields: fields, values: {}, busy: true,
-      desc: 'Changes are saved on the slip in NetSuite.' };
+    var id = r.id;
+    openForm('specs');
+    S.specEdit = { id: id, loading: LIVE && liveT('specs'), insurerId: '' };
+    S.formFrom = null;
+    S.formPre = {};
+    var apply = function (vals, names, lines) {
+      var type = vals.Type === 'Non-Motor' ? 'Non-Motor' : 'Motor';
+      S.formVariant = type;
+      S.formVals = {};   // the slip's own values only
+      Object.keys(vals).forEach(function (label) {
+        if (/^(Type|customerId|insurerId)$/.test(label)) return;
+        var x = vals[label];
+        if (x === '' || x === null || x === undefined) return;
+        S.formVals[fKey(label)] = Array.isArray(x) ? x.join(',') : x;
+        if (names && names[label]) { S.specNames[label + '|' + x] = names[label]; }
+      });
+      S.cbIds = { Customer: vals.customerId || '', Insurer: vals.insurerId || '' };
+      S.specEdit.insurerId = vals.insurerId || '';
+      S.oppLines = (lines || []).map(function (l) { return Object.assign({ units: '' }, l); });
+      S.specEdit.lines0 = specLinesSig(S.oppLines);
+    };
+    if (!LIVE || !liveT('specs')) {
+      // Demo: the sample slip's values.
+      var so = (S.data.opportunities || []).filter(function (o) { return o.id === r.opportunity; })[0] || {};
+      var dv = S.demoSpecEdits && S.demoSpecEdits[id] ? S.demoSpecEdits[id] : {
+        Type: /non/i.test(r.type || '') ? 'Non-Motor' : 'Motor', Customer: r.name, Opportunity: r.opportunity, Insurer: r.insurer,
+        Status: /won/i.test(r.status || '') ? 'Won' : 'Submitted', Date: isoFromDmy(r.created || '') || isoDay(new Date()),
+        Premium: r.premium ? String(r.premium) : '', 'Sum Insured': r.sumInsured ? String(r.sumInsured) : '',
+        'Sales Rep': so.rep || '', Department: so.dept || '', Location: so.location || 'Port Louis', Subsidiary: 'Safelane Insurance Brokers Ltd' };
+      var dl = S.demoSpecLines && S.demoSpecLines[id] ? S.demoSpecLines[id] : [];
+      apply(dv, {}, dl);
+      var dk = attachmentsKey('specs', id);
+      S.attachments = { key: dk, loading: false, list: S.demoFiles[dk] || (S.demoFiles[dk] = []), error: null, preview: null, maximized: false };
+      formLog('Editing ' + id);
+      render();
+      return;
+    }
+    loadAttachments('specs', id);
     render();
-    post('specEdit', { id: r.id }).then(function (d) {
-      if (!S.modal || S.modal.kind !== 'specedit') return;
-      if (!d) { closeModal(); render(); return; }
-      lists.insurer = (d.lists && d.lists.insurer) || [];
-      S.modal.values = d.values || {}; S.modal.busy = false; render();
+    post('specEdit', { id: id }).then(function (d) {
+      if (!S.specEdit || S.specEdit.id !== id) return;
+      S.specEdit.loading = false;
+      if (!d || !d.values) { say('Could not open ' + id + ' for editing'); go('record', 'specs', id); render(); return; }
+      apply(d.values, d.names || {}, d.lines || []);
+      formLog('Editing ' + id);
+      render();
     });
   }
 
-  function saveSpecEdit() {
-    var m = S.modal;
-    if (m.values.startDate && m.values.endDate && m.values.endDate < m.values.startDate) { say('The end date is before the start date'); return; }
-    m.busy = true; render();
-    postFull('specUpdate', { id: m.id, values: m.values }).then(function (res) {
-      if (!res || res.status !== 'ok') { if (S.modal) S.modal.busy = false; if (res) say(res.message || 'Could not save'); render(); return; }
+  function specLinesSig(lines) {
+    return JSON.stringify((lines || []).map(function (l) { return [String(l.itemId), String(l.description || ''), numOf(l.qty), numOf(l.rate), numOf(l.amount)]; }));
+  }
+
+  /** Save the Edit form: every field goes to the slip in NetSuite; the items only when they were changed. */
+  function saveSpecChanges(values, lines) {
+    var id = S.specEdit.id;
+    var back = function () { S.specEdit = null; go('record', 'specs', id); render(); };
+    if (!LIVE || !liveT('specs')) {
+      var row = (S.data.specs || []).filter(function (r) { return r.id === id; })[0];
+      var keep = {};
+      Object.keys(S.formVals).forEach(function (k) { var pre = 'specs|' + S.formVariant + '|'; if (k.indexOf(pre) === 0) keep[k.slice(pre.length)] = S.formVals[k]; });
+      keep.Type = S.formVariant;
+      S.demoSpecEdits = S.demoSpecEdits || {}; S.demoSpecEdits[id] = keep;
+      S.demoSpecLines = S.demoSpecLines || {}; S.demoSpecLines[id] = (S.oppLines || []).slice();
+      if (row) {
+        row.insurer = keep.Insurer || row.insurer; row.name = keep.Customer || row.name; row.type = S.formVariant;
+        row.premium = numOf(keep.Premium) || linesTotal() || row.premium; row.sumInsured = numOf(keep['Sum Insured']) || row.sumInsured;
+        if (keep.Status) row.status = keep.Status;
+      }
+      say(id + ' saved (demo: not sent to NetSuite)');
+      back();
+      return;
+    }
+    S.formSaving = true; render();
+    var body = { id: id, values: values };
+    if (specLinesSig(S.oppLines) !== S.specEdit.lines0) body.lines = lines;
+    postFull('specUpdate', body).then(function (res) {
+      S.formSaving = false;
+      if (!res || res.status !== 'ok') { if (res) say(res.message || 'Could not save ' + id); render(); return; }
       if (res.data) {
         var list = S.data.specs || [];
-        for (var i = 0; i < list.length; i++) if (list[i].id === m.id) { list[i] = Object.assign({}, list[i], res.data); break; }
+        for (var i = 0; i < list.length; i++) if (list[i].id === id) { list[i] = Object.assign({}, list[i], res.data); break; }
       }
-      closeModal();
-      say(m.id + ' saved');
-      loadRecord('specs', m.id, true);
+      say(id + ' saved in NetSuite');
+      S.specEdit = null;
+      go('record', 'specs', id);
+      loadRecord('specs', id, true);
       render();
-    });
+    }).catch(function () { S.formSaving = false; say('Could not reach NetSuite to save'); render(); });
   }
 
   function openEmail(type, r) {
@@ -5730,7 +5871,7 @@
     S.formVariant = def.variants ? Object.keys(def.variants)[0] : null;
     S.formSaving = false;
     window.scrollTo(0, 0);
-    S.cb = {}; S.cbIds = {}; S.specMore = false; S.dtRaw = {}; S.specFilling = null; S.specNames = {};
+    S.cb = {}; S.cbIds = {}; S.specMore = false; S.dtRaw = {}; S.specFilling = null; S.specNames = {}; S.specEdit = null;
     if (type === 'opportunities') { S.oppAuto = {}; oppCreateOpts(); applyOppDefaults(); }
     if (type === 'specs') specDefaults();
     if (type === 'cra') craInit(opt && opt.client);
@@ -5807,6 +5948,7 @@
     if (S.screen === 'form' && CB_FIELDS[S.type] && CB_FIELDS[S.type][f.label]) return cbHtml(f, lbl());
     if (S.screen === 'form' && S.type === 'specs' && t === 'd') return specDateHtml(key, val, lbl(), S.formMissing && !val && S.formMissing.indexOf(f.label) !== -1);
     if (S.screen === 'form' && S.type === 'specs' && t === 's' && SPEC_SELECTS[f.label]) return specSelectHtml(f, key, val, lbl());
+    if (S.screen === 'form' && S.type === 'specs' && t === 'm' && SPEC_MULTIS[f.label]) return specMultiHtml(f, key, val, lbl());
     if (S.screen === 'form' && S.type === 'opportunities' && f.label === 'Subsidiary') {
       // Always Safelane Insurance Brokers Ltd: filled in and greyed (its id 11 is what is saved).
       var so = (oppCreateOpts() || {}).subsidiary || [];
@@ -5999,11 +6141,11 @@
      ============================================================ */
   // SIB's sales items as NetSuite has them (subsidiary 11), for sample mode.
   var DEMO_ITEMS = [
-    { id: '4844', code: 'Premium Control - AR', name: 'Basic Premium', type: 'Service', description: 'Basic Premium', price: '', taxCode: '12' },
-    { id: '4843', code: 'Policy Fee - AR', name: 'Policy Fee', type: 'Service', description: 'Policy Fee', price: '', taxCode: '12' },
+    { id: '4844', code: 'Premium Control - AR', name: 'Basic Premium', type: 'Service', description: 'Basic Premium', price: '', taxCode: '12', relatedItemId: '4849', relatedItem: 'Premium Control - AP' },
+    { id: '4843', code: 'Policy Fee - AR', name: 'Policy Fee', type: 'Service', description: 'Policy Fee', price: '', taxCode: '12', relatedItemId: '4848', relatedItem: 'Policy Fee - AP' },
     { id: '4851', code: 'Brokerage Fee', name: 'Brokerage Fee', type: 'Service', description: 'Brokerage Fee', price: 391.30434783, taxCode: '14' },
-    { id: '4841', code: 'FSC Fee - AR', name: 'FSC Fee', type: 'Service', description: 'FSC Fee', price: '', taxCode: '12' },
-    { id: '4842', code: 'Hit and Run Fee - AR', name: 'Hit and Run Fee', type: 'Service', description: 'Hit and Run Fee', price: '', taxCode: '12' },
+    { id: '4841', code: 'FSC Fee - AR', name: 'FSC Fee', type: 'Service', description: 'FSC Fee', price: '', taxCode: '12', relatedItemId: '4846', relatedItem: 'FSC Fee - AP' },
+    { id: '4842', code: 'Hit and Run Fee - AR', name: 'Hit and Run Fee', type: 'Service', description: 'Hit and Run Fee', price: '', taxCode: '12', relatedItemId: '4847', relatedItem: 'Hit and Run Fee - AP' },
     { id: '8128', code: 'Medical Premium Control - AR', name: 'Medical Premium Control - AR', type: 'Service', description: 'Medical Premium', price: '', taxCode: '33' },
     { id: '8751', code: 'COMM001', name: 'Commission Medical', type: 'Service', description: 'Commission medical', price: '', taxCode: '33' },
     { id: '8750', code: 'DISC001', name: 'Discount 5%', type: 'Discount', description: 'Discount 5%', price: -5, taxCode: '33' },
@@ -6048,7 +6190,8 @@
     var q = qty === undefined || qty === '' ? '1' : String(qty);
     var rate = itemIsPct(i) || i.price === '' || i.price === null ? '' : Number(i.price).toFixed(2);
     return { itemId: i.id, item: i.name, code: i.code, description: i.description || i.name, qty: q, units: '',
-      rate: rate, amount: rate === '' ? '' : (numOf(q) * numOf(rate)).toFixed(2), tax: i.taxCode || '' };
+      rate: rate, amount: rate === '' ? '' : (numOf(q) * numOf(rate)).toFixed(2), tax: i.taxCode || '',
+      relatedItemId: i.relatedItemId || '', relatedItem: i.relatedItem || '' };
   }
   function lineCalc(l) {
     var amt = numOf(l.amount), tax = amt * taxRate(l.tax);
@@ -6125,7 +6268,7 @@
             '<button type="button" class="ent-arrow" tabindex="-1" aria-label="Show the list" ' + act('imddtoggle') + '>' +
               '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>' + dd + '</div>' +
           '<div class="im-hint">' + (m.item ? 'Filled from the item in NetSuite where it has the detail' +
-              (m.item.taxCode && taxName(m.item.taxCode) ? ' · Tax code ' + esc(taxName(m.item.taxCode)) : '') + (itemPriceText(m.item) ? ' · Rate ' + esc(itemPriceText(m.item)) : ' · No price set on this item') : 'Display name: <b>—</b>') + '</div>' +
+              (S.type !== 'specs' && m.item.taxCode && taxName(m.item.taxCode) ? ' · Tax code ' + esc(taxName(m.item.taxCode)) : '') + (itemPriceText(m.item) ? ' · Rate ' + esc(itemPriceText(m.item)) : ' · No price set on this item') : 'Display name: <b>—</b>') + '</div>' +
           '<label class="im-l">Description</label><input class="fld f-in' + (m.pre.desc ? ' f-pre' : '') + '" data-bind="im.desc" value="' + esc(m.desc) + '">' +
           '<div class="im-row"><div><label class="im-l">Quantity</label><input class="fld f-in li-num" data-bind="im.qty" value="' + esc(m.qty) + '"></div>' +
             '<div><label class="im-l">Units</label><select class="fld f-in' + (m.pre.units ? ' f-pre' : '') + '" data-bind="im.units">' + LINE_UNITS.concat(m.units && LINE_UNITS.indexOf(m.units) === -1 ? [m.units] : []).map(function (o) {
@@ -6572,12 +6715,14 @@
       insurer: ids.Insurer || '', date: pick('Date'), startDate: pick('Period of Insurance Start Date'),
       endDate: pick('Period of Insurance End Date'), premium: pick('Premium'), sumInsured: pick('Sum Insured'), memo: pick('Memo'), fields: {}
     };
-    ['Fleet', 'Class', 'Status', 'Posting Period', 'Insurance Type', 'Expiry Insurer Name', 'Financial Institutions', 'Vehicle', 'RTO Num',
-      'Plan', 'Claim History', 'Fleet Rate', 'Fleet Minimum Rate', 'Sales Rep', 'Partner', 'Subsidiary', 'Department', 'Location',
-      'Driver Name', 'Occupation', 'Date of Birth', 'Driver Licence Number', 'Date of Issue of Licence'].forEach(function (l) {
+    var shown = specShownLabels();
+    SPEC_FIELDS.forEach(function (l) {
+      if (!shown[l]) return;   // only what is on this type's form (Motor or Non-Motor)
       var x = S.formVals[fKey(l)];
-      if (x !== undefined && x !== '' && x !== null) values.fields[l] = x;
+      if (S.specEdit) values.fields[l] = x === undefined || x === null ? '' : x;   // editing: an emptied box clears the field
+      else if (x !== undefined && x !== '' && x !== null) values.fields[l] = x;
     });
+    if (S.specEdit) { values.insurer = ids.Insurer || S.specEdit.insurerId || ''; }
     if (S.dtRaw && Object.keys(S.dtRaw).some(function (k) { return k.indexOf(S.type + '|') === 0 && S.dtRaw[k] && !isoFromDmy(S.dtRaw[k]); })) {
       say('A date is not in dd/mm/yyyy: please correct the red box'); render(); return;
     }
@@ -6588,12 +6733,14 @@
     if (!values.date) missing.push('Date');
     if (!values.startDate) missing.push('Period of Insurance Start Date');
     if (!values.endDate) missing.push('Period of Insurance End Date');
+    if (values.type === 'Non-Motor') SPEC_NM_REQUIRED.forEach(function (l) { if (!String(pick(l)).trim()) missing.push(l); });
     if (values.startDate && values.endDate && values.endDate < values.startDate) missing.push('an end date after the start date');
     if (missing.length) { S.formMissing = missing; say('Please fill in: ' + missing.join(', ')); render(); return; }
     S.formMissing = null;
     var lines = (S.oppLines || []).map(function (l) {
-      return { itemId: l.itemId, qty: l.qty, rate: l.rate, amount: l.amount, description: l.description, taxCode: l.tax };
+      return { itemId: l.itemId, qty: l.qty, rate: l.rate, amount: l.amount, description: l.description, relatedItemId: l.relatedItemId || '' };
     });
+    if (S.specEdit) { saveSpecChanges(values, lines); return; }
     var files = S.formFiles.slice();
     var finish = function (tranid, row) {
       S.formSaving = false;
@@ -6611,6 +6758,11 @@
       var tranid = 'SPS/SIB/' + (n + 1);
       var opp = (S.data.opportunities || []).filter(function (r) { return r.id === values.opportunity; })[0] || {};
       var prem = numOf(values.premium) || linesTotal();
+      var kept = {}, kp = 'specs|' + S.formVariant + '|';
+      Object.keys(S.formVals).forEach(function (k) { if (k.indexOf(kp) === 0) kept[k.slice(kp.length)] = S.formVals[k]; });
+      kept.Type = S.formVariant;
+      S.demoSpecEdits = S.demoSpecEdits || {}; S.demoSpecEdits[tranid] = kept;
+      S.demoSpecLines = S.demoSpecLines || {}; S.demoSpecLines[tranid] = (S.oppLines || []).slice();
       finish(tranid, { id: tranid, name: pick('Customer'), policyClass: opp.policyClass || pick('Class') || '-', insurer: pick('Insurer'),
         status: 'Submitted', premium: prem, sumInsured: numOf(values.sumInsured), opportunity: values.opportunity, type: values.type,
         created: values.date.split('-').reverse().join('/') });
@@ -6692,12 +6844,13 @@
    *    show for a fleet.
    */
   // New spec slip: NetSuite's sections in NetSuite's order. Custom Form follows Type, so it is not shown.
-  var SPEC_SKIP = { 'Custom Form': 1, 'Created By': 1 };
+  var SPEC_SKIP = { 'Custom Form': 1, 'Created By': 1, 'Document #': 1 };
 
   function specNewFormHtml(fd) {
     var v = fd.v, secs = v.sections || [];
     var used = {};
     var main = '';
+    if (S.specEdit && S.specEdit.loading) return '<div class="card"><div class="empty">' + ldHtml('Opening ' + S.specEdit.id + ' from NetSuite…') + '</div></div>';
     if (S.specFilling) main += '<div class="note" style="margin-bottom:16px">Filling in from opportunity ' + esc(S.specFilling) + ' in NetSuite…</div>';
     secs.forEach(function (sec, si) {
       var inner = (sec.fields || []).filter(function (f) {
@@ -6706,7 +6859,7 @@
       }).map(fieldHtml).join('');
       if (!inner) return;
       main += '<div class="card onf-card"><div class="onf-h">' + esc(sec.title) +
-        (si === 0 ? '<span class="onf-sub">Pick the opportunity: it fills the slip. Shaded fields came from it and can be changed.</span>' : '') +
+        (si === 0 ? '<span class="onf-sub">' + (S.specEdit ? 'Every field can be changed. Save writes them to the slip in NetSuite.' : 'Pick the opportunity: it fills the slip. Shaded fields came from it and can be changed.') + '</span>' : '') +
         '</div><div class="onf-grid">' + inner + '</div></div>';
     });
     main += specLinesCardHtml();
@@ -6720,15 +6873,18 @@
         row('Type', S.formVariant) + row('Customer', val('Customer')) + row('Opportunity', val('Opportunity')) +
         row('Insurer', val('Insurer')) +
         row('Cover', from ? dmyFromIso(from) + (to ? ' – ' + dmyFromIso(to) : '') : '') +
-        '<div class="onf-sum-note">Document # is generated when you save.</div>' +
+        (S.specEdit ? '' : '<div class="onf-sum-note">Document # is generated when you save.</div>') +
         (S.formMissing && S.formMissing.length ? '<div class="onf-miss">Please fill in: ' + esc(S.formMissing.join(', ')) + '</div>' : '') +
-        '<button class="btn onf-save" ' + act('save') + (S.formSaving ? ' disabled' : '') + '>' + (S.formSaving ? 'Saving to NetSuite…' : 'Save slip') + '</button>' +
-        (S.formFrom
+        '<button class="btn onf-save" ' + act('save') + (S.formSaving ? ' disabled' : '') + '>' + (S.formSaving ? 'Saving to NetSuite…' : S.specEdit ? 'Save changes' : 'Save slip') + '</button>' +
+        (S.specEdit
+          ? '<button class="btn-2 onf-save" ' + act('speceditcancel') + '>Cancel</button>'
+          : S.formFrom
           ? '<button class="btn-2 onf-save" ' + act('open', 'opportunities|' + S.formFrom) + '>Cancel</button>'
           : '<button class="btn-2 onf-save" ' + act('nav', 'list|specs') + '>Cancel</button>') +
         '<div class="onf-sum-note" style="margin-bottom:0">Everything on this form is saved on the slip in NetSuite. Cover details, notes and emails are on the slip once it is saved.</div>' +
       '</div>';
-    return '<div class="onf"><div class="onf-main">' + main + '</div><div class="onf-side">' + side + formSideCardsHtml() + '</div></div>' + itemModalHtml();
+    var sideCards = S.specEdit ? filesCardHtml('specs', S.specEdit.id, true, 'No attachments yet. Drop files above to add them.') : formSideCardsHtml();
+    return '<div class="onf"><div class="onf-main">' + main + '</div><div class="onf-side">' + side + sideCards + '</div></div>' + itemModalHtml();
   }
 
   /* ---------------- New quotation (NetSuite estimate) ----------------
@@ -7128,9 +7284,32 @@
   }
 
   /** The slip's premium lines: same editor and NetSuite item list as New opportunity. No lines = the opportunity's lines are copied. */
+  /** The slip's Items, with NetSuite's columns (no tax: spec slips carry none). Related Item comes from the item, as in NetSuite. */
   function specLinesCardHtml() {
-    return lineItemsCardHtml({ lineHeader: [] }, 'Items') +
-      (S.oppLines && S.oppLines.length ? '' : '<div class="onf-sub" style="margin:-8px 4px 0">No items: pick the opportunity to bring its items, or add them here.</div>');
+    var lines = S.oppLines || [];
+    var cell = function (i, k, cls, ph) {
+      return '<input class="li-in' + (cls ? ' ' + cls : '') + '" data-bind="ol.' + i + '.' + k + '" value="' + esc(lines[i][k] || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>';
+    };
+    var head = ['Item <i>*</i>', 'Description', 'Quantity', 'Rate', 'Amount', 'Related Item', ''];
+    var rows = lines.length ? lines.map(function (l, i) {
+      var rel = l.relatedItem || ((itemById(l.itemId) || {}).relatedItem) || '';
+      return '<tr><td class="li-item"><b>' + esc(l.item) + '</b><small>' + esc(l.code && l.code !== l.item ? l.code : '') + '</small></td>' +
+        '<td>' + cell(i, 'description', 'li-wide') + '</td>' +
+        '<td>' + cell(i, 'qty', 'li-num li-qty') + '</td>' +
+        '<td>' + cell(i, 'rate', 'li-num', '0.00') + '</td>' +
+        '<td>' + cell(i, 'amount', 'li-num', '0.00') + '</td>' +
+        '<td class="li-rel">' + (rel ? esc(rel) : '<span class="li-muted">Set by NetSuite</span>') + '</td>' +
+        '<td><button class="li-rm" ' + act('olrm', String(i)) + ' title="Remove line" aria-label="Remove line">&times;</button></td></tr>';
+    }).join('') : '<tr><td colspan="' + head.length + '" class="li-empty">No items yet. Pick the opportunity to bring its items, or use Add item.</td></tr>';
+    return '<div class="card onf-card li-card">' +
+      '<div class="li-h"><div class="onf-h" style="margin:0">Items</div><div class="li-acts">' +
+        '<button class="btn-2 li-btn" ' + act('imopen', 'multi') + '>' + ICON.grid + 'Add multiple</button>' +
+        '<button class="btn-2 li-btn" ' + act('imopen', 'one') + '>' + ICON.plus + 'Add item</button></div></div>' +
+      '<div class="li-box"><div class="opp-scroll li-scroll"><table class="li-tbl"><thead><tr>' +
+        head.map(function (h) { return '<th>' + h + '</th>'; }).join('') +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="li-foot"><span></span><div class="li-tot"><span>Total</span><b>' + money2(linesTotal()) + '</b></div></div></div>' +
+      '</div>';
   }
 
   /* ---------------- Type-ahead dropdown (customer form) ----------------
@@ -8226,7 +8405,8 @@
         u.push(SEP + '<span class="cur">New Vehicle Insured</span>');
       } else if (S.screen === 'record' || S.screen === 'form') {
         u.push(SEP + '<button ' + act('nav','list|' + S.type) + '>' + esc(TITLES[S.type]) + '</button>');
-        u.push(SEP + '<span class="cur">' + esc(S.screen === 'form' ? (S.custEdit ? 'Edit ' + S.custEdit.id : 'New ' + SINGULAR[S.type]) : S.id) + '</span>');
+        if (S.screen === 'form' && S.type === 'specs' && S.specEdit) u.push(SEP + '<button ' + act('open', 'specs|' + S.specEdit.id) + '>' + esc(S.specEdit.id) + '</button>');
+        u.push(SEP + '<span class="cur">' + esc(S.screen === 'form' ? (S.custEdit ? 'Edit ' + S.custEdit.id : S.type === 'specs' && S.specEdit ? 'Edit' : 'New ' + SINGULAR[S.type]) : S.id) + '</span>');
       } else {
         u.push(SEP + '<span class="cur">' + esc(headingFor().title) + '</span>');
       }
@@ -8259,6 +8439,7 @@
         var fd = formDef();
         var ft = (fd && fd.def.title) || SINGULAR[S.type] || 'record';
         if (isEntityForm(S.type) && S.custEdit) return { title: ft, heading: 'Edit ' + SINGULAR[S.type].toLowerCase() + ' ' + S.custEdit.id, sub: 'Changes are saved to NetSuite. Fields marked * are required.' };
+        if (S.type === 'specs' && S.specEdit) return { title: ft, heading: 'Edit ' + S.specEdit.id, sub: 'Changes are saved on the slip in NetSuite. Fields marked * are required.' };
         return { title: ft, heading: 'New ' + ft.toLowerCase(),
           sub: (S.formFrom ? 'From ' + S.formFrom + ' · grey fields were filled in from the opportunity. '
             : S.formFromLead ? 'Converting ' + S.formFromLead + ' · the lead, sales rep, department and location are filled in. ' : '') + 'Fields marked * are required.' };
@@ -8493,6 +8674,13 @@
     if (S.type === 'opportunities') return oppRecordHtml(r);
     var det = liveT(S.type) ? liveDetail(S.type, r) : detail(r);
     if (S.type === 'quotations') return quoteRecordHtml(r, det);
+    if (S.type === 'specs') {
+      // A slip shows what it holds: empty boxes are left off, and a section with nothing in it is not shown.
+      var blank = function (f) { return !f.html && (f.value === '' || f.value === null || f.value === undefined || f.value === '—' || f.value === '-'); };
+      det = Object.assign({}, det, { groups: det.groups.map(function (g) {
+        return g.loading ? g : Object.assign({}, g, { fields: (g.fields || []).filter(function (f) { return !blank(f); }) });
+      }).filter(function (g) { return g.loading || g.fields.length; }) });
+    }
     var tabIdx = Math.min(S.tab, Math.max(0, det.subs.length - 1));
     var active = det.subs[tabIdx];
 
@@ -8558,7 +8746,8 @@
           }).join('') + '</div>'
       : '';
 
-    var attach = (liveT(S.type) && ATTACH_TYPES.indexOf(S.type) !== -1) ? attachmentsHtml(S.type, r.id) : '';
+    var attach = (liveT(S.type) && ATTACH_TYPES.indexOf(S.type) !== -1) ? attachmentsHtml(S.type, r.id)
+      : S.type === 'specs' ? filesCardHtml('specs', r.id, false, 'No attachments yet. Press Edit to add files.') : '';
 
     // The right-hand column only when it has something in it; otherwise the record takes the full width.
     return '<div class="rec"><div class="rec-main">' + main + '</div>' +
@@ -9037,7 +9226,7 @@
       secondary = (S.type === 'leads' && can('edit', 'leads') ? '<button class="btn-2" ' + act('editlead') + '>Edit</button>' : '') +
         liveRecordButtons(r, false);
     } else if (S.screen === 'record') {
-      secondary = S.type === 'quotations' ? '' : '<button class="btn-2" ' + act(S.type === 'leads' ? 'editlead' : 'noop') + '>Edit</button>';
+      secondary = S.type === 'quotations' ? '' : '<button class="btn-2" ' + act(S.type === 'leads' ? 'editlead' : S.type === 'specs' ? 'specedit' : 'noop') + '>Edit</button>';
       if (S.type === 'prospects') secondary = '<button class="btn-2" ' + act('custedit') + '>Edit</button><button class="btn-2" ' + act('printcif') + '>Print CIF</button>';
       if (S.type === 'customers') secondary = '<button class="btn-2" ' + act('custedit') + '>Edit</button><button class="btn-2" ' + act('printcif') + '>Print client form</button>';
       if (S.type === 'quotations') secondary += S.qEdit && S.qEdit.id === S.id
@@ -9209,8 +9398,16 @@
       if (dpk) { try { dpk.showPicker(); } catch (e) { dpk.focus(); dpk.click(); } }
       return;
     }
-    if (a === 'specedit') { if (!LIVE || !liveT('specs')) { say('Editing a slip runs in the live portal: it saves to NetSuite.'); return; } openSpecEdit(); return; }
+    if (a === 'specedit') { openSpecEdit(); return; }
     if (a === 'specmore') { S.specMore = !S.specMore; render(); return; }
+    if (a === 'specmulti') {
+      var mp = arg.split('|'), mk = decodeURIComponent(mp[0]), mid = mp[1];
+      var cur = String(S.formVals[mk] || '').split(',').filter(Boolean);
+      cur = cur.indexOf(mid) !== -1 ? cur.filter(function (x) { return x !== mid; }) : cur.concat([mid]);
+      S.formVals[mk] = cur.join(','); delete S.formPre[mk];
+      render(); return;
+    }
+    if (a === 'speceditcancel') { var ce = S.specEdit && S.specEdit.id; S.specEdit = null; if (ce) go('record', 'specs', ce); render(); return; }
     if (a === 'cbopen') { if (!cbState(arg).open) cbOpen(arg); return; }
     if (a === 'cbtoggle') { if (cbState(arg).open) { cbState(arg).open = false; render(); } else cbOpen(arg); return; }
     if (a === 'cbpick') {

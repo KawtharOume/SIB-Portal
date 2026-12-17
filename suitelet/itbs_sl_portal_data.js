@@ -538,6 +538,7 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'auditLog': handleAuditLog(res, body, p); return;
       case 'approvals': handleApprovals(res, p); return;
       case 'riskApprovals': simple(res, () => portalData.myRiskApprovals(p), 'Could not load your risk approvals.'); return;
+      case 'billDraft': simple(res, () => portalActions.billDraft(findRow('placing', body.id, p), p), 'Could not prepare the vendor bill.'); return;
       case 'riskReview': simple(res, () => portalData.riskReview(body.id, p), 'Could not load the risk assessment.'); return;
       case 'roles': handleRoles(res); return;
       case 'listFiles': handleListFiles(res, body, p); return;

@@ -7887,15 +7887,16 @@
     if (!vals.dept) plDeptFromRep();
     else if (!vals.location && !p.picked.location) { p.v.location = oppLocationFor(plLists() || {}, p.v.dept); p.pre.location = true; }
     if (p.missing) p.missing = p.missing.filter(function (x) { var k = Object.keys(PL_LBL).filter(function (y) { return PL_LBL[y] === x; })[0]; return !k || !p.v[k]; });
-    // The quotation's items replace lines that came from an earlier quotation (never the user's own).
+    // The quotation's items replace lines from an earlier quotation; lines the user added stay, first.
     var lines = (d.lines || []).filter(function (l) { return l.itemId; });
-    if (lines.length && (S.oppLines || []).every(function (l) { return l.fromQuote; })) {
-      S.oppLines = lines.map(function (l) {
+    if (lines.length) {
+      var own = (S.oppLines || []).filter(function (l) { return !l.fromQuote; });
+      S.oppLines = own.concat(lines.map(function (l) {
         var it = itemById(l.itemId);
         return { itemId: l.itemId, item: it ? it.name : (l.item || l.code), code: it ? it.code : (l.code || ''), description: l.description || '',
           qty: l.qty || '1', units: '', rate: l.rate || '', amount: l.amount || '', tax: l.tax || (it && it.taxCode) || '',
           related: it ? (it.related || it.relatedItem || '') : '', fromQuote: true };
-      });
+      }));
     }
   }
   /** Sample mode: the same chain, from POL_DEMO. */

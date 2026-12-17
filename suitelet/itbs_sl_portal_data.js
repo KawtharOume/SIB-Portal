@@ -206,7 +206,7 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
   function handleListFiles(res, body, p) {
     if (!body.resource || !body.id) { fail(res, 'Missing resource or record id.'); return; }
     if (!perms.can(p, 'view', permFor(body.resource))) { fail(res, 'Your portal role does not include ' + body.resource + '.'); return; }
-    try { ok(res, portalFiles.listAttachedFiles(body.resource, body.id)); }
+    try { ok(res, portalFiles.listRecordFiles(body.resource, body.id)); }   // a lead's compliance documents show on its Compliance tab
     catch (err) { log.error({ title: 'itbs_sl_portal_data listFiles failed', details: err }); fail(res, 'Could not load attachments.'); }
   }
 

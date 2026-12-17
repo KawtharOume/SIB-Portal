@@ -1616,7 +1616,6 @@
   // ENH-026 Office Number.
   var LEAD_ONLY_NS = {
     'Title': 'salutation',
-    'Business Activity': 'custentity46',          // "BUSINESS ACTIVITY" list (customlist_itbs_ins_busi_act)
     'Office Number': 'altphone',
     'WhatsApp Number': 'custentity_itbs_whatsapp_number',  // ENH-027
     'Senior Executives of State-Owned Corporations': 'custentity1', // Compliance subtab
@@ -1734,7 +1733,7 @@
           T('Occupation', 's', ['<Type then tab>'], 'Type=Individual'),
           T('Nationality', 's', ['Residence', 'Non-Residence'], 'Type=Individual'),                  // ENH-007: NetSuite's list
           // Both
-          T('Business Activity', 's', ['Corporate', 'Retail', 'Service Provider', 'Trading', 'Transport']), // ENH-006/021: dropdown
+          T('Business Activity', 't', 'e.g. Retail, Construction'),   // free text, as on the SIB Lead Form
           T('Category', 's*', ['Retail', 'Corporate', 'SME', 'Broker Referral']),
           D(T('Lead Status', 's*', ['Lead-00-Unqualified', 'Lead-01-Qualified']), 'Lead-00-Unqualified'), // NetSuite's Lead-stage customer statuses
           // NetSuite 'leadsource' = marketing campaigns; set on ~75% of existing leads
@@ -4523,22 +4522,28 @@
     }).join('') + '</div>';
   }
   function complianceTabHtml(c) {
-    var flag = '<div class="cmp-flag"><div><div class="cmp-flag-t">Senior Executives of State-Owned Corporations</div>' +
+    // The Senior Executives flag shows only when the server sends it (leads and prospects no longer do).
+    var flag = c.senior === undefined ? '' : '<div class="cmp-flag"><div><div class="cmp-flag-t">Senior Executives of State-Owned Corporations</div>' +
       '<div class="cmp-flag-s">Ticked on the lead in NetSuite when the client is a senior executive of a state-owned corporation.</div></div>' +
       '<span class="soft-st ' + (c.senior ? 'bad' : 'ok') + '">' + (c.senior ? 'Yes' : 'No') + '</span></div>';
+    var single = (c.parts || []).length === 1;
     return '<div class="cmp">' + flag + (c.parts || []).map(function (p) {
       var body = p.rows.length
         ? '<div class="tbl-wrap opp-scroll"><table class="opp-tbl cmp-tbl"><thead><tr>' + p.cols.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') +
           '</tr></thead><tbody>' + p.rows.map(function (row, ri) {
-            var ln = p.links && p.links[ri];
+            var ln = p.links && p.links[ri], fileId = p.files && p.files[ri];
             return '<tr>' + row.map(function (v, i) {
               var isSt = /status/i.test(p.cols[i] || '');
-              var cell = (i === 0 && ln) ? '<a href="#" class="opp-rowlink" ' + act(ln[0], ln[1]) + '>' + esc(v) + '</a>' : isSt ? (softStatus(v) || '—') : esc(v);
+              // A compliance item's Document opens here (it is not in the record's Attachments list).
+              var isDoc = fileId && /^document$/i.test(p.cols[i] || '') && v;
+              var cell = (i === 0 && ln) ? '<a href="#" class="opp-rowlink" ' + act(ln[0], ln[1]) + '>' + esc(v) + '</a>'
+                : isDoc ? '<a href="#" class="opp-rowlink" title="View the document" ' + act('viewfile', S.type + '|' + S.id + '|' + fileId) + '>' + esc(v) + '</a>'
+                : isSt ? (softStatus(v) || '—') : esc(v);
               return '<td' + (i === 0 ? ' class="opp-key"' : '') + '>' + cell + '</td>';
             }).join('') + '</tr>';
           }).join('') + '</tbody></table></div>'
         : '<div class="cmp-none">' + esc(p.empty || 'None yet.') + '</div>';
-      return '<div class="cmp-sec"><div class="cmp-h">' + esc(p.title) + (p.rows.length ? ' <span class="cmp-n">' + p.rows.length + '</span>' : '') + '</div>' + body + '</div>';
+      return '<div class="cmp-sec">' + (single ? '' : '<div class="cmp-h">' + esc(p.title) + (p.rows.length ? ' <span class="cmp-n">' + p.rows.length + '</span>' : '') + '</div>') + body + '</div>';
     }).join('') + '</div>';
   }
   function richSubHtml(active) {
@@ -4633,8 +4638,8 @@
   function liveSubs(d) {
     return (d.subs || []).map(function (s) {
       var o = { title: s.title, cols: s.cols, rows: (s.rows || []).map(function (row) { return row.map(liveVal); }), links: s.links, empty: s.empty };
-      if (s.compliance) o.compliance = { senior: !!s.compliance.senior, parts: (s.compliance.parts || []).map(function (p) {
-        return { title: p.title, cols: p.cols || [], rows: (p.rows || []).map(function (row) { return row.map(liveVal); }), links: p.links, empty: p.empty };
+      if (s.compliance) o.compliance = { senior: s.compliance.senior === undefined ? undefined : !!s.compliance.senior, parts: (s.compliance.parts || []).map(function (p) {
+        return { title: p.title, cols: p.cols || [], rows: (p.rows || []).map(function (row) { return row.map(liveVal); }), links: p.links, empty: p.empty, files: p.files };
       }) };
       return o;
     });

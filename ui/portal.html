@@ -838,6 +838,7 @@
   .opp-sum-bar { margin:10px 0 0; height:8px; border-radius:999px; background:#e7e2dc; }
   .opp-sum-bar i { border-radius:999px; background:#1c1a18; }
   .opp-file { border:0; background:#faf9f7; border-radius:14px; }
+  .att-tiles { grid-template-columns:1fr; padding:4px 18px 18px; gap:10px; }
   .opp-file:hover { background:#f3f0ed; }
   .opp-fbadge { width:34px; height:34px; flex-basis:34px; border-radius:10px; align-items:center; padding:0; font-size:10px; }
   .opp-drop { border-radius:14px; border-color:#ddd7d1; }
@@ -5285,6 +5286,7 @@
     var h = '';
     if (!d) return h;
     (d.actions || []).slice(1).forEach(function (a) {
+      if (S.type === 'specs' && a.key === 'setLost') return;   // not offered on the slip view
       h += '<button class="' + cls + '" ' + act('doact', a.key) + (S.busy ? ' disabled' : '') + '>' + esc(a.label) + '</button>';
     });
     if (S.type === 'quotations' && S.qEdit && S.qEdit.id === S.id) {
@@ -5295,12 +5297,12 @@
     if (S.type === 'specs' && can('edit', 'specs')) h += '<button class="' + cls + '" ' + act('specedit') + (S.busy ? ' disabled' : '') + '>Edit</button>';
     if ((S.type === 'prospects' || S.type === 'customers') && can('create', 'cra')) h += '<button class="' + cls + '" ' + act('cranew', S.id) + '>Risk assessment</button>';
     if ((S.type === 'customers' || S.type === 'prospects') && can('edit', S.type)) h += '<button class="' + cls + '" ' + act('custedit') + (S.busy ? ' disabled' : '') + '>' + (S.busy ? ldHtml('Loading…', true) : 'Edit') + '</button>';
-    if ((S.type === 'specs' || S.type === 'endorsements') && can('edit', S.type)) h += '<button class="' + cls + '" ' + act('covers') + '>Cover details</button>';
+    if (S.type === 'endorsements' && can('edit', S.type)) h += '<button class="' + cls + '" ' + act('covers') + '>Cover details</button>';
     if (S.type === 'endorsements' && can('edit', 'endorsements')) h += '<button class="' + cls + '" ' + act('fleet') + '>Fleet details</button>';
-    if (d.canPrint) {
+    if (d.canPrint && S.type !== 'prospects') {   // prospects: no Print / Email on the view
       // Customers print NetSuite's ITBS client form: Client Form (individual) or Corporate Form (company).
       h += '<button class="' + cls + '" ' + act('print') + (S.busy ? ' disabled' : '') + '>' + (S.type === 'customers' ? 'Print client form' : 'Print') + '</button>' +
-        '<button class="' + cls + '" ' + act('email') + '>Email</button>';
+        (S.type === 'specs' ? '' : '<button class="' + cls + '" ' + act('email') + '>Email</button>');
     }
     return h;
   }
@@ -7623,7 +7625,7 @@
     var col = function (items) { return '<div class="fcol">' + items.join('') + '</div>'; };
     var primary = '<div class="card form-card"><div class="card-h"><span>Primary Information</span><span class="form-meta">' + meta + '</span></div>' +
       '<div class="fcols cra-cols">' +
-        col([ro('ID', 'To Be Generated'), sel('Customer', 'customer', custList, true), ro('Customer Type', cl ? 'Customer' : ''),
+        col([sel('Customer', 'customer', custList, true), ro('Customer Type', cl ? 'Customer' : ''),
           sel('Review Type', 'reviewType', o.reviewType || [], true),
           '<div style="min-width:0">' + lab('Assessment Date', true) + '<input type="date" class="fld f-in' + (miss('Assessment Date') ? ' f-miss' : '') + '" value="' + esc(c.v.date) + '" data-bind="cra.date"></div>',
           sel('Risk Profile', 'profile', o.profile || [], true)]) +
@@ -8931,8 +8933,8 @@
 
   function attachmentsHtml(type, id) {
     var a = S.attachments;
-    // A lead's, customer's or prospect's files are added while editing it (Edit opens the form with its Attachments); the view only shows them.
-    var canUpload = type !== 'customers' && type !== 'prospects' && type !== 'leads';
+    // A lead's, customer's, prospect's or slip's files are added while editing it (Edit opens the form with its Attachments); the view only shows them.
+    var canUpload = type !== 'customers' && type !== 'prospects' && type !== 'leads' && type !== 'specs';
     var arg = type + '|' + id;
     var body;
     if (a.loading) {
@@ -8941,6 +8943,14 @@
       body = '<div class="err" style="margin:14px 18px">' + esc(a.error) + '</div>';
     } else if (!a.list.length && !a.uploading) {
       body = '<div class="att-empty">No attachments yet.<br>' + (canUpload ? 'PDF, images, Word or Excel, up to 8 MB.' : 'Press Edit to add files.') + '</div>';
+    } else if (type === 'prospects') {
+      // Prospects: file tiles (type badge, name, size), like the opportunity's Attachments.
+      body = '<div class="opp-files att-tiles">' + a.list.map(function (f) {
+        var nm = String(f.name || 'file').replace(/^[a-z]+_[A-Z]+-SIB-[^_]+_/, '');
+        var busy = String(a.opening) === String(f.id);
+        return '<button class="opp-file" ' + act('viewfile', arg + '|' + f.id) + ' title="' + esc(f.name) + '">' + fileBadge(f.name) +
+          '<span style="min-width:0;text-align:left"><b>' + esc(nm) + '</b><small>' + (busy ? 'Opening…' : esc(fileSize(f.size) || 'View')) + '</small></span></button>';
+      }).join('') + '</div>';
     } else {
       body = (a.uploading ? '<div class="att-row"><div class="att-name">' + esc(a.uploading) + '<span>Uploading…</span></div></div>' : '') +
         a.list.map(function (f) {
@@ -9269,12 +9279,12 @@
         liveRecordButtons(r, false);
     } else if (S.screen === 'record') {
       secondary = S.type === 'quotations' ? '' : '<button class="btn-2" ' + act(S.type === 'leads' ? 'editlead' : S.type === 'specs' ? 'specedit' : 'noop') + '>Edit</button>';
-      if (S.type === 'prospects') secondary = '<button class="btn-2" ' + act('custedit') + '>Edit</button><button class="btn-2" ' + act('printcif') + '>Print CIF</button>';
+      if (S.type === 'prospects') secondary = '<button class="btn-2" ' + act('custedit') + '>Edit</button>';
       if (S.type === 'customers') secondary = '<button class="btn-2" ' + act('custedit') + '>Edit</button><button class="btn-2" ' + act('printcif') + '>Print client form</button>';
       if (S.type === 'quotations') secondary += S.qEdit && S.qEdit.id === S.id
         ? '<button class="btn-2" ' + act('quotecancel') + '>Cancel</button><button class="btn" ' + act('quotesave') + '>Save</button>'
         : '<button class="btn-2" ' + act('quoteedit') + '>Edit</button><button class="btn-2" ' + act('printquote') + '>Print</button><button class="btn-2" ' + act('email') + '>Email</button>';
-      if (S.type === 'specs' || S.type === 'endorsements') secondary += '<button class="btn-2" ' + act('covers') + '>Cover details</button>';
+      if (S.type === 'endorsements') secondary += '<button class="btn-2" ' + act('covers') + '>Cover details</button>';
       if (S.type === 'endorsements') secondary += '<button class="btn-2" ' + act('fleet') + '>Fleet details</button>';
       if (S.type === 'opportunities' && isMotorOpp(r)) secondary += '<button class="btn" ' + act('newvehicle') + '>Vehicle Insured</button>';
       if (S.type === 'policies') secondary +=

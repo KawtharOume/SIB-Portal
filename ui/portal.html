@@ -2634,6 +2634,50 @@
     S.bootUser = BOOT.user;
   }
 
+  /* ---------- Faster pages ----------
+     Each list's first page, as NetSuite last sent it, is kept in this browser for the signed-in
+     user (cleared on sign-out, ignored after 12 hours). Lists and the dashboard show it at once
+     and NetSuite's fresh answer replaces it as soon as it arrives. Records opened (or hovered
+     in a list) are kept the same way for this visit. */
+  var LC_KEY = LIVE && S.bootUser && S.bootUser.id ? 'sib_lc_' + S.bootUser.id : null;
+  var LC_MAX_AGE = 12 * 3600 * 1000;
+  var LC = (function () {
+    try {
+      var j = LC_KEY && JSON.parse(localStorage.getItem(LC_KEY) || 'null');
+      if (j && j.d && Date.now() - j.t < LC_MAX_AGE) return j;
+    } catch (e) { /* storage blocked or bad: start empty */ }
+    return { t: Date.now(), d: {}, more: {} };
+  })();
+  var lcTimer = null;
+  function lcSave(type, rows, hasMore) {
+    if (!LC_KEY) return;
+    LC.d[type] = rows; LC.more = LC.more || {}; LC.more[type] = !!hasMore; LC.t = Date.now();
+    clearTimeout(lcTimer);
+    lcTimer = setTimeout(function () {
+      try { localStorage.setItem(LC_KEY, JSON.stringify(LC)); } catch (e) { /* full or blocked: just no cache */ }
+    }, 400);
+  }
+  function lcClear() {
+    try { Object.keys(localStorage).forEach(function (k) { if (/^sib_lc_/.test(k)) localStorage.removeItem(k); }); } catch (e) { /* nothing kept */ }
+  }
+  var LOADED = {};   // lists that hold NetSuite rows (cached or fresh)
+  if (LIVE) {
+    // Live: never show the sample rows while NetSuite answers - the cached rows, or an empty list with a loader.
+    PIPE.map(function (p) { return p.key; }).concat(LIVE_PAGED_TYPES).forEach(function (t) {
+      if (LC.d[t]) { S.data[t] = LC.d[t]; S.listPage[t] = { page: 1, hasMore: !!(LC.more && LC.more[t]) }; LOADED[t] = true; }
+      else S.data[t] = [];
+    });
+  }
+
+  // Records: the last 40 opened or hovered, for this visit.
+  var REC_CACHE = {}, REC_ORDER = [];
+  function recCachePut(key, data) {
+    REC_CACHE[key] = data;
+    REC_ORDER = REC_ORDER.filter(function (k) { return k !== key; });
+    REC_ORDER.push(key);
+    while (REC_ORDER.length > 40) delete REC_CACHE[REC_ORDER.shift()];
+  }
+
   /* ============================================================
      Helpers
      ============================================================ */
@@ -2887,14 +2931,19 @@
    * fetch one page at a time (see act('page', ...) below); everything else
    * still loads in one shot, as before.
    */
+  var REFRESHING = {};   // the same list asked twice at once (start-up and a click) goes to NetSuite once
   function refresh(type, page) {
-    if (!LIVE) return;
+    if (!LIVE) return Promise.resolve();
     var paged = LIVE_PAGED_TYPES.indexOf(type) !== -1;
     page = paged ? (page || 1) : 1;
+    var fl = flt(type), rk = type + '|' + page + '|' + JSON.stringify(fl);
+    if (REFRESHING[rk]) return REFRESHING[rk];
     S.listLoading = type;
     if (S.screen === 'list' && S.type === type) render();
-    postFull('list', { resource: type, page: page, pageSize: paged ? PAGE_SIZE : 200,
-      filters: flt(type) }).then(function (res) {
+    var isDefault = page === 1 && JSON.stringify(fl) === JSON.stringify(defaultFilters());
+    return (REFRESHING[rk] = postFull('list', { resource: type, page: page, pageSize: paged ? PAGE_SIZE : 200,
+      filters: fl }).then(function (res) {
+      delete REFRESHING[rk];
       // Array.isArray, not just truthy: a stale Suitelet/lib pairing on the
       // NetSuite side (this shape changed when pagination was added) can
       // hand back {rows, hasMore} instead of the array itself - assigning
@@ -2905,6 +2954,7 @@
       if (!res.data.length && page === 1 && JSON.stringify(flt(type)) === JSON.stringify(defaultFilters())) {
         // NetSuite has no records of this kind yet: keep the sample rows for testing.
         SAMPLE_TYPES[type] = true;
+        LOADED[type] = true;
         S.data[type] = hydrate()[type] || [];
         delete S.listPage[type];
         render();
@@ -2912,11 +2962,13 @@
       }
       SAMPLE_TYPES[type] = false;
       S.data[type] = res.data;
+      LOADED[type] = true;
       if (paged) S.listPage[type] = { page: page, hasMore: !!res.hasMore };
+      if (isDefault) lcSave(type, res.data, res.hasMore);
       // A record opened straight from the address (after a reload) may not be on this page.
       if (S.screen === 'record' && S.type === type && S.id) fetchRecordIfMissing(type, S.id);
       render();
-    });
+    }));
   }
 
   /* ============================================================
@@ -4375,9 +4427,15 @@
     if (!LIVE || !type || !id) return;
     var key = recKey(type, id);
     if (!force && S.recDet && S.recDet.key === key && (S.recDet.loading || S.recDet.data)) return;
-    S.recDet = { key: key, loading: true, data: null, error: null };
-    postFull('getRecord', { resource: type, id: id }).then(function (res) {
+    // Opened before (or hovered in the list): show that copy straight away and refresh it behind.
+    var cached = REC_CACHE[key] || (S.recDet && S.recDet.key === key ? S.recDet.data : null);
+    S.recDet = { key: key, loading: !cached, data: cached || null, error: null, refreshing: !!cached };
+    var req = (!force && PREFETCH[key]) ? PREFETCH[key].then(function (j) { return j || postFull('getRecord', { resource: type, id: id }); })
+      : postFull('getRecord', { resource: type, id: id });
+    req.then(function (res) {
       if (!S.recDet || S.recDet.key !== key) return;
+      if (res && res.data) recCachePut(key, res.data);
+      if (!res && S.recDet.data) { S.recDet.refreshing = false; return; }   // keep the copy shown
       S.recDet = { key: key, loading: false, data: res ? res.data : null, error: res ? null : 'Could not load this record from NetSuite.' };
       // Opened from a link or the address bar: the list page may not hold this row.
       if (res && res.data && res.data.row) {
@@ -4388,6 +4446,26 @@
       if (S.screen === 'record' && S.type === type && S.id === id) render();
     });
   }
+
+  // Hovering a row in a list fetches that record quietly, so a click opens it at once.
+  var PREFETCH = {}, PF_RUNNING = 0, pfTimer = null;
+  function prefetchRecord(type, id) {
+    var key = recKey(type, id);
+    if (!LIVE || !liveT(type) || !CONFIG.dataUrl || REC_CACHE[key] || PREFETCH[key] || PF_RUNNING >= 2) return;
+    PF_RUNNING++;
+    PREFETCH[key] = fetch(CONFIG.dataUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ op: 'getRecord', resource: type, id: id }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { PF_RUNNING--; delete PREFETCH[key]; if (j && j.status === 'ok' && j.data) { recCachePut(key, j.data); return j; } return null; })
+      ['catch'](function () { PF_RUNNING--; delete PREFETCH[key]; return null; });
+  }
+  document.addEventListener('mouseover', function (e) {
+    var tr = e.target && e.target.closest ? e.target.closest('tr[data-act="open"]') : null;
+    if (!tr) return;
+    var arg = tr.getAttribute('data-arg') || '', i = arg.indexOf('|');
+    clearTimeout(pfTimer);
+    if (i > 0) pfTimer = setTimeout(function () { prefetchRecord(arg.slice(0, i), arg.slice(i + 1)); }, 150);
+  });
 
   function liveVal(v) {
     if (v && typeof v === 'object' && 'money' in v) return money(v.money);
@@ -9111,6 +9189,7 @@
       // guessing NetSuite's own logout endpoint, which isn't reachable the
       // same way from every account/frame context.
       if (BOOT) {
+        lcClear();   // this browser's copy of the lists goes with the sign-in
         var u = new URL(window.location.href);
         u.searchParams.set('logout', '1');
         window.location.href = u.toString();
@@ -9992,7 +10071,25 @@
   if (S.authed && location.hash) restoreLocation();
   render();
   if (LIVE) { loadApprovals(); loadRisk(); }
-  if (LIVE) { PIPE.forEach(function (p) { refresh(p.key); }); }
+  if (LIVE) bootLists();
+  function bootLists() {
+    var first = (S.screen === 'list' || S.screen === 'record') && S.type ? [S.type] : [];
+    var queue = first.concat(PIPE.map(function (p) { return p.key; }).filter(function (k) { return first.indexOf(k) === -1; }));
+    var running = 0, MAX = 6;   // the most a browser sends to one site at once; more would only queue
+    (function next() {
+      while (running < MAX && queue.length) {
+        running++;
+        refresh(queue.shift()).then(function () { running--; next(); }, function () { running--; next(); });
+      }
+    })();
+  }
+  /** The screen in view already has NetSuite data (from this browser's copy or fresh). */
+  function screenReady() {
+    if (!LIVE) return true;
+    if (S.screen === 'home') return PIPE.every(function (p) { return LOADED[p.key]; });
+    if ((S.screen === 'list' || S.screen === 'record') && S.type) return !!LOADED[S.type];
+    return false;
+  }
 
   (function hideSplash() {
     var sp = document.getElementById('sib-splash');
@@ -10001,7 +10098,7 @@
     var tick = setInterval(function () {
       var waited = Date.now() - t0;
       // The shield and the name build together (about 1.2s); lift as soon as that's done and NetSuite has answered; never wait past 8s.
-      if ((waited >= 1300 && INFLIGHT === 0) || waited >= 8000) {
+      if ((waited >= 1300 && (INFLIGHT === 0 || screenReady())) || waited >= 8000) {
         clearInterval(tick);
         sp.classList.add('out');
         // The sidebar / sign-in lockup plays its intro as the loading screen fades (no extra wait).

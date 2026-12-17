@@ -6123,29 +6123,20 @@
     }).join('');
   }
 
+  /* Items on the remaining NetSuite-style forms: the same working line editor as
+     opportunities, quotations and policies (add one / many, edit, remove, totals).
+     NetSuite's other subtabs (Promotions, Billing...) do nothing on a new record, so they are left off. */
   function formSubtabCardHtml(v) {
-    if (!v.subtabs || !v.subtabs.length) return '';
-    var html = '<div class="card"><div class="tabs">' +
-      v.subtabs.map(function (t, i) {
-        return '<div class="tab' + (i === 0 ? ' on' : '') + '" style="cursor:default">' + esc(t) + '</div>';
-      }).join('') + '</div>';
-    if (v.lineHeader && v.lineHeader.length) {
-      html += '<div class="fgrid" style="padding:18px 18px 4px">' + v.lineHeader.map(fieldHtml).join('') + '</div>';
+    if (!v.sublist) {
+      return v.lineHeader && v.lineHeader.length ? '<div class="card onf-card"><div class="li-cur">' + v.lineHeader.map(fieldHtml).join('') + '</div></div>' : '';
     }
-    if (v.sublist) {
-      var cols = v.sublist.cols;
-      html += '<div style="display:flex;gap:8px;padding:14px 18px 12px;flex-wrap:wrap">' +
-        (v.sublist.buttons || []).map(function (b) {
-          return '<button class="line-btn" ' + act('lineinfo') + '>' + esc(b) + '</button>';
-        }).join('') + '</div>';
-      html += '<div class="tbl-wrap"><table class="data" style="min-width:620px"><thead><tr>' +
-        cols.map(function (c, i) {
-          return '<th' + (i >= cols.length - 2 ? ' style="text-align:right"' : '') + '>' + esc(c) + '</th>';
-        }).join('') + '</tr></thead><tbody><tr>' +
-        cols.map(function () { return '<td>&nbsp;</td>'; }).join('') + '</tr></tbody></table></div>' +
-        '<div style="padding:14px 18px;font-size:12.5px;color:var(--muted)">One blank line shown. Line entry arrives with the data Suitelet.</div>';
+    // Notes (claims) aren't items: they go on the record's Communication tab once it is saved.
+    if (!/^item/i.test(String((v.sublist.cols || [])[0] || ''))) {
+      return '<div class="card onf-card"><div class="onf-h">' + esc(v.sublist.title || 'Notes') + '</div>' +
+        '<div class="li-muted" style="font-size:13px">Add ' + esc(String(v.sublist.title || 'notes').toLowerCase()) + ' on the Communication tab once this is saved.</div></div>';
     }
-    return html + '</div>';
+    itemList();
+    return lineItemsCardHtml(v, v.sublist.title || 'Items') + itemModalHtml();
   }
 
   function formSummaryHtml(v) {

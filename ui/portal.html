@@ -865,6 +865,13 @@
   .opp-sum-bar { margin:10px 0 0; height:8px; border-radius:999px; background:#e7e2dc; }
   .opp-sum-bar i { border-radius:999px; background:#1c1a18; }
   .opp-file { border:0; background:#faf9f7; border-radius:14px; }
+  .clm-ro { display:flex; align-items:center; height:auto; min-height:42px; cursor:default; user-select:text; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .clm-ro-multi { white-space:pre-line; align-items:flex-start; padding-top:10px; padding-bottom:10px; line-height:1.45; }
+  .clm-ph { color:#a29b95; }
+  .clm-addr { min-height:0; height:auto; resize:vertical; }
+  .clm-typerow { display:flex; align-items:center; gap:14px; }
+  .clm-fleet { margin:0; white-space:nowrap; }
+  .clm-fleet-ro { opacity:.75; }
   .po-sumcard { padding:14px; margin-bottom:16px; }
   .po-sumcard .opp-sum { flex:none; }
   .att-tiles { grid-template-columns:1fr; padding:4px 18px 18px; gap:10px; }
@@ -6007,6 +6014,7 @@
     if (type === 'specs') specDefaults();
     if (type === 'cra') craInit(opt && opt.client);
     if (type === 'quotations') quoteInit();
+    if (type === 'claims') claimInit();
     if (type === 'policies') polInit();
     render();
     if (isEntityForm(type) && LIVE && !entityFormOpts(type)) {
@@ -8133,6 +8141,322 @@
     }).catch(function () { p.saving = false; say('Could not reach NetSuite to save'); render(); });
   }
 
+  /* ---------------- New claim (Claim Form) ----------------
+     Type (Motor / Non-Motor) picks the form, as NetSuite's two claim forms.
+     Name of Insured comes first, then Policy No.: only that client's policies
+     of the type (filled in when there is one, a dropdown when there are more).
+     Then what NetSuite fills in from them (read from its own claims):
+       Name of Insured -> Address, Email, Telephone (M), Office Number, Home Number
+       Policy No.      -> Insurer, Plan, Period of Insurance From/To, Terms of Insurance, Vehicle;
+                          the vehicle -> Registration Number, Make, Model, Year of Make, Type of Body, Insured Value
+     Filled-in fields are shown, not typed in; an empty one stays open to type. */
+
+  var CLM_F = {
+    type: ['Type', 's', 'type'], insured: ['Name of Insured', 's'], policy: ['Policy No.', 's'],
+    fleet: ['Fleet', 'c'], handler: ['Insurer Claim Handler', 't'], pfrom: ['Period of Insurance From', 'd'], pto: ['Period of Insurance To', 'd'],
+    terms: ['Terms of Insurance', 't'], status: ['Status', 's', 'status'], plan: ['Plan', 'r'], insurer: ['Insurer', 'r'],
+    address: ['Address', 'a'], mobile: ['Telephone No: (M)', 't'], office: ['Office Number', 't'], home: ['Home Number', 't'], email: ['Email', 't'],
+    brn: ['Business Registration Number', 't'],
+    vehicle: ['Vehicle', 'r'], insval: ['Insured Value', 'n'], reg: ['Registration Number', 't'], year: ['Year of Make', 't'],
+    make: ['Make', 'r'], model: ['Model', 'r'], body: ['Type of Body', 'r'],
+    driverName: ['Driver Name', 't'], driverAddr: ['Driver Address', 'a'], dob: ['Date of Birth', 'd'], expYrs: ['Driving Experience: Years', 'n'],
+    expMonths: ['Months', 'n'], licence: ['Driving License No:', 't'], driverTel: ['Driver Telephone No:', 't'],
+    occDate: ['Date', 'd'], place: ['Place', 't'], details: ['Details of Occurance', 'a'],
+    agreed: ['Was an Agreed Statement of Facts filled after the accident?', 's', 'yesNo'],
+    fault: ['As per the circumstances, do you believe you are at fault?', 's', 'yesNo'],
+    policeStation: ['In case the accident was reported to the Police, please state which Police Station:', 't'],
+    damaged: ['If your vehicle has been damaged, please state visible details', 'a'],
+    garage: ['From which garage have you requested an estimate of repairs?', 't'],
+    tpInvolved: ['Is a Third Party involved in the Accident? If yes, please fill in information below', 's', 'yesNo'],
+    tpName: ['Third Party Name', 't'], tpAddr: ['Third Party Address', 'a'], tpMob: ['Third Party Telephone No: (M)', 't'],
+    tpHome: ['Third Party Telephone No: (H)', 't'], tpInsurer: ["Insurer's Name", 't'], tpReg: ['Vehicle registration number:', 't'],
+    tpMake: ['Third Party: Make and Model', 't'], purpose: ['For what purpose was the vehicle being used?', 't'],
+    claimRef: ['Claim reference no', 't'], liability: ['Liability', 's', 'liability'], survDate: ['Surveyor appointment date', 'd'],
+    survName: ['Surveyor name', 't'], survReport: ['Surveyor report date received', 'd'], authDate: ['Date of authorisation for repairs', 'd'],
+    daysRepair: ['No of days approved for repairs', 'n'], startRepair: ['Start date of repairs', 'd'], cashOffer: ['Cash offer amount', 'n'],
+    cashOfferDate: ['Cash offer date received', 'd'],
+    totalLossDate: ['Date declared total loss', 'd'], totalLossOffer: ['Total loss offer', 't'], cashLoss: ['Cash loss offer', 't'],
+    louPayable: ['Loss of use amount payable', 'n'], louDate: ['Date loss of use payment collected', 'd'],
+    daysRepl: ['No of days for replacement vehicle', 'n'], replDate: ['Date of replacement vehicle given', 'd'],
+    excess: ['Excess amount', 'n'], refunded: ['Date refunded', 'd'], louAmt: ['Loss of use amount', 'n'], recovRefunded: ['Date refunded (loss of use)', 'd'],
+    costRepairs: ['Cost repairs/total loss', 'n'], costRefunded: ['Date refunded (cost repairs/total loss)', 'd'], settled: ['Date claim settled', 'd'],
+    lossDetails: ['Details of Loss / damage', 'a'], estimate: ['Estimate of loss / damage: Rs', 'n'], docs: ['Supporting documents attached to the claim form', 'a'],
+    payable: ['Claim amount payable', 't'], exGratia: ['Ex gratia payment', 't'], exReason: ['Ex gratia reason', 'a'],
+    police: ['Has the Police Authority and/or Fire Service been notified of the loss/damage?', 's', 'yesNo'],
+    policeAddr: ['Address of Police Station and/or Fire Brigade', 'a']
+  };
+  // NetSuite's sections of each form, in order (Type, Name of Insured and Policy No. come first, on their own).
+  var CLM_LAYOUT = {
+    'Motor': [
+      ['Policy', ['status', 'handler', 'pfrom', 'pto', 'terms', 'plan', 'insurer']],
+      ['Insured', ['address', 'mobile', 'office', 'home', 'email', 'brn']],
+      ['Vehicle', ['vehicle', 'insval', 'reg', 'year', 'make', 'model', 'body']],
+      ['Driver', ['driverName', 'driverAddr', 'dob', 'expYrs', 'expMonths', 'licence', 'driverTel']],
+      ['The occurrence', ['occDate', 'place', 'details']],
+      ['Particulars of accident', ['agreed', 'fault', 'policeStation']],
+      ['Damage of insured vehicle', ['damaged', 'garage']],
+      ['Details of third party', ['tpInvolved', 'tpName', 'tpAddr', 'tpMob', 'tpHome', 'tpInsurer', 'tpReg', 'tpMake', 'purpose']],
+      ['Vehicle repair details', ['claimRef', 'liability', 'survDate', 'survName', 'survReport', 'authDate', 'daysRepair', 'startRepair', 'cashOffer', 'cashOfferDate']],
+      ['Vehicle total loss details', ['totalLossDate', 'totalLossOffer', 'cashLoss']],
+      ['Replacement vehicle details', ['louPayable', 'louDate', 'daysRepl', 'replDate']],
+      ['Recovery details', ['excess', 'refunded', 'louAmt', 'recovRefunded', 'costRepairs', 'costRefunded', 'settled']]
+    ],
+    'Non-Motor': [
+      ['Insured', ['status', 'handler', 'address', 'mobile', 'office', 'home', 'email']],
+      ['The occurrence', ['occDate', 'place', 'details']],
+      ['The loss', ['lossDetails', 'estimate', 'docs', 'payable', 'exGratia', 'exReason', 'settled']],
+      ['Miscellaneous', ['police', 'policeAddr', 'survDate', 'survName', 'survReport']]
+    ]
+  };
+  // Each claim field's own sourcing in NetSuite (Fleet has none: it is ticked on the claim).
+  var CLM_FROM_CLIENT = ['address', 'email', 'mobile', 'office', 'home'];
+  var CLM_FROM_POLICY = ['insurer', 'plan', 'pfrom', 'pto', 'terms', 'vehicle', 'reg', 'insval', 'make', 'model', 'year', 'body'];
+  var CLM_DEMO_OPTS = {
+    type: [{ id: '1', name: 'Motor' }, { id: '2', name: 'Non-Motor' }],
+    status: [{ id: '2', name: 'Active' }, { id: '3', name: 'Awaiting EOR' }, { id: '4', name: 'Appointment of Surveyor in progress' },
+      { id: '5', name: 'Awaiting approval of repairs' }, { id: '7', name: 'Awaiting client acceptance' }, { id: '8', name: 'Repairs in progress' },
+      { id: '10', name: 'Recovery in progress' }, { id: '12', name: 'File Closed' }, { id: '15', name: 'Awaiting Survey Report' },
+      { id: '16', name: 'Recovery of salvage items in progress' }],
+    liability: [{ id: '1', name: 'Disputed' }, { id: '2', name: 'At fault' }, { id: '3', name: 'Not at fault' }, { id: '4', name: 'Own damage' }, { id: '5', name: 'Others' }],
+    yesNo: [{ id: '1', name: 'Yes' }, { id: '2', name: 'No' }]
+  };
+
+  function claimInit() {
+    S.clm = { v: { type: '1' }, names: {}, pre: {}, policies: null, insLoading: false, polLoading: false, missing: null, saving: false, note: '' };
+    clmOpts();
+  }
+  function clmOpts() {
+    if (S.clmOpts) return S.clmOpts;
+    if (!LIVE || !liveT('claims')) {
+      // Demo: the sample policies' clients.
+      var seen = {}, ins = [];
+      (S.data.policies || []).forEach(function (p) {
+        if (seen[p.name]) return; seen[p.name] = 1;
+        ins.push({ id: p.name, name: p.name, types: [/motor/i.test(p.policyClass || '') ? 'Motor' : 'Non-Motor'] });
+      });
+      S.clmOpts = Object.assign({ insured: ins }, CLM_DEMO_OPTS);
+      return S.clmOpts;
+    }
+    if (!S.clmOptsLoading) {
+      S.clmOptsLoading = true;
+      post('claimFormOptions', {}).then(function (d) { S.clmOpts = d || {}; if (S.clmOpts.type && S.clmOpts.type.length && S.clm && !S.clm.v.type) S.clm.v.type = S.clmOpts.type[0].id; render(); })
+        .catch(function () { S.clmOptsLoading = false; say('Could not load the claim form lists from NetSuite'); render(); });
+    }
+    return null;
+  }
+  function clmTypeName() {
+    var c = S.clm, L = clmOpts() || CLM_DEMO_OPTS;
+    var t = (L.type || CLM_DEMO_OPTS.type).filter(function (o) { return String(o.id) === String(c.v.type); })[0];
+    return t ? t.name : 'Motor';
+  }
+  /** Clear what came from the client and/or the policy, so a new pick starts clean. */
+  function clmClear(keys) {
+    var c = S.clm;
+    keys.forEach(function (k) { if (c.pre[k]) { delete c.v[k]; delete c.pre[k]; delete c.names[k]; } });
+  }
+  function clmPut(vals, names) {
+    var c = S.clm;
+    Object.keys(vals || {}).forEach(function (k) {
+      if (k === 'type') return;   // the Type stays as picked
+      var x = vals[k];
+      if (x === '' || x === null || x === undefined) return;
+      c.v[k] = x; c.pre[k] = true;
+      if (names && names[k]) c.names[k] = names[k];
+    });
+  }
+
+  /** Name of Insured picked (or Type changed): that client's policies of the type. */
+  function clmLoadInsured() {
+    var c = S.clm, cust = c.v.insured, type = clmTypeName();
+    delete c.v.policy; c.policies = null; c.note = '';
+    clmClear(CLM_FROM_CLIENT.concat(CLM_FROM_POLICY));
+    if (!cust) { render(); return; }
+    c.insLoading = true; render();
+    var done = function (d) {
+      if (!S.clm || S.clm.v.insured !== cust) return;
+      c.insLoading = false;
+      c.policies = (d && d.policies) || [];
+      clmPut(d && d.values, null);
+      if (type !== 'Motor') { render(); return; }   // NetSuite's Non-Motor form has no Policy No.
+      if (c.policies.length === 1) { c.v.policy = c.policies[0].id; c.pre.policy = true; clmLoadPolicy(); return; }
+      if (!c.policies.length) c.note = 'This client has no ' + type + ' policy in NetSuite.';
+      render();
+    };
+    if (!LIVE || !liveT('claims')) {
+      var pols = (S.data.policies || []).filter(function (p) { return p.name === cust && (type === 'Motor') === /motor/i.test(p.policyClass || ''); })
+        .map(function (p) { return { id: p.id, name: p.id + ' · ' + p.insurer + ' · ' + p.from + ' - ' + p.to, tranid: p.id }; });
+      done({ policies: pols, values: { address: 'Mr  RAFFRAY  Maurice Philippe\nRoute Royale, St Malo\nBaie du Tombeau\nMauritius', mobile: '+230 5' + String(cust.length * 1234567).slice(0, 7) } });
+      return;
+    }
+    post('claimInsured', { customer: cust, type: type }).then(done)
+      .catch(function () { if (S.clm) { c.insLoading = false; say('Could not load this client\'s policies from NetSuite'); render(); } });
+  }
+
+  /** Policy No. picked: what the claim takes from the policy and its vehicle. */
+  function clmLoadPolicy() {
+    var c = S.clm, pol = c.v.policy;
+    clmClear(CLM_FROM_POLICY);
+    if (!pol) { render(); return; }
+    c.polLoading = true; render();
+    var done = function (d) {
+      if (!S.clm || S.clm.v.policy !== pol) return;
+      c.polLoading = false;
+      clmPut(d && d.values, d && d.names);
+      render();
+    };
+    if (!LIVE || !liveT('claims')) {
+      var dp = (S.data.policies || []).filter(function (p) { return p.id === pol; })[0] || {};
+      done({ values: { insurer: '1', plan: '1', pfrom: isoFromDmy(dp.from || ''), pto: isoFromDmy(dp.to || ''), terms: '12 months' },
+        names: { insurer: dp.insurer || '', plan: (dp.insurer || '') + ' (Comprehensive)' } });
+      return;
+    }
+    post('claimPolicy', { policy: pol }).then(done)
+      .catch(function () { if (S.clm) { c.polLoading = false; say('Could not load the policy from NetSuite'); render(); } });
+  }
+
+  function clmSet(k, id) {
+    var c = S.clm; if (!c) return;
+    c.v[k] = id ? String(id) : '';
+    delete c.pre[k];
+    if (c.missing) c.missing = c.missing.filter(function (x) { return x !== CLM_F[k][0]; });
+    if (k === 'type') {
+      // Another form: the client must hold a policy of this type.
+      var L = clmOpts() || {}, tn = clmTypeName();
+      var ins = (L.insured || []).filter(function (o) { return String(o.id) === String(c.v.insured); })[0];
+      if (c.v.insured && ins && ins.types && ins.types.length && ins.types.indexOf(tn) === -1) { c.v.insured = ''; c.policies = null; clmClear(CLM_FROM_CLIENT.concat(CLM_FROM_POLICY)); }
+      else if (c.v.insured) { clmLoadInsured(); return; }
+    }
+    if (k === 'insured') { clmLoadInsured(); return; }
+    if (k === 'policy') { clmLoadPolicy(); return; }
+  }
+
+  function claimFormHtml() {
+    var c = S.clm || (claimInit(), S.clm), v = c.v, L = clmOpts(), tn = clmTypeName();
+    var miss = function (k) { return !!(c.missing && c.missing.indexOf(CLM_F[k][0]) !== -1 && !v[k]); };
+    var REQ = tn === 'Motor' ? ['type', 'insured', 'policy'] : ['type', 'insured'];
+    var lbl = function (k) { return '<div class="f-l form-l">' + esc(CLM_F[k][0]) + (REQ.indexOf(k) !== -1 ? REQ_STAR : '') + '</div>'; };
+    var cell = function (k, body, wide) { return '<div style="min-width:0' + (wide ? ';grid-column:1/-1' : '') + '">' + lbl(k) + body + '</div>'; };
+    var pre = function (k) { return c.pre[k] && v[k] !== undefined && v[k] !== ''; };
+    // Filled in from the client or the policy: shown, not typed in (as NetSuite's sourced fields).
+    var ro = function (k, text, multi) {
+      return '<div class="fld f-in f-pre clm-ro' + (multi ? ' clm-ro-multi' : '') + '" title="Filled in from the ' +
+        (CLM_FROM_CLIENT.indexOf(k) !== -1 ? 'Name of Insured' : ['make', 'model', 'body', 'year', 'reg', 'insval'].indexOf(k) !== -1 ? 'vehicle' : 'policy') + '">' +
+        (text ? esc(text) : '<span class="clm-ph">Filled in from the ' + (CLM_FROM_CLIENT.indexOf(k) !== -1 ? 'Name of Insured' :
+          ['make', 'model', 'body', 'year', 'reg', 'insval'].indexOf(k) !== -1 ? 'vehicle' : 'policy') + '</span>') + '</div>';
+    };
+    var addrCell = function (k, body) { return '<div style="min-width:0;grid-column:span 2">' + lbl(k) + body + '</div>'; };
+    var field = function (k) {
+      var d = CLM_F[k], kind = d[1];
+      var loading = (CLM_FROM_POLICY.indexOf(k) !== -1 && c.polLoading) || (CLM_FROM_CLIENT.indexOf(k) !== -1 && c.insLoading);
+      if (loading) return kind === 'a' && k === 'address' ? addrCell(k, ldField()) : cell(k, ldField(), kind === 'a');
+      var auto = CLM_FROM_CLIENT.concat(CLM_FROM_POLICY).indexOf(k) !== -1;
+      if (auto && kind === 'r') return cell(k, ro(k, c.names[k] || ''));
+      if (auto && pre(k)) {
+        var txt = kind === 'd' ? String(v[k]).split('-').reverse().join('/') : kind === 'n' ? money2(numOf(v[k])).replace(/\.00$/, '') : String(v[k]);
+        return k === 'address' ? addrCell(k, ro(k, txt.replace(/\s*\n\s*/g, '\n').trim(), true)) : cell(k, ro(k, txt));
+      }
+      if (kind === 's') {
+        if (!L) return cell(k, ldField());
+        return cell(k, '<div' + (pre(k) ? ' class="qn-pre"' : '') + '>' + fselHtml('clm:' + k, (L[d[2]] || []).slice(), v[k] || '', miss(k), REQ.indexOf(k) === -1, d[0]) + '</div>');
+      }
+      if (kind === 'r') {   // filled in from the policy or its vehicle
+        return cell(k, '<input class="fld f-in f-pre qn-lock" value="' + esc(c.names[k] || '') + '" placeholder="Filled in from the ' +
+          (['make', 'model', 'body'].indexOf(k) !== -1 ? 'vehicle' : 'policy') + '" readonly tabindex="-1">');
+      }
+      if (kind === 'c') {
+        return '<div style="min-width:0;align-self:end"><label class="f-check"><input type="checkbox" data-bind="clm.' + k + '"' + (v[k] ? ' checked' : '') + '><span>' + esc(d[0]) + '</span></label></div>';
+      }
+      if (k === 'policeAddr' && !/^yes$/i.test(((clmOpts() || CLM_DEMO_OPTS).yesNo || []).filter(function (o) { return String(o.id) === String(v.police); }).map(function (o) { return o.name; })[0] || '')) {
+        return cell(k, '<div class="fld f-in f-area clm-ro clm-ro-multi" title="Answer Yes to the police question first"><span class="clm-ph">Answer Yes above to fill this in</span></div>', true);
+      }
+      if (kind === 'a') {
+        var ta = '<textarea class="fld f-in f-area' + (k === 'address' ? ' clm-addr' : '') + '" rows="' + (k === 'address' ? 2 : 3) + '" data-bind="clm.' + k + '">' + esc(v[k] || '') + '</textarea>';
+        return k === 'address' ? addrCell(k, ta) : cell(k, ta, true);
+      }
+      return cell(k, '<input class="fld f-in' + (pre(k) ? ' f-pre' : '') + (miss(k) ? ' f-miss' : '') + '" type="' + (kind === 'd' ? 'date' : 'text') + '"' +
+        (kind === 'n' ? ' inputmode="decimal"' : '') + ' value="' + esc(v[k] === undefined ? '' : v[k]) + '" data-bind="clm.' + k + '">');
+    };
+
+    // Type, Name of Insured, Policy No.
+    var insOpts = L ? (L.insured || []).filter(function (o) { return !o.types || !o.types.length || o.types.indexOf(tn) !== -1; }) : null;
+    var insCell = !L ? cell('insured', ldField())
+      : cell('insured', fselHtml('clm:insured', insOpts, v.insured || '', miss('insured'), false, 'Name of Insured'));
+    var polCell;
+    if (!v.insured) polCell = cell('policy', '<input class="fld f-in qn-lock" placeholder="Pick the Name of Insured first" readonly tabindex="-1">');
+    else if (c.insLoading || c.policies === null) polCell = cell('policy', ldField());
+    else if (c.policies.length === 1) {
+      polCell = cell('policy', '<input class="fld f-in f-pre qn-lock" value="' + esc(c.policies[0].name) + '" title="The client\'s only ' + esc(tn) + ' policy" readonly tabindex="-1">');
+    } else if (!c.policies.length) polCell = cell('policy', '<input class="fld f-in f-miss qn-lock" placeholder="No ' + esc(tn) + ' policy for this client" readonly tabindex="-1">');
+    else polCell = cell('policy', fselHtml('clm:policy', c.policies.map(function (p) { return { id: p.id, name: p.name }; }), v.policy || '', miss('policy'), false, 'Policy No.'));
+    polCell = polCell.replace('<div style="min-width:0"', '<div style="min-width:0;grid-column:span 2"');   // the policy reads in full
+    if (tn !== 'Motor') polCell = '';   // NetSuite's Non-Motor claim form has no Policy No.
+    var first = '<div class="card onf-card"><div class="onf-h">Claim<span class="onf-sub">' + (tn === 'Motor' ? 'Pick the type, then the insured and the policy: the shaded fields are filled in from them, as in NetSuite.'
+        : 'Pick the type, then the insured: the shaded fields are filled in from the client, as in NetSuite.') + '</span></div>' +
+      '<div class="onf-grid">' + (tn === 'Motor'
+        ? field('type').replace(/(<div class="f-l form-l">[\s\S]*?<\/div>)([\s\S]*)<\/div>$/, function (m0, lab, body) {
+            var fl = false;   // Fleet has no source in NetSuite: ticked on the claim
+            return lab + '<div class="clm-typerow"><div style="flex:1;min-width:0">' + body + '</div><label class="f-check clm-fleet' + (fl ? ' clm-fleet-ro' : '') + '">' +
+              '<input type="checkbox" data-bind="clm.fleet"' + (v.fleet ? ' checked' : '') + (fl ? ' disabled title="From the policy"' : '') + '><span>Fleet</span></label></div></div>';
+          })
+        : field('type')) + insCell + polCell + '</div>' +
+      (c.note ? '<div class="note" style="margin:14px 0 0">' + esc(c.note) + '</div>' : '') + '</div>';
+
+    var main = first + (CLM_LAYOUT[tn] || CLM_LAYOUT.Motor).map(function (sec) {
+      return '<div class="card onf-card"><div class="onf-h">' + esc(sec[0]) + '</div><div class="onf-grid">' + sec[1].map(field).join('') + '</div></div>';
+    }).join('');
+    var side = (c.missing && c.missing.length ? '<div class="card onf-card"><div class="onf-miss" style="margin:0">Please fill in: ' + esc(c.missing.join(', ')) + '</div></div>' : '') +
+      formSideCardsHtml(true);
+    return '<div class="onf"><div class="onf-main">' + main + '</div><div class="onf-side">' + side + '</div></div>';
+  }
+
+  function saveClaim() {
+    var c = S.clm; if (!c || c.saving) return;
+    var missing = [];
+    var tnS = clmTypeName();
+    (tnS === 'Motor' ? ['type', 'insured', 'policy'] : ['type', 'insured']).forEach(function (k) { if (!String(c.v[k] || '').trim()) missing.push(CLM_F[k][0]); });
+    if (missing.length) { c.missing = missing; say('Please fill in: ' + missing.join(', ')); render(); return; }
+    c.missing = null;
+    var tn = clmTypeName();
+    // Only the fields on this type's form (and the three at the top) go to NetSuite.
+    var keys = tn === 'Motor' ? ['type', 'insured', 'policy'] : ['type', 'insured'];
+    (CLM_LAYOUT[tn] || []).forEach(function (sec) { keys = keys.concat(sec[1]); });
+    var out = {};
+    keys.forEach(function (k) { if (c.v[k] !== undefined && c.v[k] !== '') out[k] = c.v[k]; });
+    var files = (S.formFiles || []).slice();
+    var finish = function (name, row) {
+      c.saving = false;
+      if (row) { S.data.claims = (S.data.claims || []).filter(function (r) { return r.id !== row.id; }); S.data.claims.unshift(row); }
+      S.clm = null;
+      go('record', 'claims', name);
+      render();
+    };
+    if (!LIVE || !liveT('claims')) {
+      var n = 656;
+      (S.data.claims || []).forEach(function (r) { var m = String(r.id).match(/(\d+)$/); if (m) n = Math.max(n, Number(m[1])); });
+      var nm = 'CLM/SIB/' + (n + 1), L = clmOpts() || {};
+      var ins = ((L.insured || []).filter(function (o) { return String(o.id) === String(c.v.insured); })[0] || {}).name || '';
+      var st = ((L.status || []).filter(function (o) { return String(o.id) === String(c.v.status); })[0] || {}).name || 'Open';
+      say('Claim ' + nm + ' saved (demo: not sent to NetSuite)');
+      finish(nm, { id: nm, policy: c.v.policy, name: ins, kind: tn, status: st, reserve: 0, created: (c.v.occDate || '').split('-').reverse().join('/'), notes: c.v.details || '' });
+      return;
+    }
+    c.saving = true; render();
+    postFull('claimCreate', { values: out }).then(function (res) {
+      if (!res || res.status !== 'ok' || !res.data) { c.saving = false; if (res) say(res.message || 'Could not save the claim'); render(); return; }
+      var name = res.data.name, chain = Promise.resolve(), failed = [];
+      files.forEach(function (f) {
+        chain = chain.then(function () { return readFileAsDataUri(f.file); })
+          .then(function (uri) { return postFull('uploadFile', { resource: 'claims', id: name, name: f.name, dataUri: uri }); })
+          .then(function (r) { if (!r || r.status !== 'ok') failed.push(f.name); })
+          .catch(function () { failed.push(f.name); });
+      });
+      chain.then(function () {
+        say('Claim ' + name + ' created in NetSuite' + (failed.length ? ' · could not attach ' + failed.join(', ') : ''));
+        finish(name, res.data.row);
+      });
+    }).catch(function () { c.saving = false; say('Could not reach NetSuite to save'); render(); });
+  }
+
   /** Motor: NetSuite's Vehicle section - the vehicle insured on the opportunity, and the plan. */
   function qnVehicleCardHtml(sel) {
     var q = S.qn, v = q.v;
@@ -8298,6 +8622,8 @@
       if (['vclass', 'make', 'model', 'variant'].indexOf(vkk) !== -1) onVehChange(vkk);   // models follow the make, and so on
     } else if (key.indexOf('qn:') === 0 && S.qn) {
       qnSet(key.slice(3), id);
+    } else if (key.indexOf('clm:') === 0 && S.clm) {
+      clmSet(key.slice(4), id);
     } else if (key.indexOf('po:') === 0 && S.po) {
       var pk = key.slice(3);
       S.po.v[pk] = id ? String(id) : '';
@@ -8659,6 +8985,7 @@
     if (S.type === 'specs' && fd.variants) return specNewFormHtml(fd);
     if (S.type === 'quotations') return quoteNewFormHtml();
     if (S.type === 'policies') return policyNewFormHtml();
+    if (S.type === 'claims') return claimFormHtml();
     var def = fd.def, v = fd.v;
     var html = '';
     // Motor/Non-Motor is picked in the Type field (see fieldHtml), as on opportunities.
@@ -9009,6 +9336,7 @@
     if (type === 'cra') { saveCra(); return; }
     if (type === 'quotations') { saveNewQuote(); return; }
     if (type === 'policies') { savePolicy(); return; }
+    if (type === 'claims') { saveClaim(); return; }
     var pick = function (label) { return S.formVals[type + '|' + (S.formVariant || '-') + '|' + label] || ''; };
     if (isEntityForm(type)) {
       var ltype = segVal('Type');
@@ -10711,6 +11039,14 @@
         S.qn.v[qk] = v; delete S.qn.pre[qk]; S.qn.picked[qk] = true;
         if (S.qn.missing && v) S.qn.missing = S.qn.missing.filter(function (x) { return !({ date: 'Date', expClose: 'Exp. Close', probability: 'Probability', exchangeRate: 'Exchange Rate' })[qk] || x !== ({ date: 'Date', expClose: 'Exp. Close', probability: 'Probability', exchangeRate: 'Exchange Rate' })[qk]; });
         if (ev.type === 'change' && (qk === 'fleet' || el.type === 'date')) render();
+      }
+      return;
+    }
+    if (path.indexOf('clm.') === 0) {
+      if (S.clm) {
+        var ck2 = path.slice(4);
+        S.clm.v[ck2] = v; delete S.clm.pre[ck2];
+        if (ev.type === 'change' && (el.type === 'checkbox' || el.type === 'date')) render();
       }
       return;
     }

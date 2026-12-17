@@ -308,8 +308,10 @@
   table.li-tbl.pl-tbl .li-in.li-num { width:96px; }
   table.li-tbl.pl-tbl td.li-rel { white-space:normal; font-size:13px; color:#5b5652; }
   .pl-dup svg { width:12px; height:12px; }
-  .pl-lines .tabs { margin:0 0 16px; }
-  .pl-lines .tab { cursor:pointer; }
+  .pl-lines .tabs { margin:0 0 18px; align-items:center; }
+  .pl-lines .tab { cursor:pointer; display:inline-flex; align-items:center; justify-content:center; line-height:1; user-select:none;
+    transition:background .15s ease, color .15s ease; }
+  .pl-lines .tab:hover:not(.on) { background:#e9e5e1; color:#1c1a18; }
   .pl-lbtns { display:flex; gap:8px; flex-wrap:wrap; margin:4px 0 12px; }
   .pl-lbtns .line-btn { height:36px; padding:0 14px; cursor:pointer; }
   .pl-lbtns .line-btn:disabled { opacity:.4; cursor:default; }

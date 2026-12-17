@@ -1619,7 +1619,8 @@
     'Business Activity': 'custentity46',          // "BUSINESS ACTIVITY" list (customlist_itbs_ins_busi_act)
     'Office Number': 'altphone',
     'WhatsApp Number': 'custentity_itbs_whatsapp_number',  // ENH-027
-    'Senior Executives of State-Owned Corporations': 'custentity1' // Compliance subtab
+    'Senior Executives of State-Owned Corporations': 'custentity1', // Compliance subtab
+    'Transaction Type': 'custentity_itbs_cust_transaction_type'   // mandatory on the SIB Lead Form
   };
   // Customer-only label -> field id (the customer's office number is NetSuite's Alt. Phone).
   var CUSTOMER_ONLY_NS = {
@@ -1723,9 +1724,10 @@
           T('Title', 's', ['Mr.', 'Mrs.', 'Ms.', 'Miss', 'Dr.'], 'Type=Individual'),   // ENH-001
           T('First Name', 't*', '', 'Type=Individual'),
           T('Last Name', 't*', '', 'Type=Individual'),
-          T('Identification Type', 'g', ['NIC', 'Passport'], 'Type=Individual'),
-          T('NIC Number', 't', 'e.g. R1203851234567', 'Type=Individual&Identification Type=NIC'),       // ENH-005: optional
-          T('Passport Number', 't', 'e.g. A1234567', 'Type=Individual&Identification Type=Passport'),
+          // NIC/Passport ID is mandatory on the SIB Lead Form in NetSuite.
+          T('Identification Type', 'g*', ['NIC', 'Passport'], 'Type=Individual'),
+          T('NIC Number', 't*', 'e.g. R1203851234567', 'Type=Individual&Identification Type=NIC'),
+          T('Passport Number', 't*', 'e.g. A1234567', 'Type=Individual&Identification Type=Passport'),
           T('Gender', 's', ['Female', 'Male', 'Others'], 'Type=Individual'),                         // ENH-003
           T('Maiden Name', 't', '', 'Type=Individual'),
           T('Date of Birth', 'd', '', 'Type=Individual'),
@@ -1739,25 +1741,32 @@
           T('Lead Source', 's', ['Event 3: ABC AutoFair 2025', 'GHL - New Business', 'GHL - Renewals', 'Motor Campaign 7: Preventive Awareness', 'Partner Referral']),
           T('Sales Rep', 's'),
           T('Partner', 's'),
-          D(T('Currency', 's*', ['MUR', 'EUR', 'USD', 'GBP', 'ZAR']), 'MUR') // required on the NetSuite customer record
+          D(T('Currency', 's*', ['MUR', 'EUR', 'USD', 'GBP', 'ZAR']), 'MUR'), // required on the NetSuite customer record
+          // Mandatory on the SIB Lead Form (Classification); options from NetSuite's own list.
+          T('Transaction Type', 's*', ['Business to Business', 'Business to Consumer', 'Business to Government',
+            'Taxable supplies made to exempt bodies or persons', 'Zero rated supplies – Exports'])
         ] },
         { title: 'Contact & address', fields: [
           // Corporate: a named contact and office number (ENH-025/026); the
           // contact is saved as a NetSuite contact linked to the lead.
           T('Contact Person', 't*', 'e.g. Priya Ramdin', 'Type=Company'),
-          T('Office Number', 't*', 'e.g. 208 1234', 'Type=Company'),
-          T('Phone', 't*', 'e.g. 5711 3451'),                                  // ENH-009/024: mandatory
-          T('Mobile Phone', 't'),
-          T('WhatsApp Number', 't', 'Optional'),                              // ENH-027
+          // Phone numbers are checked against the lead's country (see leadPhoneIso):
+          // the number alone or with its country code, e.g. 57574356 or +23057574356.
+          T('Office Number', 't*', 'e.g. 2081234 or +2302081234', 'Type=Company'),
+          T('Phone', 't*', 'e.g. 57574356 or +23057574356'),                 // ENH-009/024: mandatory
+          T('Mobile Phone', 't', 'e.g. 57574356 or +23057574356'),
+          T('WhatsApp Number', 't', 'Optional, e.g. +23057574356'),          // ENH-027
           T('Email', 't', 'name@example.com'),                                // ENH-008/023: optional
           // Home Phone / Fax removed (ENH-010/028)
           // NetSuite's address subrecord: Address 1 and Address 2, as on the SIB Lead Form.
           T('Address 1', 't', 'e.g. 12 Royal Road'),
           T('Address 2', 't', 'e.g. Floor 2, Building name'),
+          // Every country (lib/portal_phone.js, sent with the form's lists): it sets which phone numbers are accepted.
           T('City', 't', 'e.g. Port Louis'), D(T('Country', 's', ['Mauritius', 'Other']), 'Mauritius')
         ] },
         { title: 'Tax & compliance', fields: [
-          T('VAT Registration Number', 't', 'Leave empty if not VAT registered'),
+          // NetSuite's "VAT Certificate" holds the VAT number on SIB's records and shows on the SIB Lead Form.
+          T('VAT Certificate', 't', 'VAT number, e.g. VAT 27272241 · empty if not VAT registered'),
           T('Tax Reg. Number', 't'),
           // Unticked unless the user ticks them (NetSuite's default too).
           T('Politically Exposed Person', 'c'), // AML/KYC flag on the NetSuite lead
@@ -5852,7 +5861,7 @@
     } else if (t === 'g') {
       var cur = segVal(f.label);
       // Company or individual can't change on an existing customer (NetSuite fixes it).
-      var segLocked = (S.type === 'customers' || S.type === 'prospects') && !!S.custEdit && f.label === 'Type';
+      var segLocked = isEntityForm(S.type) && !!S.custEdit && f.label === 'Type';
       body = '<div><div class="f-seg f-pill' + (segLocked ? ' locked' : '') + '">' + opts.map(function (o) {
         return '<button type="button" class="' + (cur === o ? 'on' : '') + '" ' +
           (segLocked ? 'disabled title="Company or individual can\'t be changed on an existing customer"' : act('seg', key + '|' + o)) + '>' +
@@ -5886,6 +5895,8 @@
       var fo = entityFormOpts(S.type);
       loading = !fo;
       opts = (fo && fo[nsId]) || [];
+    } else if (S.type === 'leads' && f.label === 'Country') {
+      opts = phoneCountries().map(function (c) { return { id: c.name, name: c.name }; });
     } else {
       opts = (Array.isArray(f.extra) ? f.extra : []).map(function (o) { return { id: o, name: o }; });
     }
@@ -7579,13 +7590,14 @@
     if (!entityFormOpts(S.type)) { say('Still loading the form lists from NetSuite'); return; }
     var lead = leadPayload(ltype);
     var missing = (S.type === 'customers' ? [['entitystatus', 'Status'], ['custentity_itbs_cust_transaction_type', 'Transaction Type']]
-      : [['category', 'Category'], ['entitystatus', S.type === 'prospects' ? 'Prospect status' : 'Lead status'], ['currency', 'Currency']])
+      : [['category', 'Category'], ['entitystatus', S.type === 'prospects' ? 'Prospect status' : 'Lead status'], ['currency', 'Currency']]
+          .concat(S.type === 'leads' ? [['custentity_itbs_cust_transaction_type', 'Transaction Type']] : []))
       .filter(function (m) { return !lead.values[m[0]]; }).map(function (m) { return m[1]; });
     if (!lead.subsidiary && S.type === 'prospects') missing.push('Primary subsidiary');
     if (missing.length) { say(missing.join(', ') + (missing.length > 1 ? ' are' : ' is') + ' required'); return; }
     S.formSaving = true;
     render();
-    if ((S.type === 'customers' || S.type === 'prospects') && S.custEdit) { saveCustomerEdit(lead); return; }
+    if (isEntityForm(S.type) && S.custEdit) { saveCustomerEdit(lead); return; }
     saveLeadLive(lead, false, S.type);
   }
 
@@ -7657,7 +7669,19 @@
   function startCustomerEdit() {
     var r = rec();
     if (!r) return;
-    var id = r.id, rt = S.type === 'prospects' ? 'prospects' : 'customers';   // a prospect is edited on its own form, the same way
+    // A prospect or lead is edited on its own form, the same way.
+    var id = r.id, rt = S.type === 'prospects' || S.type === 'leads' ? S.type : 'customers';
+    if (!LIVE && rt === 'leads') {
+      openForm(rt);
+      S.custEdit = { id: id, resource: rt };
+      var lp = String(r.name || '').split(' ');
+      S.formVals[fKey('Type')] = r.type === 'Company' ? 'Company' : 'Individual';
+      if (r.type === 'Company') S.formVals[fKey('Company Name')] = r.name;
+      else { S.formVals[fKey('First Name')] = lp[0] || ''; S.formVals[fKey('Last Name')] = lp.slice(1).join(' '); S.formVals[fKey('NIC Number')] = r.nic === '—' ? '' : (r.nic || ''); }
+      S.formVals[fKey('Phone')] = r.mobile === '—' ? '' : (r.mobile || ''); S.formVals[fKey('Email')] = r.email === '—' ? '' : (r.email || '');
+      render();
+      return;
+    }
     if (!LIVE) {
       openForm(rt);
       S.custEdit = { id: id, resource: rt };
@@ -7678,6 +7702,7 @@
       if (!d) { render(); return; }  // postFull showed NetSuite's message
       openForm(rt);
       if (rt === 'prospects') S.prospectFormOpts = d.options || S.prospectFormOpts;
+      else if (rt === 'leads') S.leadFormOpts = d.options || S.leadFormOpts;
       else S.customerFormOpts = d.options || S.customerFormOpts;
       S.custEdit = { id: id, resource: rt };
       S.formVals[fKey('Type')] = d.isPerson ? 'Individual' : 'Company';
@@ -7698,7 +7723,14 @@
         S.formVals[fKey('Passport Number')] = vals.custentity_itbs_passportnumber;
       }
       var a = d.address || {};
-      S.formVals[fKey('Address')] = [a.addr1, a.addr2, a.city].filter(Boolean).join('\n');
+      if (rt === 'leads') {   // the lead form has NetSuite's Address 1 / Address 2, and its contact person
+        S.formVals[fKey('Address 1')] = a.addr1 || ''; S.formVals[fKey('Address 2')] = a.addr2 || '';
+        S.formVals[fKey('City')] = a.city || ''; S.formVals[fKey('Country')] = a.country && a.country !== 'Other' ? a.country : 'Mauritius';
+        if (d.contact && d.contact.name) S.formVals[fKey('Contact Person')] = d.contact.name;
+        if (!vals.altphone && d.contact && d.contact.phone) S.formVals[fKey('Office Number')] = d.contact.phone;
+      } else {
+        S.formVals[fKey('Address')] = [a.addr1, a.addr2, a.city].filter(Boolean).join('\n');
+      }
       S.compLines = (d.compliance || []).map(function (l) { return { line: l.line, values: l.values || {}, texts: l.texts || {} }; });
       formLog('Loaded ' + id + ' from NetSuite for editing');
       render();
@@ -7715,8 +7747,8 @@
         var list = S.data[rt] || (S.data[rt] = []);
         for (var i = 0; i < list.length; i++) if (list[i].id === id) list[i] = res.row;
       }
-      S.audit.unshift({ text: (rt === 'prospects' ? 'Prospect ' : 'Customer ') + id + ' updated', meta: id + ' · ' + user().name, time: 'Just now', dot: '#227e9e' });
-      afterCustomerSave(id, rt);
+      S.audit.unshift({ text: SINGULAR[rt] + ' ' + id + ' updated', meta: id + ' · ' + user().name, time: 'Just now', dot: '#227e9e' });
+      afterCustomerSave(id, rt, res.contactSaved === false ? SINGULAR[rt] + ' saved, but the contact person could not be updated: change it in NetSuite' : '');
     });
   }
 
@@ -7728,7 +7760,7 @@
     resource = resource || 'customers';
     // NetSuite kept it as a prospect (it would not convert it yet): the files
     // still attach; compliance items need a customer, so they wait.
-    var files = S.formFiles.slice(), lines = resource === 'customers' ? S.compLines.slice() : [], cols = cusComplianceCols() || [];
+    var files = S.formFiles.slice(), lines = resource === 'customers' || resource === 'leads' ? S.compLines.slice() : [], cols = cusComplianceCols() || [];
     var fileCol = cols.filter(function (c) { return c.type === 'file'; })[0];
     var failed = [], chain = Promise.resolve();
     S.formSaving = true; render();
@@ -7748,13 +7780,13 @@
     var send = lines.filter(function (l) { return l.remove || l.line !== undefined || Object.keys(l.values).some(function (k) { return String(l.values[k] || '') !== ''; }); });
     if (send.length) {
       chain = chain.then(function () {
-        return postFull('customerCompliance', { id: id, lines: send.map(function (l) { return { line: l.line, remove: !!l.remove, values: l.values }; }) })
+        return postFull(resource === 'leads' ? 'leadCompliance' : 'customerCompliance', { id: id, lines: send.map(function (l) { return { line: l.line, remove: !!l.remove, values: l.values }; }) })
           .then(function (r) { if (!r || r.status !== 'ok') failed.push('compliance items'); });
       });
     }
     chain.then(function () {
       S.formSaving = false;
-      say(warning ? warning + ' (' + id + ')' : (resource === 'prospects' ? 'Prospect ' : 'Customer ') + id + ' saved in NetSuite' + (failed.length ? ' - could not save: ' + failed.join(', ') : ''));
+      say(warning ? warning + ' (' + id + ')' : SINGULAR[resource] + ' ' + id + ' saved in NetSuite' + (failed.length ? ' - could not save: ' + failed.join(', ') : ''));
       S.custEdit = null; S.formVals = {}; S.formFiles = []; S.compLines = [];
       S.recDet = null;
       go('record', resource, id);
@@ -7767,6 +7799,71 @@
     var s = String(v || '').replace(/[^\d+ ]/g, '');
     return (s.charAt(0) === '+' ? '+' : '') + s.replace(/\+/g, '').replace(/ {2,}/g, ' ');
   }
+  /* Lead phone numbers by country: the same rules as lib/portal_phone.js, whose
+     table comes with the lead form's lists (phoneCountries). The demo has a few. */
+  var PHONE_FALLBACK = [
+    { iso: 'MU', name: 'Mauritius', dial: '230', min: 7, max: 8, trunk: '' },
+    { iso: 'RE', name: 'Réunion', dial: '262', min: 9, max: 9, trunk: '0' },
+    { iso: 'MG', name: 'Madagascar', dial: '261', min: 9, max: 9, trunk: '0' },
+    { iso: 'SC', name: 'Seychelles', dial: '248', min: 7, max: 7, trunk: '' },
+    { iso: 'ZA', name: 'South Africa', dial: '27', min: 9, max: 9, trunk: '0' },
+    { iso: 'IN', name: 'India', dial: '91', min: 10, max: 10, trunk: '0' },
+    { iso: 'FR', name: 'France', dial: '33', min: 9, max: 9, trunk: '0' },
+    { iso: 'GB', name: 'United Kingdom', dial: '44', min: 9, max: 10, trunk: '0' }
+  ];
+  function phoneCountries() {
+    var fo = entityFormOpts('leads');
+    return (fo && Array.isArray(fo.phoneCountries) && fo.phoneCountries.length) ? fo.phoneCountries : PHONE_FALLBACK;
+  }
+  function phoneCountry(iso) {
+    var list = phoneCountries();
+    return list.filter(function (c) { return c.iso === iso; })[0] || list.filter(function (c) { return c.iso === 'MU'; })[0] || PHONE_FALLBACK[0];
+  }
+  /** {ok, value: +<code><number>} or {ok: false, error}: the number alone (57574356) or with its code (+23057574356). */
+  function phoneCheck(raw, iso) {
+    var c = phoneCountry(iso), s = String(raw || '').trim();
+    if (!s) return { ok: true, value: '' };
+    var bad = { ok: false, error: 'enter a ' + c.name + ' number, e.g. ' + (c.iso === 'MU' ? '57574356 or +23057574356' : '+' + c.dial + ' followed by the number') };
+    if (!/^\+?[\d\s().\-\/]+$/.test(s)) return bad;
+    var digits = s.replace(/\D/g, ''), nat;
+    var fits = function (n) { return n.length >= c.min && n.length <= c.max; };
+    var dropTrunk = function (n) { return c.trunk && n.indexOf(c.trunk) === 0 && fits(n.slice(c.trunk.length)) ? n.slice(c.trunk.length) : n; };
+    if (s.charAt(0) === '+' || digits.indexOf('00') === 0) {
+      if (s.charAt(0) !== '+') digits = digits.slice(2);
+      if (digits.indexOf(c.dial) !== 0) return bad;
+      nat = dropTrunk(digits.slice(c.dial.length));
+    } else if (c.trunk && digits.indexOf(c.trunk) === 0 && fits(digits.slice(c.trunk.length))) nat = digits.slice(c.trunk.length);
+    else if (fits(digits)) nat = digits;
+    else if (digits.indexOf(c.dial) === 0) nat = dropTrunk(digits.slice(c.dial.length));
+    else return bad;
+    return fits(nat) ? { ok: true, value: '+' + c.dial + nat } : bad;
+  }
+  /** A form field's definition by label. */
+  function formField(label) {
+    var fd = formDef(), hit = null;
+    ((fd && fd.v.sections) || []).forEach(function (s) { s.fields.forEach(function (f) { if (!hit && f.label === label) hit = f; }); });
+    return hit;
+  }
+  /** Labels of the fields showing on the form now. */
+  function shownLabels() {
+    var out = {}, fd = formDef();
+    ((fd && fd.v.sections) || []).forEach(function (s) { s.fields.filter(fieldShown).forEach(function (f) { out[f.label] = true; }); });
+    return out;
+  }
+  /** The country a lead's phones belong to: an individual resident in Mauritius, else the address country. */
+  function leadPhoneIso(ltype) {
+    if (ltype === 'Individual') {
+      var nf = formField('Nationality');
+      if (nf) {
+        var ns = selectState(nf), no = ns.opts.filter(function (o) { return String(o.id) === String(ns.val); })[0];
+        if (no && /^resid/i.test(no.name)) return 'MU';
+      }
+    }
+    var cf = formField('Country'), name = cf ? selectState(cf).val : '';
+    var c = phoneCountries().filter(function (x) { return x.name === name; })[0];
+    return c ? c.iso : 'MU';
+  }
+
   /** A phone number: an optional + then 7 to 15 digits (spaces allowed between them). */
   function phoneOk(v) { var d = String(v).replace(/[ +]/g, ''); return /^\+?[\d ]+$/.test(String(v).trim()) && d.length >= 7 && d.length <= 15; }
 
@@ -7805,12 +7902,25 @@
         name = [pick(type === 'leads' ? 'Title' : 'Mr./Ms.'), fn, ln].filter(Boolean).join(' ');
         var idType = segVal('Identification Type');
         nic = String(pick(idType === 'Passport' ? 'Passport Number' : 'NIC Number')).trim();
-        if (!nic && type !== 'leads') { say(idType + ' number is required'); return; } // optional on leads (ENH-005)
+        if (!nic) { say(idType + ' number is required'); return; } // mandatory on the SIB Lead Form too
       }
       // Phone is mandatory in NetSuite for leads, prospects and customers.
       if (!String(pick('Phone')).trim()) { S.formMissing = ['Phone']; say('Phone is required'); render(); return; }
-      var badTel = ['Phone', 'Alt. Phone', 'Mobile Phone', 'Home Phone', 'Office Number', 'Fax'].filter(function (l) { var x = String(pick(l)).trim(); return x && !phoneOk(x); });
-      if (badTel.length) { say(badTel.join(', ') + ': enter a valid number, digits only (7 to 15), e.g. +230 5711 3451'); return; }
+      if (type === 'leads') {
+        // A lead's numbers must belong to its country (company: address country; individual: Mauritius when resident).
+        var iso = leadPhoneIso(ltype), shown = shownLabels(), badLead = '';
+        ['Phone', 'Mobile Phone', 'Office Number', 'WhatsApp Number'].forEach(function (l) {
+          var x = String(pick(l)).trim();
+          if (badLead || !x || !shown[l]) return;
+          var pc = phoneCheck(x, iso);
+          if (!pc.ok) badLead = l + ': ' + pc.error;
+        });
+        if (!pick('Transaction Type') && !LIVE) { say('Transaction Type is required'); return; }
+        if (badLead) { say(badLead); return; }
+      } else {
+        var badTel = ['Phone', 'Alt. Phone', 'Mobile Phone', 'Home Phone', 'Office Number', 'Fax'].filter(function (l) { var x = String(pick(l)).trim(); return x && !phoneOk(x); });
+        if (badTel.length) { say(badTel.join(', ') + ': enter a valid number, digits only (7 to 15), e.g. +230 5711 3451'); return; }
+      }
       if (LIVE) { createLeadLive(ltype); return; }
       if (type === 'customers') {
         var demoRow = { name: name, type: ltype, status: 'Customer-06-Closed Won', category: ltype === 'Company' ? 'Corporate' : 'Individual',
@@ -7850,6 +7960,19 @@
         logAudit('Prospect ' + pid + ' created', pid + ' · ' + user().name, '#508223');
         say('Prospect ' + pid + ' saved');
         go('record', 'prospects', pid);
+        return;
+      }
+      if (type === 'leads' && S.custEdit) {   // demo edit of a lead: name, numbers, email, NIC
+        var le = S.custEdit.id;
+        (S.data.leads || []).forEach(function (r) {
+          if (r.id !== le) return;
+          r.name = name || r.name; r.mobile = pick('Mobile Phone') || pick('Phone') || r.mobile; r.email = pick('Email') || r.email;
+          if (nic) r.nic = nic;
+        });
+        logAudit('Lead ' + le + ' updated', le + ' · ' + user().name, '#508223');
+        say('Lead ' + le + ' saved' + (S.formFiles.length ? ' (demo: files are attached in the live portal)' : ''));
+        S.custEdit = null; S.formFiles = []; S.compLines = [];
+        go('record', 'leads', le);
         return;
       }
       var id = 'LEAD/SIB/' + (3568 + S.data.leads.length - 8);
@@ -8108,7 +8231,7 @@
       case 'form':
         var fd = formDef();
         var ft = (fd && fd.def.title) || SINGULAR[S.type] || 'record';
-        if ((S.type === 'customers' || S.type === 'prospects') && S.custEdit) return { title: ft, heading: 'Edit ' + (S.type === 'prospects' ? 'prospect ' : 'customer ') + S.custEdit.id, sub: 'Changes are saved to NetSuite. Fields marked * are required.' };
+        if (isEntityForm(S.type) && S.custEdit) return { title: ft, heading: 'Edit ' + SINGULAR[S.type].toLowerCase() + ' ' + S.custEdit.id, sub: 'Changes are saved to NetSuite. Fields marked * are required.' };
         return { title: ft, heading: 'New ' + ft.toLowerCase(),
           sub: (S.formFrom ? 'From ' + S.formFrom + ' · grey fields were filled in from the opportunity. '
             : S.formFromLead ? 'Converting ' + S.formFromLead + ' · the lead, sales rep, department and location are filled in. ' : '') + 'Fields marked * are required.' };
@@ -8550,8 +8673,8 @@
 
   function attachmentsHtml(type, id) {
     var a = S.attachments;
-    // A customer's or prospect's files are added while editing it (Edit opens the form with its Attachments); the view only shows them.
-    var canUpload = type !== 'customers' && type !== 'prospects';
+    // A lead's, customer's or prospect's files are added while editing it (Edit opens the form with its Attachments); the view only shows them.
+    var canUpload = type !== 'customers' && type !== 'prospects' && type !== 'leads';
     var arg = type + '|' + id;
     var body;
     if (a.loading) {
@@ -9295,7 +9418,7 @@
       render(); return;
     }
     if (a === 'noop') { say('Edit mode — not in this build'); return; }
-    if (a === 'editlead') { startLeadEdit(); return; }
+    if (a === 'editlead') { startCustomerEdit(); return; }   // the whole lead form, filled from NetSuite
     if (a === 'custedit') { startCustomerEdit(); return; }
     if (a === 'custab') { S.cusTab = Number(arg) || 0; render(); return; }
     if (a === 'cladd') { S.compLines.push({ values: {}, texts: {} }); render(); return; }

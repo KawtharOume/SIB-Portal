@@ -279,15 +279,18 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
     }
   }
 
+  /** Which list an edited record is in, from its id: PRO/SIB/... prospects, LEAD/SIB/... leads, else customers. */
+  const editResource = id => (/^PRO\//.test(String(id)) ? 'prospects' : /^LEAD\//.test(String(id)) ? 'leads' : 'customers');
+
   /** Customer Edit: saves the form onto the customer. */
   function handleUpdateCustomer(res, body, user, p) {
     try {
-      const rt = /^PRO\//.test(String(body.id)) ? 'prospects' : 'customers';   // prospects are edited the same way
+      const rt = editResource(body.id);   // prospects and leads are edited the same way
       const row = findRow(rt, body.id, p);
       perms.require(p, 'edit', rt, 'edit ' + rt);
       const result = portalLeads.updateCustomer(row.id, body.customer || {});
       audit.write({ action: 'updateCustomer', module: 'Pipeline', ok: true, message: row.id + ' updated (' + row.name + ')',
-        recordType: 'customer', recordId: row.nsid, user: who(user) });
+        recordType: rt === 'leads' ? 'lead' : 'customer', recordId: row.nsid, user: who(user) });
       ok(res, Object.assign(result, { row: portalData.getResource(rt, row.id, p) }));
     } catch (err) {
       log.error({ title: 'itbs_sl_portal_data updateCustomer failed', details: err });
@@ -528,7 +531,7 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'createProspect': handleCreateLead(res, body, user, p, 'PROSPECT'); return;
       case 'customerFormOptions': simple(res, () => { needView('customers'); return portalLeads.formOptions('CUSTOMER'); }, 'Could not load the customer form lists from NetSuite.'); return;
       case 'createCustomer': handleCreateLead(res, body, user, p, 'CUSTOMER'); return;
-      case 'customerEdit': simple(res, () => { const rt = /^PRO\//.test(String(body.id)) ? 'prospects' : 'customers'; const row = findRow(rt, body.id, p); perms.require(p, 'edit', rt, 'edit ' + rt); return portalLeads.customerEditData(row.id); }, 'Could not load the customer for editing.'); return;
+      case 'customerEdit': simple(res, () => { const rt = editResource(body.id); const row = findRow(rt, body.id, p); perms.require(p, 'edit', rt, 'edit ' + rt); return portalLeads.customerEditData(row.id); }, 'Could not load the customer for editing.'); return;
       case 'customerUpdate': handleUpdateCustomer(res, body, user, p); return;
       case 'customerCompliance': simple(res, () => {
         const row = findRow('customers', body.id, p);
@@ -540,7 +543,8 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       // New lead: its Compliance items, sent once the lead has been created.
       case 'leadCompliance': simple(res, () => {
         const row = findRow('leads', body.id, p);
-        perms.require(p, 'create', 'leads', 'create leads');
+        // Saved with a new lead, or while editing one.
+        if (!perms.can(p, 'create', 'leads')) perms.require(p, 'edit', 'leads', 'edit leads');
         const r = portalLeads.saveLeadCompliance(row.id, body.lines);
         audit.write({ action: 'leadCompliance', module: 'Pipeline', ok: true, message: row.id + ': ' + r.saved + ' compliance item(s) saved', recordType: 'lead', recordId: row.nsid, user: who(user) });
         return r;

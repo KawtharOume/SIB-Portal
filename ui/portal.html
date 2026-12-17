@@ -393,6 +393,9 @@
   .att-row.on { background:#f8f6f4; }
   .att-name { min-width:0; font-size:13.5px; color:var(--ink); word-break:break-word; }
   .att-name span { display:block; font-size:12px; color:var(--muted); margin-top:1px; }
+  a.att-open { text-decoration:none; cursor:pointer; }
+  a.att-open:hover { color:var(--accent, #c74634); text-decoration:underline; }
+  a.att-open:hover span { text-decoration:none; }
   .att-acts { display:flex; gap:6px; flex:0 0 auto; }
   .att-prev { padding:12px 18px 16px; }
   .att-prev-h { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
@@ -1736,14 +1739,12 @@
           T('Business Activity', 't', 'e.g. Retail, Construction'),   // free text, as on the SIB Lead Form
           T('Category', 's*', ['Retail', 'Corporate', 'SME', 'Broker Referral']),
           D(T('Lead Status', 's*', ['Lead-00-Unqualified', 'Lead-01-Qualified']), 'Lead-00-Unqualified'), // NetSuite's Lead-stage customer statuses
-          // NetSuite 'leadsource' = marketing campaigns; set on ~75% of existing leads
-          T('Lead Source', 's', ['Event 3: ABC AutoFair 2025', 'GHL - New Business', 'GHL - Renewals', 'Motor Campaign 7: Preventive Awareness', 'Partner Referral']),
           T('Sales Rep', 's'),
           T('Partner', 's'),
           D(T('Currency', 's*', ['MUR', 'EUR', 'USD', 'GBP', 'ZAR']), 'MUR'), // required on the NetSuite customer record
-          // Mandatory on the SIB Lead Form (Classification); options from NetSuite's own list.
-          T('Transaction Type', 's*', ['Business to Business', 'Business to Consumer', 'Business to Government',
-            'Taxable supplies made to exempt bodies or persons', 'Zero rated supplies – Exports'])
+          // Mandatory on the SIB Lead Form (Classification); options from NetSuite's own list. Business to Consumer unless changed.
+          D(T('Transaction Type', 's*', ['Business to Business', 'Business to Consumer', 'Business to Government',
+            'Taxable supplies made to exempt bodies or persons', 'Zero rated supplies – Exports']), 'Business to Consumer')
         ] },
         { title: 'Contact & address', fields: [
           // Corporate: a named contact and office number (ENH-025/026); the
@@ -8715,11 +8716,10 @@
           var open = a.preview && String(a.preview.id) === String(f.id);
           var busy = String(a.opening) === String(f.id);
           return '<div class="att-row' + (open ? ' on' : '') + '">' +
-            '<div class="att-name">' + esc(f.name) + '<span>' + (busy ? 'Opening…' : esc(fileSize(f.size) || (f.native ? 'Attached in NetSuite' : ''))) + '</span></div>' +
-            '<div class="att-acts">' +
-              '<button class="att-btn" ' + act('viewfile', arg + '|' + f.id) + (busy ? ' disabled' : '') + '>View</button>' +
-              '<button class="att-btn" title="Maximise" aria-label="Maximise" ' + act('maxview', arg + '|' + f.id) + (busy ? ' disabled' : '') + '>⤢</button>' +
-            '</div></div>';
+            // Click the file name to open it (the preview has its own maximise button).
+            '<a href="#" class="att-name att-open" title="View ' + esc(f.name) + '" ' + act('viewfile', arg + '|' + f.id) + '>' + esc(f.name) +
+              '<span>' + (busy ? 'Opening…' : esc(fileSize(f.size) || (f.native ? 'Attached in NetSuite' : ''))) + '</span></a>' +
+            '</div>';
         }).join('');
     }
 

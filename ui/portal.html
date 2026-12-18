@@ -221,6 +221,36 @@
   .fcol { display:flex; flex-direction:column; gap:20px; min-width:0; }
   .fcols .f-v { white-space:pre-line; overflow-wrap:anywhere; }
   @media (max-width:900px) { .fcols { grid-template-columns:1fr; } .fcol + .fcol { margin-top:20px; } }
+  /* Claim view: key facts and foldable sections */
+  .cv-facts { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); background:var(--card); border-radius:20px; box-shadow:var(--soft-shadow,0 1px 2px rgba(0,0,0,.04)); margin-bottom:20px; }
+  .cv-fact { padding:20px 24px; border-left:1px solid #ece8e3; min-width:0; }
+  .cv-fact:first-child { border-left:0; }
+  .cv-l { font-size:12.5px; color:#8a837c; margin-bottom:5px; }
+  .cv-fv { font-size:16px; font-weight:700; color:var(--ink); overflow-wrap:anywhere; }
+  .cv-fv.none, .cv-v.none { color:#b9b2aa; font-weight:400; }
+  .cv-link { text-decoration:underline; text-underline-offset:3px; color:var(--ink); font-weight:600; }
+  .cv-cols { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; }
+  .cv-col { display:flex; flex-direction:column; gap:16px; min-width:0; }
+  .cv-p { background:var(--card); border-radius:20px; box-shadow:var(--soft-shadow,0 1px 2px rgba(0,0,0,.04)); }
+  .cv-ph { display:flex; align-items:center; gap:10px; width:100%; padding:18px 22px; text-align:left; cursor:pointer; background:none; border:0; font:inherit; color:inherit; }
+  .cv-pt { font-size:15px; font-weight:700; color:var(--ink); }
+  .cv-chip { font-size:11.5px; color:#6f6a66; background:#efece8; border-radius:999px; padding:2px 10px; }
+  .cv-chip.fill { background:#e4f0e6; color:#2f6b3f; }
+  .cv-pm { margin-left:auto; width:26px; height:26px; border-radius:8px; background:#f2efeb; display:grid; place-items:center; font-size:15px; font-weight:600; flex:0 0 26px; }
+  .cv-ph:hover .cv-pm { background:#e7e3de; }
+  .cv-pb { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 28px; padding:2px 22px 24px; }
+  .cv-f { min-width:0; }
+  .cv-f.wide { grid-column:1/-1; }
+  .cv-v { font-size:14.5px; line-height:1.45; overflow-wrap:anywhere; white-space:pre-line; }
+  .cv-flist { display:flex; flex-direction:column; gap:8px; max-width:610px; padding:2px 22px 24px; }
+  .cv-fitem { display:flex; align-items:center; gap:13px; padding:13px 21px; border:1px solid #ece8e3; border-radius:21px; background:#fff; text-align:left; cursor:pointer; font:inherit; color:inherit; }
+  .cv-fitem:hover { background:#faf8f6; }
+  .cv-fname { min-width:0; flex:1; } .cv-fname b { display:block; font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cv-fname small { display:block; font-size:12.5px; color:#8a837c; }
+  .cv-fview { font-size:13px; color:#6f6a66; border:1px solid #e0dbd5; border-radius:999px; padding:5px 13px; }
+  .cv-files { margin-top:16px; }
+  .cv-rec .rec-main { width:100%; }
+  @media (max-width:1100px) { .cv-facts { grid-template-columns:repeat(2,minmax(0,1fr)); } .cv-fact { border-left:0; } .cv-cols { grid-template-columns:1fr; } }
   .fgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:20px 28px; padding:20px; }
   .f-l { font-size:13px; color:var(--oj-core-text-color-secondary); font-weight:400; margin-bottom:4px; }
   .f-v { font-size:14px; word-break:break-word; line-height:1.45; }
@@ -1552,9 +1582,9 @@
       ['END/SIB/618','','R. Foolchand','Premium Adjustment','Approved',26079,'26/08/2026']
     ],
     claims: [
-      ['CLM/SIB/656','','Anchor Fleet Solutions Ltd','Own Damage','Under Assessment',0,'27/08/2026','Insured hit against third party rear bumper.'],
-      ['CLM/SIB/654','','Anchor Fleet Solutions Ltd','Own Damage','Under Assessment',0,'26/08/2026','Rodent damage reported.'],
-      ['CLM/SIB/651','','J. Pyaneeandee','Own Damage','Under Assessment',0,'25/08/2026','Claim reported; occurrence details not yet on file.']
+      ['CLM/SIB/656','','Anchor Fleet Solutions Ltd','Motor','Under Assessment',0,'27/08/2026','Insured hit against third party rear bumper.'],
+      ['CLM/SIB/654','','Anchor Fleet Solutions Ltd','Motor','Under Assessment',0,'26/08/2026','Rodent damage reported.'],
+      ['CLM/SIB/651','','J. Pyaneeandee','Motor','Under Assessment',0,'25/08/2026','Claim reported; occurrence details not yet on file.']
     ]
   };
 
@@ -3403,17 +3433,30 @@
         fld('CLIENT', r.name), fld('ENDORSEMENT TYPE', r.kind), fld('STATUS', r.status),
         fld('PREMIUM ADJUSTMENT', money(r.delta)), fld('DATE', r.created)])];
     } else if (type === 'claims') {
-      groups = [
-        g('Primary information', [fld('CLAIM #', r.id), lnk('POLICY', r.policy,'policies'), fld('CLIENT', r.name),
-          fld('LOSS TYPE', r.kind), fld('STATUS', r.status), fld('DATE OF LOSS', r.created),
-          fld('RESERVE', money(r.reserve))]),
-        g('Loss description', [fld('CIRCUMSTANCES', r.notes)])
-      ];
+      // Sample data laid out like NetSuite's Motor claim form, so the view can be tried without NetSuite.
+      var CLM_NSID = { type: 'custrecord_itbs_type', policy: 'custrecord_itbs_policy_number', insurer: 'custrecord_itbs_ins_insurer_claim', pfrom: 'custrecord_itbs_period_of_insurance_from',
+        pto: 'custrecord_itbs_period_of_insurance_to', vehicle: 'custrecord_itbs_vehicle', reg: 'custrecord_itbs_registration_num', insval: 'custrecord_itbs_isnured_value',
+        insured: 'custrecord_itbs_name_of_insured', status: 'custrecord268' };
+      var sample = { type: 'Motor', fleet: 'No', policy: r.policy, pfrom: '24/09/2025', pto: '31/08/2026', status: r.status, plan: 'Comprehensive', insurer: 'Eagle Insurance Limited',
+        insured: r.name, address: 'Pavin Rd, Goodlands', mobile: '5941 2354', office: '5941 2354', email: 'client@example.mu', vehicle: '12949SP24', insval: 'MUR 995,000.00',
+        year: '2024', make: 'CHERY', model: 'TIGGO 4 PRO', body: 'Hatchback', occDate: r.created, details: r.notes };
+      var byTitle = {}; CLM_LAYOUT.Motor.forEach(function (sec) { byTitle[sec[0]] = sec[1].slice(); });
+      byTitle['Policy'] = ['type', 'fleet', 'handler', 'policy', 'pfrom', 'pto', 'terms', 'status', 'plan', 'insurer'];
+      byTitle['Insured'] = ['insured', 'address', 'mobile', 'office', 'home', 'email', 'brn'];
+      groups = ['Policy', 'Insured', 'Vehicle', 'Driver', 'Particulars of accident', 'Damage of insured vehicle', 'Details of third party', 'The occurrence',
+        'Vehicle repair details', 'Vehicle total loss details', 'Replacement vehicle details', 'Recovery details'].map(function (t) {
+        return { title: t, fields: (byTitle[t] || []).map(function (k) {
+          var o = { label: (CLM_F[k] || [k])[0], value: sample[k] === undefined ? '' : sample[k], fid: CLM_NSID[k] || k };
+          if (k === 'policy' && r.policy) o.link = { type: 'policies', id: r.policy };
+          if (k === 'insured') o.link = { type: 'customers', id: 'CUS/SIB/1' };
+          if (k === 'vehicle') o.link = { type: 'vehicle', id: 'v1' };
+          return o; }) };
+      });
       summary = [['RESERVE', money(r.reserve),'600'],
                  ['PAID TO DATE', money(r.status === 'Settled' ? r.reserve : 0),'400']];
       subs = [];
     }
-    return { groups: groups, summary: summary, subs: subs };
+    return { groups: groups, summary: summary, subs: subs, claimType: type === 'claims' ? 'Motor' : '' };
   }
 
   function nextStep(r) {
@@ -4546,7 +4589,7 @@
      and its notes/calls/tasks/emails.
      ============================================================ */
   // Attachments are wired for these record types (lib/portal_files.js).
-  var ATTACH_TYPES = ['leads', 'prospects', 'customers', 'opportunities', 'quotations', 'specs'];
+  var ATTACH_TYPES = ['leads', 'prospects', 'customers', 'opportunities', 'quotations', 'specs', 'claims'];
 
   function isPendingApproval(p) { return /pending (supervisor )?approval/i.test(String((p && p.status) || '')); }
 
@@ -4776,14 +4819,14 @@
     var groups = (d.groups || []).map(function (g) {
       return { title: g.title, fields: g.fields.map(function (f) {
         var o = { label: f.label, value: f.kind === 'money' ? (f.value === '' || f.value === null ? '—' : money(f.value)) : liveVal(f.value), fid: f.fid };
-        if (f.link && f.link.type && TITLES[f.link.type]) o.link = f.link;
+        if (f.link && f.link.type && (TITLES[f.link.type] || f.link.type === 'vehicle')) o.link = f.link;
         return o;
       }) };
     });
     var summary = d.summary && d.summary.length ? d.summary.map(function (s) { return [s[0], liveVal(s[1]), s[2]]; }) : null;
-    var subs = liveSubs(d).concat(liveExtraSubs(d));
+    var subs = liveSubs(d).concat(type === 'claims' ? [] : liveExtraSubs(d));   // a claim has no Communication / History tabs
     if (type === 'specs') subs = specTabs(subs, d.history);
-    return { groups: groups, summary: summary, subs: subs };
+    return { groups: groups, summary: summary, subs: subs, claimType: d.claimType || '' };
   }
 
   /* ---------------- Actions, dialogs, print, email (A1/A9) ---------------- */
@@ -5341,11 +5384,16 @@
       if (S.type === 'specs' && a.key === 'setLost') return;   // not offered on the slip view
       h += '<button class="' + cls + '" ' + act('doact', a.key) + (S.busy ? ' disabled' : '') + '>' + esc(a.label) + '</button>';
     });
+    if (S.type === 'claims') {
+      var cd = cvDet();
+      h = '<button class="' + cls + '" ' + act('cvall') + '>' + (cvAllOpen(cd.groups) ? 'Collapse all' : 'Expand all') + '</button>' + h;
+    }
     if (S.type === 'quotations' && S.qEdit && S.qEdit.id === S.id) {
       return '<button class="' + cls + '" ' + act('quotecancel') + (S.qEdit.saving ? ' disabled' : '') + '>Cancel</button>' +
         '<button class="btn" ' + act('quotesave') + (S.qEdit.saving || S.qEdit.loading ? ' disabled' : '') + '>' + (S.qEdit.saving ? 'Saving to NetSuite…' : 'Save') + '</button>';
     }
     if (S.type === 'quotations' && (d.canEdit || can('edit', 'quotations'))) h += '<button class="' + cls + '" ' + act('quoteedit') + (S.busy ? ' disabled' : '') + '>Edit</button>';
+    if (S.type === 'claims' && can('edit', 'claims')) h += '<button class="' + cls + '" ' + act('clmedit') + '>Edit</button>';
     if (S.type === 'specs' && can('edit', 'specs')) h += '<button class="' + cls + '" ' + act('specedit') + (S.busy ? ' disabled' : '') + '>Edit</button>';
     if ((S.type === 'prospects' || S.type === 'customers') && can('create', 'cra')) h += '<button class="' + cls + '" ' + act('cranew', S.id) + '>Risk assessment</button>';
     if ((S.type === 'customers' || S.type === 'prospects') && can('edit', S.type)) h += '<button class="' + cls + '" ' + act('custedit') + (S.busy ? ' disabled' : '') + '>' + (S.busy ? ldHtml('Loading…', true) : 'Edit') + '</button>';
@@ -5739,7 +5787,7 @@
     var q = String(f.q || '').trim().toLowerCase();
     return rows.filter(function (r) {
       if (q && !Object.keys(r).some(function (k) { return String(r[k]).toLowerCase().indexOf(q) >= 0; })) return false;
-      if (f.line && r.type !== f.line && r.line !== f.line) return false;
+      if (f.line && (type === 'claims' ? r.kind !== f.line : r.type !== f.line && r.line !== f.line)) return false;
       if (f.etype && r.type !== f.etype) return false;
       if (f.profile && r.policyClass !== f.profile) return false;
       if (f.risk && r.risk !== f.risk) return false;
@@ -5812,6 +5860,11 @@
     // Risk assessments: Policy Class (the risk profile), Risk Rating and Status.
     if (type === 'cra') return '<div class="of-bar">' + searchBox +
       pill('profile', 'Policy Class', o.profile) + pill('risk', 'Risk Rating', o.risk) + pill('status', 'Status', o.status) +
+      (filterActive(type) ? '<button class="of-clear" ' + act('fltclear') + '>Clear all</button>' : '') +
+    '</div>';
+    // Claims: Type (Motor or Non-Motor) and Status.
+    if (type === 'claims') return '<div class="of-bar">' + searchBox +
+      pill('line', 'Type', o.line && o.line.length ? o.line : [{ id: 'Motor', name: 'Motor' }, { id: 'Non-Motor', name: 'Non-Motor' }]) + pill('status', 'Status', o.status) +
       (filterActive(type) ? '<button class="of-clear" ' + act('fltclear') + '>Clear all</button>' : '') +
     '</div>';
     // Customers: Type (company or individual), Status and Sales rep.
@@ -8373,6 +8426,7 @@
 
   function claimFormHtml() {
     var c = S.clm || (claimInit(), S.clm), v = c.v, L = clmOpts(), tn = clmTypeName();
+    if (c.edit && c.edit.loading) return '<div class="card"><div class="empty">' + ldHtml('Loading ' + c.edit.id + ' from NetSuite…') + '</div></div>';
     var miss = function (k) { return !!(c.missing && c.missing.indexOf(CLM_F[k][0]) !== -1 && !v[k]); };
     var REQ = tn === 'Motor' ? ['type', 'insured', 'policy'] : ['type', 'insured'];
     var lbl = function (k) { return '<div class="f-l form-l">' + esc(CLM_F[k][0]) + (REQ.indexOf(k) !== -1 ? REQ_STAR : '') + '</div>'; };
@@ -8431,15 +8485,22 @@
     else polCell = cell('policy', fselHtml('clm:policy', c.policies.map(function (p) { return { id: p.id, name: p.name }; }), v.policy || '', miss('policy'), false, 'Policy No.'));
     polCell = polCell.replace('<div style="min-width:0"', '<div style="min-width:0;grid-column:span 2"');   // the policy reads in full
     if (tn !== 'Motor') polCell = '';   // NetSuite's Non-Motor claim form has no Policy No.
-    var first = '<div class="card onf-card"><div class="onf-h">Claim<span class="onf-sub">' + (tn === 'Motor' ? 'Pick the type, then the insured and the policy: the shaded fields are filled in from them, as in NetSuite.'
+    if (c.edit) {   // the type, client and policy of a saved claim are not changed
+      var lock = function (k, t) { return cell(k, '<input class="fld f-in f-pre qn-lock" value="' + esc(t) + '" readonly tabindex="-1">'); };
+      insCell = lock('insured', c.names.insured || '');
+      polCell = lock('policy', c.names.policy || '').replace('<div style="min-width:0"', '<div style="min-width:0;grid-column:span 2"');
+      if (tn !== 'Motor') polCell = '';
+    }
+    var typeField = c.edit ? cell('type', '<input class="fld f-in f-pre qn-lock" value="' + esc(tn) + '" readonly tabindex="-1">') : field('type');
+    var first = '<div class="card onf-card"><div class="onf-h">Claim<span class="onf-sub">' + (c.edit ? 'The type, client and policy cannot be changed here.' : tn === 'Motor' ? 'Pick the type, then the insured and the policy: the shaded fields are filled in from them, as in NetSuite.'
         : 'Pick the type, then the insured: the shaded fields are filled in from the client, as in NetSuite.') + '</span></div>' +
       '<div class="onf-grid">' + (tn === 'Motor'
-        ? field('type').replace(/(<div class="f-l form-l">[\s\S]*?<\/div>)([\s\S]*)<\/div>$/, function (m0, lab, body) {
+        ? typeField.replace(/(<div class="f-l form-l">[\s\S]*?<\/div>)([\s\S]*)<\/div>$/, function (m0, lab, body) {
             var fl = false;   // Fleet has no source in NetSuite: ticked on the claim
             return lab + '<div class="clm-typerow"><div style="flex:1;min-width:0">' + body + '</div><label class="f-check clm-fleet' + (fl ? ' clm-fleet-ro' : '') + '">' +
               '<input type="checkbox" data-bind="clm.fleet"' + (v.fleet ? ' checked' : '') + (fl ? ' disabled title="From the policy"' : '') + '><span>Fleet</span></label></div></div>';
           })
-        : field('type')) + insCell + polCell + '</div>' +
+        : typeField) + insCell + polCell + '</div>' +
       (c.note ? '<div class="note" style="margin:14px 0 0">' + esc(c.note) + '</div>' : '') + '</div>';
 
     var main = first + (CLM_LAYOUT[tn] || CLM_LAYOUT.Motor).map(function (sec) {
@@ -8450,8 +8511,40 @@
     return '<div class="onf"><div class="onf-main">' + main + '</div><div class="onf-side">' + side + '</div></div>';
   }
 
+  /** Edit on a claim: the claim form, filled with the claim's values. Type, client and policy stay as they are. */
+  function clmEditStart() {
+    var r = rec(); if (!r) return;
+    S.screen = 'form'; S.type = 'claims'; S.formFiles = []; S.formLog = []; S.formMissing = null; S.formSaving = false; S.query = '';
+    window.scrollTo(0, 0);
+    var c = S.clm = { v: {}, names: {}, pre: {}, policies: [], insLoading: false, polLoading: false, missing: null, saving: false, note: '', edit: { id: r.id, loading: true } };
+    clmOpts();
+    var fill = function (d) {
+      if (!S.clm || S.clm !== c) return;
+      c.v = d.values || {}; c.names = d.names || {};
+      CLM_FROM_CLIENT.concat(CLM_FROM_POLICY).forEach(function (k) { if (c.v[k] !== undefined && c.v[k] !== '') c.pre[k] = true; });
+      c.edit.loading = false;
+      render();
+    };
+    render();
+    if (!LIVE || !liveT('claims')) {
+      var ds = cvDet(), fv = {}, nm = {};
+      var L = clmOpts() || CLM_DEMO_OPTS;
+      fv.type = '1'; nm.insured = r.name; nm.policy = r.policy || '';
+      fv.status = ((L.status || []).filter(function (o) { return o.name === r.status; })[0] || {}).id || '';
+      fv.details = r.notes || ''; fv.occDate = isoFromDmy(r.created || '');
+      fill({ values: fv, names: nm });
+      return;
+    }
+    post('claimGet', { id: r.id }).then(function (d) {
+      if (!d) { say('Could not load the claim from NetSuite'); S.clm = null; go('record', 'claims', r.id); return; }
+      fill(d);
+    }).catch(function () { say('Could not load the claim from NetSuite'); S.clm = null; go('record', 'claims', r.id); });
+  }
+  function clmEditCancel() { var id = S.clm && S.clm.edit && S.clm.edit.id; S.clm = null; S.formFiles = []; if (id) go('record', 'claims', id); else go('list', 'claims'); }
+
   function saveClaim() {
     var c = S.clm; if (!c || c.saving) return;
+    if (c.edit) { saveClaimEdit(); return; }
     var missing = [];
     var tnS = clmTypeName();
     (tnS === 'Motor' ? ['type', 'insured', 'policy'] : ['type', 'insured']).forEach(function (k) { if (!String(c.v[k] || '').trim()) missing.push(CLM_F[k][0]); });
@@ -8495,6 +8588,34 @@
         say('Claim ' + name + ' created in NetSuite' + (failed.length ? ' · could not attach ' + failed.join(', ') : ''));
         finish(name, res.data.row);
       });
+    }).catch(function () { c.saving = false; say('Could not reach NetSuite to save'); render(); });
+  }
+
+  function saveClaimEdit() {
+    var c = S.clm, id = c.edit.id, tn = clmTypeName();
+    var keys = tn === 'Motor' ? ['fleet'] : [];
+    (CLM_LAYOUT[tn] || []).forEach(function (sec) { keys = keys.concat(sec[1]); });
+    var out = {};
+    keys.forEach(function (k) { out[k] = c.v[k] === undefined ? '' : c.v[k]; });
+    var files = (S.formFiles || []).slice();
+    var done = function (failed) {
+      c.saving = false; S.clm = null; S.formFiles = [];
+      delete REC_CACHE[recKey('claims', id)]; S.recDet = null;
+      go('record', 'claims', id);
+      render();
+    };
+    if (!LIVE || !liveT('claims')) { say('Claim ' + id + ' saved (demo: not sent to NetSuite)'); done(); return; }
+    c.saving = true; render();
+    postFull('claimUpdate', { id: id, values: out }).then(function (res) {
+      if (!res || res.status !== 'ok') { c.saving = false; if (res) say(res.message || 'Could not save the claim'); render(); return; }
+      var chain = Promise.resolve(), failed = [];
+      files.forEach(function (f) {
+        chain = chain.then(function () { return readFileAsDataUri(f.file); })
+          .then(function (uri) { return postFull('uploadFile', { resource: 'claims', id: id, name: f.name, dataUri: uri }); })
+          .then(function (r) { if (!r || r.status !== 'ok') failed.push(f.name); })
+          .catch(function () { failed.push(f.name); });
+      });
+      chain.then(function () { say('Claim ' + id + ' saved in NetSuite' + (failed.length ? ' · could not attach ' + failed.join(', ') : '')); done(failed); });
     }).catch(function () { c.saving = false; say('Could not reach NetSuite to save'); render(); });
   }
 
@@ -9734,11 +9855,18 @@
         sub: listSub(S.type) };
       case 'record':
         r = rec();
+        if (S.type === 'claims' && r) {
+          var chd = cvDet();
+          var cpol = chd && cvField(chd, 'custrecord_itbs_policy_number');
+          return { title: 'Claim', heading: r.id, badge: r.status || '',
+            sub: (chd && chd.claimType ? chd.claimType + ' claim' : 'Claim') + ' · ' + (r.name || '') + (cpol && cpol.value && cpol.value !== '—' ? ' · ' + cpol.value : '') };
+        }
         return { title: SINGULAR[S.type], heading: r ? r.id : SINGULAR[S.type],
           sub: r ? SINGULAR[S.type] + ' · ' + (r.name || r.insurer || '') +
                    (r.policyClass ? ' · ' + r.policyClass : '') : '',
           badge: r ? (r.status || r.stage || '') : '' };
       case 'form':
+        if (S.type === 'claims' && S.clm && S.clm.edit) return { title: 'Claim', heading: 'Edit ' + S.clm.edit.id, sub: 'Changes are saved on the claim in NetSuite.' };
         if (S.type === 'placing' && S.po) return { title: 'New placing order', heading: 'New placing order',
           sub: 'From ' + S.po.quote + ', filled in from the quotation and its slip. Nothing is created in NetSuite until you submit it for approval.' };
         var fd = formDef();
@@ -9952,7 +10080,7 @@
       : '') + (unwired
       ? '<div class="note">Sample data — ' + esc(unwired) + ' is not wired to live NetSuite in the standalone demo.</div>'
       : '') +
-      (type === 'opportunities' || type === 'quotations' || type === 'customers' ? '' : listViewsHtml(type, rows)) +
+      (type === 'opportunities' || type === 'quotations' || type === 'customers' || type === 'claims' ? '' : listViewsHtml(type, rows)) +
       '<div class="card">' + filterBarHtml(type) +
       (S.listLoading === type && !rows.length
         ? '<div class="empty">' + ldHtml('Loading from NetSuite…') + '</div>'
@@ -9971,6 +10099,85 @@
       '<span style="font-size:13px;color:var(--muted)">Page ' + pg.page + '</span>' +
       '<button class="btn-2" ' + act('page', type + '|' + (pg.page + 1)) + (pg.hasMore ? '' : ' disabled') + '>Next</button>' +
     '</div>';
+  }
+
+  /* ---------------- Claim view: key facts, then NetSuite's sections as folding panels ---------------- */
+  var CV_BLANK = function (f) { return f.value === '' || f.value === null || f.value === undefined || f.value === '—' || f.value === '-'; };
+  function cvDet() { var r = rec(); return r ? (liveT('claims') ? liveDetail('claims', r) : detail(r)) : { groups: [], subs: [] }; }
+  function cvKey(title) { return S.id + '|' + title; }
+  function cvHas(g) { return (g.fields || []).some(function (f) { return !CV_BLANK(f); }); }
+  function cvOpen(g) { var v = S.cvOpen && S.cvOpen[cvKey(g.title)]; return v === undefined ? cvHas(g) : v; }
+  function cvAllOpen(groups) { return (groups || []).every(function (g) { return g.loading || cvOpen(g); }) && !!(S.cvOpen && S.cvOpen[cvKey('Attachments')]); }
+  function cvField(det, fid) {
+    var hit = null;
+    det.groups.forEach(function (g) { (g.fields || []).forEach(function (f) { if (!hit && f.fid === fid) hit = f; }); });
+    return hit;
+  }
+  function cvBox(f) {
+    var blank = CV_BLANK(f), v = blank ? '—' : f.value;
+    var wide = !blank && (String(v).length > 70 || /\n/.test(String(v)) || /address|details|damage/i.test(f.label));
+    return '<div class="cv-f' + (wide ? ' wide' : '') + '"><div class="cv-l">' + esc(f.label) + '</div>' +
+      (f.html ? f.html : f.link && !blank
+        ? '<a href="#" class="cv-v cv-link" ' + (f.link.type === 'vehicle' ? act('vehopen', f.link.id) : act('open', f.link.type + '|' + f.link.id)) + '>' + esc(v) + '</a>'
+        : '<div class="cv-v' + (blank ? ' none' : '') + '">' + esc(v) + '</div>') + '</div>';
+  }
+  function cvPanel(g) {
+    var open = cvOpen(g), has = cvHas(g);
+    var filled = (g.fields || []).filter(function (f) { return !CV_BLANK(f); }).length;
+    return '<section class="cv-p' + (open ? ' open' : '') + '"><button type="button" class="cv-ph" ' + act('cvfold', g.title) + ' aria-expanded="' + (open ? 'true' : 'false') + '">' +
+      '<span class="cv-pt">' + esc(g.title) + '</span>' +
+      (has ? (open ? '' : '<span class="cv-chip fill">' + filled + ' of ' + g.fields.length + ' filled</span>') : '<span class="cv-chip">empty</span>') +
+      '<span class="cv-pm" aria-hidden="true">' + (open ? '&minus;' : '+') + '</span></button>' +
+      (open ? '<div class="cv-pb">' + g.fields.map(cvBox).join('') + '</div>' : '') + '</section>';
+  }
+  /** A claim's attachments: a folding panel like the sections, the files as a compact list. */
+  function cvFilesPanel(r) {
+    var a = S.attachments, arg = 'claims|' + r.id;
+    var n = a && a.list ? a.list.length : 0, key = cvKey('Attachments');
+    var open = !!(S.cvOpen && S.cvOpen[key]);
+    var chip = a.loading ? '' : n ? '<span class="cv-chip fill">' + n + (n === 1 ? ' file' : ' files') + '</span>' : '<span class="cv-chip">empty</span>';
+    var body;
+    if (a.loading) body = '<div class="att-empty">' + ldHtml('Loading…', true) + '</div>';
+    else if (a.error) body = '<div class="err" style="margin:0 22px 18px">' + esc(a.error) + '</div>';
+    else if (!n) body = '<div class="att-empty">No attachments yet.<br>Press Edit to add files.</div>';
+    else body = '<div class="cv-flist">' + a.list.map(function (f) {
+      var nm = String(f.name || 'file').replace(/^[a-z]+_[A-Z]+-SIB-[^_]+_/, '');
+      var busy = String(a.opening) === String(f.id);
+      return '<button type="button" class="cv-fitem" ' + act('viewfile', arg + '|' + f.id) + ' title="' + esc(f.name) + '">' + fileBadge(f.name) +
+        '<span class="cv-fname"><b>' + esc(nm) + '</b><small>' + (busy ? 'Opening…' : esc(fileSize(f.size) || 'Attached in NetSuite')) + '</small></span>' +
+        '<span class="cv-fview">' + (busy ? '…' : 'View') + '</span></button>';
+    }).join('') + '</div>';
+    var parts = attachPreviewParts(a);
+    return '<section class="cv-p' + (open ? ' open' : '') + '"><button type="button" class="cv-ph" ' + act('cvfold', 'Attachments') + ' aria-expanded="' + (open ? 'true' : 'false') + '">' +
+      '<span class="cv-pt">Attachments</span>' + chip + '<span class="cv-pm" aria-hidden="true">' + (open ? '&minus;' : '+') + '</span></button>' +
+      (open ? body + parts.preview : '') + '</section>' + parts.overlay;
+  }
+  function claimPanelsHtml(r, det) {
+    if (det.groups.length && det.groups[0].loading) return '<div class="card"><div class="empty">' + ldHtml('Loading from NetSuite…') + '</div></div>';
+    var motor = det.claimType !== 'Non-Motor';
+    var val = function (fid) { var f = cvField(det, fid); return f && !CV_BLANK(f) ? f : null; };
+    var facts;
+    if (motor) {
+      var pf = val('custrecord_itbs_period_of_insurance_from'), pt = val('custrecord_itbs_period_of_insurance_to');
+      var veh = val('custrecord_itbs_vehicle') || val('custrecord_itbs_registration_num');
+      facts = [['Policy', val('custrecord_itbs_policy_number')], ['Insurer', val('custrecord_itbs_ins_insurer_claim')],
+        ['Period', pf || pt ? { value: (pf ? pf.value : '—') + ' – ' + (pt ? pt.value : '—') } : null], ['Vehicle', veh],
+        ['Insured value', val('custrecord_itbs_isnured_value')]];
+    } else {
+      facts = [['Insured', val('custrecord_itbs_name_of_insured')], ['Status', val('custrecord268')], ['Date of loss', val('custrecord_itbs_occurance_date')],
+        ['Place', val('custrecord_itbs_occurance_place')], ['Amount payable', val('custrecord_itbs_ins_claim_amount_payable') || val('custrecord_itbs_estimate_loss_damage')]];
+    }
+    var bar = '<div class="cv-facts">' + facts.map(function (x) {
+      var f = x[1];
+      return '<div class="cv-fact"><div class="cv-l">' + esc(x[0]) + '</div>' +
+        (f && f.link ? '<a href="#" class="cv-fv cv-link" ' + (f.link.type === 'vehicle' ? act('vehopen', f.link.id) : act('open', f.link.type + '|' + f.link.id)) + '>' + esc(f.value) + '</a>'
+          : '<div class="cv-fv' + (f ? '' : ' none') + '">' + esc(f ? f.value : '—') + '</div>') + '</div>';
+    }).join('') + '</div>';
+    // NetSuite's sections run down two columns, one after the other.
+    var cols = ['', ''];
+    det.groups.forEach(function (g, i) { cols[i % 2] += cvPanel(g); });
+    cols[det.groups.length % 2] += cvFilesPanel(r);   // Attachments folds like the sections, in the next free slot
+    return bar + '<div class="cv-cols"><div class="cv-col">' + cols[0] + '</div><div class="cv-col">' + cols[1] + '</div></div>';
   }
 
   function recordHtml() {
@@ -9998,7 +10205,7 @@
           : '<div class="f-v">' + esc(f.value === '' || f.value === null || f.value === undefined ? '—' : f.value) + '</div>') +
       '</div>';
     };
-    var main = det.groups.map(function (g) {
+    var main = S.type === 'claims' ? claimPanelsHtml(r, det) : det.groups.map(function (g) {
       if (g.loading) return '<div class="card" style="margin-bottom:16px"><div class="empty">' + ldHtml('Loading from NetSuite…') + '</div></div>';
       // Fields that carry a column (f.col) are laid out in NetSuite's columns, top to bottom.
       var cols = g.fields.some(function (f) { return f.col !== undefined; });
@@ -10055,6 +10262,9 @@
 
     var attach = (liveT(S.type) && ATTACH_TYPES.indexOf(S.type) !== -1) ? attachmentsHtml(S.type, r.id)
       : S.type === 'specs' ? filesCardHtml('specs', r.id, false, 'No attachments yet. Press Edit to add files.') : '';
+    if (S.type === 'claims') {   // a claim has no side column: its attachments are a folding panel under the sections
+      return '<div class="rec cv-rec"><div class="rec-main">' + main + '</div></div>';
+    }
 
     // The right-hand column only when it has something in it; otherwise the record takes the full width.
     return '<div class="rec"><div class="rec-main">' + main + '</div>' +
@@ -10233,7 +10443,7 @@
   function attachmentsHtml(type, id) {
     var a = S.attachments;
     // A lead's, customer's, prospect's or slip's files are added while editing it (Edit opens the form with its Attachments); the view only shows them.
-    var canUpload = type !== 'customers' && type !== 'prospects' && type !== 'leads' && type !== 'specs';
+    var canUpload = type !== 'customers' && type !== 'prospects' && type !== 'leads' && type !== 'specs' && type !== 'claims';
     var arg = type + '|' + id;
     var body;
     if (a.loading) {
@@ -10242,6 +10452,15 @@
       body = '<div class="err" style="margin:14px 18px">' + esc(a.error) + '</div>';
     } else if (!a.list.length && !a.uploading) {
       body = '<div class="att-empty">No attachments yet.<br>' + (canUpload ? 'PDF, images, Word or Excel, up to 8 MB.' : 'Press Edit to add files.') + '</div>';
+    } else if (type === 'claims') {
+      // A claim: a compact list (never wider than 610 px), each file with its type badge, name, size and View.
+      body = '<div class="cv-flist">' + a.list.map(function (f) {
+        var nm = String(f.name || 'file').replace(/^[a-z]+_[A-Z]+-SIB-[^_]+_/, '');
+        var busy = String(a.opening) === String(f.id);
+        return '<button type="button" class="cv-fitem" ' + act('viewfile', arg + '|' + f.id) + ' title="' + esc(f.name) + '">' + fileBadge(f.name) +
+          '<span class="cv-fname"><b>' + esc(nm) + '</b><small>' + (busy ? 'Opening…' : esc(fileSize(f.size) || 'Attached in NetSuite')) + '</small></span>' +
+          '<span class="cv-fview">' + (busy ? '…' : 'View') + '</span></button>';
+      }).join('') + '</div>';
     } else if (type === 'prospects') {
       // Prospects: file tiles (type badge, name, size), like the opportunity's Attachments.
       body = '<div class="opp-files att-tiles">' + a.list.map(function (f) {
@@ -10574,6 +10793,10 @@
       secondary = '<button class="btn-2" ' + act('pocancel') + (S.po.saving ? ' disabled' : '') + '>Cancel</button>' +
         '<button class="btn-2" ' + act('podraft') + (pob ? ' disabled' : '') + '>Save as draft</button>' +
         '<button class="btn" ' + act('posubmit') + (pob ? ' disabled' : '') + '>' + (S.po.saving ? 'Submitting to NetSuite…' : 'Submit for approval') + '</button>';
+    } else if (S.screen === 'form' && S.type === 'claims' && S.clm && S.clm.edit) {
+      var cbz = S.clm.saving || S.clm.edit.loading;
+      secondary = '<button class="btn-2" ' + act('clmeditcancel') + (S.clm.saving ? ' disabled' : '') + '>Cancel</button>' +
+        '<button class="btn" ' + act('save') + (cbz ? ' disabled' : '') + '>' + (S.clm.saving ? 'Saving to NetSuite…' : 'Save') + '</button>';
     } else if (S.screen === 'form' && (S.type === 'opportunities' || S.type === 'specs' || S.type === 'quotations')) {
       secondary = '';
     } else if (S.screen === 'form') {
@@ -10585,6 +10808,8 @@
     } else if (S.screen === 'record') {
       secondary = S.type === 'quotations' ? '' : '<button class="btn-2" ' + act(S.type === 'leads' ? 'editlead' : S.type === 'specs' ? 'specedit' : 'noop') + '>Edit</button>';
       if (S.type === 'prospects') secondary = '<button class="btn-2" ' + act('custedit') + '>Edit</button>';
+      if (S.type === 'claims') secondary = '<button class="btn-2" ' + act('clmedit') + '>Edit</button>';
+      if (S.type === 'claims') secondary = '<button class="btn-2" ' + act('cvall') + '>' + (cvAllOpen(cvDet().groups) ? 'Collapse all' : 'Expand all') + '</button>' + secondary;
       if (S.type === 'customers') secondary = '<button class="btn-2" ' + act('custedit') + '>Edit</button><button class="btn-2" ' + act('printcif') + '>Print client form</button>';
       if (S.type === 'quotations') secondary += S.qEdit && S.qEdit.id === S.id
         ? '<button class="btn-2" ' + act('quotecancel') + '>Cancel</button><button class="btn" ' + act('quotesave') + '>Save</button>'
@@ -10860,6 +11085,11 @@
     if (a === 'print') { printRecord(S.type, S.id); return; }
     if (a === 'vehprint') { printVehicle(S.vehView && S.vehView.id); return; }
     if (a === 'email') { var re = rec(); if (re) openEmail(S.type, re); return; }
+    if (a === 'clmedit') { clmEditStart(); return; }
+    if (a === 'clmeditcancel') { clmEditCancel(); return; }
+    if (a === 'cvfold' && arg === 'Attachments') { var ak = cvKey('Attachments'); S.cvOpen = S.cvOpen || {}; S.cvOpen[ak] = !S.cvOpen[ak]; render(); return; }
+    if (a === 'cvfold') { var ck = cvKey(arg); S.cvOpen = S.cvOpen || {}; var cg = cvDet().groups.filter(function (g) { return g.title === arg; })[0]; S.cvOpen[ck] = !(cg ? cvOpen(cg) : S.cvOpen[ck]); render(); return; }
+    if (a === 'cvall') { var cdet = cvDet(), cto = !cvAllOpen(cdet.groups); S.cvOpen = S.cvOpen || {}; cdet.groups.forEach(function (g) { S.cvOpen[cvKey(g.title)] = cto; }); S.cvOpen[cvKey('Attachments')] = cto; render(); return; }
     if (a === 'quoteedit') { quoteEditStart(); return; }
     if (a === 'quotesave') { quoteEditSave(); return; }
     if (a === 'quotecancel') { S.qEdit = null; S.oppLines = []; S.formMissing = null; render(); return; }

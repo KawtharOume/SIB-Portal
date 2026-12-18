@@ -220,7 +220,8 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
   function handleUploadFile(res, body, user, p) {
     if (!body.resource || !body.id || !body.name || !body.dataUri) { fail(res, 'Missing file data.'); return; }
     // A new placing order's files go up with it: whoever may create placing orders may attach to the one they just made.
-    const mayAdd = perms.can(p, 'edit', permFor(body.resource)) || (body.resource === 'placing' && perms.can(p, 'create', 'placing'));
+    const mayAdd = perms.can(p, 'edit', permFor(body.resource)) || (body.resource === 'placing' && perms.can(p, 'create', 'placing')) ||
+      (body.resource === 'claims' && perms.can(p, 'create', 'claims'));
     if (!mayAdd) { fail(res, 'Your portal role cannot change ' + body.resource + '.'); return; }
     try {
       const saved = portalFiles.uploadFile(body.resource, body.id, body.name, body.dataUri);
@@ -424,6 +425,31 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       log.error({ title: 'itbs_sl_portal_data claimCreate failed', details: err });
       audit.write({ action: 'createClaim', module: MODULE.claims || 'Servicing', ok: false, message: err.message || String(err), user: who(user) });
       fail(res, err.message || 'Could not create the claim.');
+    }
+  }
+
+  /** Edit a claim: its current values for the form, then the changes saved back. */
+  function handleClaimGet(res, body, p) {
+    try {
+      perms.require(p, 'edit', 'claims', 'edit claims');
+      ok(res, portalClaim.load(body.id));
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data claimGet failed', details: err });
+      fail(res, err.message || 'Could not load the claim.');
+    }
+  }
+
+  function handleClaimUpdate(res, body, user, p) {
+    try {
+      perms.require(p, 'edit', 'claims', 'edit claims');
+      const saved = portalClaim.update(body.id, body.values || {});
+      audit.write({ action: 'updateClaim', module: MODULE.claims || 'Servicing', ok: true,
+        message: 'Claim ' + saved.name + ' updated', recordType: portalClaim.TYPE, recordId: saved.id, user: who(user) });
+      ok(res, { id: saved.id, name: saved.name, skipped: saved.skipped });
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data claimUpdate failed', details: err });
+      audit.write({ action: 'updateClaim', module: MODULE.claims || 'Servicing', ok: false, message: err.message || String(err), user: who(user) });
+      fail(res, err.message || 'Could not save the claim.');
     }
   }
 
@@ -638,6 +664,8 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'claimInsured': simple(res, () => { perms.require(p, 'create', 'claims', 'create claims'); return portalClaim.insured(body.customer, body.type); }, 'Could not load this client\'s policies.'); return;
       case 'claimPolicy': simple(res, () => { perms.require(p, 'create', 'claims', 'create claims'); return portalClaim.policy(body.policy); }, 'Could not load the policy from NetSuite.'); return;
       case 'claimCreate': handleClaimCreate(res, body, user, p); return;
+      case 'claimGet': handleClaimGet(res, body, p); return;
+      case 'claimUpdate': handleClaimUpdate(res, body, user, p); return;
       case 'craFormOptions': simple(res, () => { perms.require(p, 'create', 'cra', 'create risk assessments'); return portalCra.formOptions(); }, 'Could not load the risk assessment lists from NetSuite.'); return;
       case 'craQuestions': simple(res, () => { perms.require(p, 'create', 'cra', 'create risk assessments'); return portalCra.questions(body.profile); }, 'Could not load the risk profile questions from NetSuite.'); return;
       case 'craCreate': handleCraCreate(res, body, user, p); return;

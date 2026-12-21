@@ -2486,6 +2486,8 @@
   // Prospect form fields, as the lead form had them before the enhancement register.
   // Laid out like NetSuite's SIB Prospect Form: Primary Information, Email | Phone | Address, Classification.
   // Mandatory fields (*) are the ones NetSuite marks with a red star; Custom Form and Lead ID are not shown.
+  /** The same field under another heading on the form (its id and label for the code stay the same). */
+  function NAMED(f, text) { f.text = text; return f; }
   var PROSPECT_BASE_SECTIONS = [
     { title: 'Primary Information', fields: [
       T('Type', 'g*', ['Company', 'Individual']),
@@ -2497,9 +2499,8 @@
       T('Tax Reg. Number', 't', '', 'Type=Company'),
       // Individual
       T('Mr./Ms.', 't', '', 'Type=Individual'),
-      T('First Name', 't*', '', 'Type=Individual'),
-      T('Middle Name', 't', '', 'Type=Individual'),
-      T('Last Name', 't*', '', 'Type=Individual'),
+      NAMED(T('First Name', 't*', '', 'Type=Individual'), 'First name(s)'),
+      NAMED(T('Last Name', 't*', '', 'Type=Individual'), 'Surname'),
       T('Identification Type', 'g*', ['NIC', 'Passport'], 'Type=Individual'),
       T('NIC Number', 't*', 'e.g. R1203851234567', 'Type=Individual&Identification Type=NIC'),
       T('Passport Number', 't*', 'e.g. A1234567', 'Type=Individual&Identification Type=Passport'),
@@ -6260,8 +6261,16 @@
       body = '<input class="fld f-in' + (S.formPre[key] ? ' f-pre' : '') + (S.formMissing && !val && S.formMissing.indexOf(f.label) !== -1 ? ' f-miss' : '') + '" type="' + (tel ? 'tel' : 'text') + '"' + (tel ? ' inputmode="tel" maxlength="20"' : '') +
         ' value="' + esc(val || '') + '" placeholder="' + esc(hint) + '" data-bind="formVals.' + esc(key) + '">';
     }
-    return '<div style="min-width:0' + (wide ? ';grid-column:1/-1' : '') + '"><div class="f-l form-l">' +
-      esc(f.label) + (req ? ' <i class="req">*</i>' : '') + '</div>' + body + '</div>';
+    // As in NetSuite: a man has no maiden name, so the box is switched off once Gender is Male.
+    var off = S.type === 'prospects' && f.label === 'Maiden Name' && genderIsMale();
+    return '<div' + (off ? ' inert class="pep-off"' : '') + ' style="min-width:0' + (wide ? ';grid-column:1/-1' : '') + '"><div class="f-l form-l">' +
+      esc(f.text || f.label) + (req ? ' <i class="req">*</i>' : '') + '</div>' + body + '</div>';
+  }
+  function genderIsMale() {
+    var gf = formField('Gender');
+    if (!gf) return false;
+    var st = selectState(gf), o = st.opts.filter(function (x) { return String(x.id) === String(st.val); })[0];
+    return !!o && /^male$/i.test(String(o.name).trim());
   }
 
   /**
@@ -9221,6 +9230,7 @@
         var t = f.type.replace('*', '');
         var raw = S.formVals[fKey(f.label)];
         if (sec.title === 'Politically Exposed Person' && f.label !== PEP_FLAG && !pepOn()) raw = t === 'c' ? false : '';
+        if (S.type === 'prospects' && f.label === 'Maiden Name' && genderIsMale()) raw = '';
         var v = t === 's' ? selectState(f).val : t === 'c' ? raw === true : (raw === undefined ? '' : String(raw).trim());
         if (f.label === 'Address' && t === 'a') { var ap = splitAddress(v); address.addr1 = ap.addr1; address.addr2 = ap.addr2; address.city = ap.city; address.country = ap.country; }
         else if (f.label === 'Address Line 1' || f.label === 'Address 1' || (f.label === 'Address' && t === 't')) address.addr1 = v;
@@ -9569,7 +9579,7 @@
         }
       } else {
         var fn = String(pick('First Name')).trim(), ln = String(pick('Last Name')).trim();
-        if (!fn || !ln) { say('First and last name are required'); return; }
+        if (!fn || !ln) { say(type === 'prospects' ? 'First name(s) and surname are required' : 'First and last name are required'); return; }
         name = [pick(type === 'leads' ? 'Title' : 'Mr./Ms.'), fn, ln].filter(Boolean).join(' ');
         var idType = segVal('Identification Type');
         nic = String(pick(idType === 'Passport' ? 'Passport Number' : 'NIC Number')).trim();

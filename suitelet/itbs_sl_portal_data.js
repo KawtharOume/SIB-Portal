@@ -473,6 +473,26 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
     }
   }
 
+  /** Edit a saved policy: every field on its form and, when sent, its items. */
+  function handlePolicyUpdate(res, body, user, p) {
+    if (!body.id || !body.values) { fail(res, 'Missing policy data.'); return; }
+    try {
+      findRow('policies', body.id, p);
+      perms.require(p, 'edit', 'policies', 'edit policies');
+      const v = body.values;
+      if (v.quote) findRow('quotations', v.quote, p);
+      if (v.po) findRow('placing', v.po, p);
+      const saved = portalPolicy.update(body.id, v, body.lines, user && user.id);
+      audit.write({ action: 'updatePolicy', module: 'Placement', ok: true,
+        message: 'Policy ' + body.id + ' updated', recordType: portalPolicy.TYPE, recordId: saved.id, user: who(user) });
+      ok(res, portalData.getResource('policies', body.id, p));
+    } catch (err) {
+      log.error({ title: 'itbs_sl_portal_data policyUpdate failed', details: err });
+      audit.write({ action: 'updatePolicy', module: 'Placement', ok: false, message: (err.message || String(err)) + ' (' + body.id + ')', user: who(user) });
+      fail(res, err.message || 'Could not save the policy.');
+    }
+  }
+
   /** New risk assessment: High goes for approval; otherwise it's approved and ticks CRA Completed on the client. */
   function handleCraCreate(res, body, user, p) {
     try {
@@ -653,14 +673,16 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
         return portalQuote.links({ entity: body.entity, opportunity: body.opportunity, spec: body.spec });
       }, 'Could not read the opportunity or slip from NetSuite.'); return;
       case 'quoteCreate': handleQuoteCreate(res, body, user, p); return;
-      case 'policyFormOptions': simple(res, () => { perms.require(p, 'create', 'policies', 'create policies'); return portalPolicy.formOptions(); }, 'Could not load the policy form lists from NetSuite.'); return;
+      case 'policyFormOptions': simple(res, () => { if (!perms.can(p, 'create', 'policies')) perms.require(p, 'edit', 'policies', 'create or edit policies'); return portalPolicy.formOptions(); }, 'Could not load the policy form lists from NetSuite.'); return;
       case 'policyLinks': simple(res, () => {
-        perms.require(p, 'create', 'policies', 'create policies');
+        if (!perms.can(p, 'create', 'policies')) perms.require(p, 'edit', 'policies', 'create or edit policies');
         if (body.quote) findRow('quotations', body.quote, p);
         if (body.po) findRow('placing', body.po, p);
         return portalPolicy.links({ customer: body.customer, quote: body.quote, po: body.po, vehicle: body.vehicle });
       }, 'Could not read the customer, quotation or vehicle from NetSuite.'); return;
       case 'policyCreate': handlePolicyCreate(res, body, user, p); return;
+      case 'policyEdit': simple(res, () => { findRow('policies', body.id, p); perms.require(p, 'edit', 'policies', 'edit policies'); return portalPolicy.editData(body.id); }, 'Could not open the policy for editing.'); return;
+      case 'policyUpdate': handlePolicyUpdate(res, body, user, p); return;
       case 'claimFormOptions': simple(res, () => { perms.require(p, 'create', 'claims', 'create claims'); return portalClaim.formOptions(); }, 'Could not load the claim form lists from NetSuite.'); return;
       case 'claimInsured': simple(res, () => { perms.require(p, 'create', 'claims', 'create claims'); return portalClaim.insured(body.customer, body.type); }, 'Could not load this client\'s policies.'); return;
       case 'claimPolicy': simple(res, () => { perms.require(p, 'create', 'claims', 'create claims'); return portalClaim.policy(body.policy); }, 'Could not load the policy from NetSuite.'); return;

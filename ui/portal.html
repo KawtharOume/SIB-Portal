@@ -5426,6 +5426,7 @@
     }
     if (S.type === 'quotations' && (d.canEdit || can('edit', 'quotations'))) h += '<button class="' + cls + '" ' + act('quoteedit') + (S.busy ? ' disabled' : '') + '>Edit</button>';
     if (S.type === 'claims' && can('edit', 'claims')) h += '<button class="' + cls + '" ' + act('clmedit') + '>Edit</button>';
+    if (S.type === 'policies' && can('edit', 'policies')) h += '<button class="' + cls + '" ' + act('poledit') + (S.busy ? ' disabled' : '') + '>Edit</button>';
     if (S.type === 'specs' && can('edit', 'specs')) h += '<button class="' + cls + '" ' + act('specedit') + (S.busy ? ' disabled' : '') + '>Edit</button>';
     if ((S.type === 'prospects' || S.type === 'customers') && can('create', 'cra')) h += '<button class="' + cls + '" ' + act('cranew', S.id) + '>Risk assessment</button>';
     if ((S.type === 'customers' || S.type === 'prospects') && can('edit', S.type)) h += '<button class="' + cls + '" ' + act('custedit') + (S.busy ? ' disabled' : '') + '>' + (S.busy ? ldHtml('Loading…', true) : 'Edit') + '</button>';
@@ -7853,6 +7854,61 @@
   var PL_LINKED = ['customer', 'opportunity', 'quote', 'po', 'vehicle', 'rto', 'policyType', 'insuredValue', 'insurer', 'plan', 'policyClass',
     'cls', 'dept', 'location', 'rep', 'partner', 'insuranceType'];
 
+  /**
+   * Edit on an opened policy: the New policy form, filled with everything the policy holds
+   * (live: read from NetSuite), its items included. Save writes it all to the same policy.
+   */
+  function openPolicyEdit() {
+    var r = rec(); if (!r) return;
+    var id = r.id;
+    openForm('policies');
+    S.pl.edit = { id: id, loading: LIVE && liveT('policies'), init: false, lines0: '' };
+    var apply = function (d) {
+      var p = S.pl, vals = d.values || {};
+      p.v = { type: vals.type === 'Non-Motor' ? 'Non-Motor' : 'Motor', fleet: false };
+      p.pre = {}; p.picked = {}; p.names = d.names || {};
+      Object.keys(vals).forEach(function (k) {
+        if (k === 'type') return;
+        p.v[k] = typeof vals[k] === 'boolean' ? vals[k] : String(vals[k]);
+        p.picked[k] = true;
+      });
+      S.formVariant = p.v.type;
+      S.oppLines = (d.lines || []).map(function (l) {
+        var it = itemById(l.itemId);
+        return { itemId: l.itemId, item: it ? it.name : (l.item || l.code), code: it ? it.code : (l.code || ''), description: l.description || '',
+          qty: l.qty || '1', units: '', rate: l.rate || '', amount: l.amount || '', tax: l.tax || (it && it.taxCode) || '', related: it ? (it.related || it.relatedItem || '') : '' };
+      });
+      p.edit.lines0 = specLinesSig(S.oppLines);
+      p.edit.loading = false;
+    };
+    if (!LIVE || !liveT('policies')) {
+      // Demo: the sample policy's own values.
+      var L = plLists() || {}, byName = function (list, nm) { var n = String(nm || '').toLowerCase(); return ((list || []).filter(function (o) { return String(o.name).toLowerCase().replace(/^\d+\s+/, '') === n; })[0] || {}); };
+      var iso = function (x) { return x ? String(x).split('/').reverse().join('-') : ''; };
+      var vals = { type: /non/i.test(r.policyClass || '') ? 'Non-Motor' : 'Motor', date: iso(r.from), startDate: iso(r.from), endDate: iso(r.to), policyNo: r.id };
+      var names = {};
+      [['customer', 'customer', r.name], ['insurer', 'insurer', r.insurer]].forEach(function (x) { var o = byName(L[x[1]], x[2]); if (o.id) { vals[x[0]] = String(o.id); names[x[0]] = o.name; } });
+      // The sample policy only holds a few values: the other required boxes take the first choice of their list, and it has one item.
+      PL_REQ[vals.type].forEach(function (k) { if (!vals[k]) { var o = (L[k] || [])[0]; if (o) { vals[k] = String(o.id); names[k] = o.name; } } });
+      var it0 = (itemList() || [])[0], dl = S.demoPolLines && S.demoPolLines[id];
+      if (!dl && it0) dl = [{ itemId: it0.id, item: it0.name, code: it0.code, description: '', qty: '1', rate: String(it0.price || 100), amount: String(it0.price || 100), tax: '' }];
+      apply({ values: Object.assign({}, vals, S.demoPolEdits && S.demoPolEdits[id] || {}), names: names, lines: dl || [] });
+      formLog('Editing ' + id);
+      render();
+      return;
+    }
+    render();
+    post('policyEdit', { id: id }).then(function (d) {
+      if (!S.pl || !S.pl.edit || S.pl.edit.id !== id) return;
+      if (!d || !d.values) { say('Could not open ' + id + ' for editing'); go('record', 'policies', id); render(); return; }
+      apply(d);
+      S.pl.edit.init = true;
+      if (d.values.customer) plLinks({ customer: d.values.customer });
+      formLog('Editing ' + id);
+      render();
+    });
+  }
+
   function polInit() {
     var today = qnIsoToday();
     S.pl = { v: { type: 'Motor', fleet: false, date: today, startDate: today, endDate: plYearEnd(today) },
@@ -7895,7 +7951,7 @@
   /** SIB's usual values once the lists are in: Safelane, In Force, New Business, Port Louis, the Motor class, this month. */
   function plDefaults() {
     var p = S.pl, L = p && plLists();
-    if (!L) return;
+    if (!L || p.edit) return;   // an opened policy keeps exactly what it holds
     var setIf = function (k, id) { if (!p.v[k] && id) { p.v[k] = String(id); p.pre[k] = true; } };
     var byName = function (list, re) { return (list || []).filter(function (o) { return re.test(o.name); })[0] || {}; };
     setIf('subsidiary', (L.subsidiary || [])[0] && L.subsidiary[0].id);
@@ -7993,6 +8049,12 @@
   }
   function plFill(d) {
     var p = S.pl, vals = d.values || {}, names = d.names || {};
+    if (p.edit && p.edit.init) {
+      // The first answer on Edit only brings the customer's own quotations, vehicles and opportunities to choose from.
+      p.edit.init = false;
+      if (d.choices) p.choices = d.choices;
+      return;
+    }
     if (vals.type && vals.type !== p.v.type) plSwitch(vals.type);
     if (vals.fleet && p.v.type === 'Motor') p.v.fleet = true;
     Object.keys(vals).forEach(function (k) {
@@ -8105,15 +8167,16 @@
     };
 
     var main = '';
-    // Type switch: picks the NetSuite form.
+    if (p.edit && p.edit.loading) return '<div class="card"><div class="empty">' + ldHtml('Opening ' + p.edit.id + ' from NetSuite…') + '</div></div>';
+    // Type switch: picks the NetSuite form (a saved policy keeps its own form).
     main += '<div class="card onf-card pl-type"><div class="pl-type-row">' +
-      '<div class="f-seg f-pill pl-pill" role="tablist" aria-label="Policy type">' + ['Motor', 'Non-Motor'].map(function (t) {
-        return '<button type="button" role="tab" aria-selected="' + (v.type === t) + '" class="' + (v.type === t ? 'on' : '') + '" ' + act('plvar', t) + '>' + PL_ICON[t] + '<span>' + t + '</span></button>';
+      '<div class="f-seg f-pill pl-pill" role="tablist" aria-label="Policy type">' + (p.edit ? [v.type] : ['Motor', 'Non-Motor']).map(function (t) {
+        return '<button type="button" role="tab" aria-selected="' + (v.type === t) + '" class="' + (v.type === t ? 'on' : '') + '" ' + (p.edit ? 'tabindex="-1"' : act('plvar', t)) + '>' + PL_ICON[t] + '<span>' + t + '</span></button>';
       }).join('') + '</div>' +
       '<div class="pl-type-note">' + (motor ? 'SIB Insurance Policy - Motor' : 'SIB Insurance Policy Form Non Motor') + '</div>' +
       (motor ? '<div style="margin-left:auto">' + check('Fleet', 'fleet') + '</div>' : '') + '</div>' +
-      '<div class="pl-tip">' + ICON.check + '<span>Pick the <b>customer</b> (search by name, number, NIC/BRN, phone or e-mail), or a <b>quotation</b>, <b>placing order</b>' + (motor ? ' or <b>vehicle registration</b>' : '') +
-        ': the rest of the policy fills in. Shaded fields were filled in for you and can be changed.</div></div>';
+      (p.edit ? '<div class="pl-tip">' + ICON.check + '<span>Every field can be changed. Save writes them, and the items, to ' + esc(p.edit.id) + ' in NetSuite.</span></div>' : '<div class="pl-tip">' + ICON.check + '<span>Pick the <b>customer</b> (search by name, number, NIC/BRN, phone or e-mail), or a <b>quotation</b>, <b>placing order</b>' + (motor ? ' or <b>vehicle registration</b>' : '') +
+        ': the rest of the policy fills in. Shaded fields were filled in for you and can be changed.</div>') + '</div>';
     if (p.filling) main += '<div class="note" style="margin-bottom:16px">' + esc(p.filling) + '</div>';
     if (p.linkErr) main += '<div class="note" style="margin-bottom:16px;border-color:#e3b4a3;background:#fbefe9">Could not fill in from NetSuite: ' + esc(p.linkErr.msg) +
       ' <button class="li-link" ' + act('plretry') + '>Try again</button></div>';
@@ -8159,10 +8222,10 @@
       row('Type', v.type) + row('Customer', nm('customer', 'customer').replace(/^\d+\s+/, '')) +
       (motor ? row('Vehicle', nm('vehicle', 'vehicle')) : '') + row('Insurer', nm('insurer', 'insurer')) +
       row('Cover', v.startDate ? dmyFromIso(v.startDate) + (v.endDate ? ' – ' + dmyFromIso(v.endDate) : '') : '') +
-      '<div class="onf-sum-note">Document # is generated when you save.</div>' +
+      (p.edit ? '' : '<div class="onf-sum-note">Document # is generated when you save.</div>') +
       (p.missing && p.missing.length ? '<div class="onf-miss">Please fill in: ' + esc(p.missing.join(', ')) + '</div>' : '') +
-      '<button class="btn onf-save" ' + act('save') + (p.saving ? ' disabled' : '') + '>' + (p.saving ? 'Saving to NetSuite…' : 'Save policy') + '</button>' +
-      '<button class="btn-2 onf-save" ' + act('nav', 'list|policies') + '>Cancel</button></div>';
+      '<button class="btn onf-save" ' + act('save') + (p.saving ? ' disabled' : '') + '>' + (p.saving ? 'Saving to NetSuite…' : p.edit ? 'Save changes' : 'Save policy') + '</button>' +
+      '<button class="btn-2 onf-save" ' + (p.edit ? act('poleditcancel') : act('nav', 'list|policies')) + '>Cancel</button></div>';
     return '<div class="onf"><div class="onf-main">' + main + '</div><div class="onf-side">' + side + formSideCardsHtml() + '</div></div>' + itemModalHtml();
   }
   var PL_ICON = {
@@ -8227,6 +8290,39 @@
       '</div>';
   }
 
+  /** Save the Edit form: every field goes to the policy in NetSuite; the items only when they were changed. */
+  function savePolicyChanges(values, payLines) {
+    var p = S.pl, id = p.edit.id;
+    var back = function () { S.pl = null; go('record', 'policies', id); render(); };
+    if (!LIVE || !liveT('policies')) {
+      S.demoPolEdits = S.demoPolEdits || {}; S.demoPolEdits[id] = Object.assign({}, p.v);
+      S.demoPolLines = S.demoPolLines || {}; S.demoPolLines[id] = (S.oppLines || []).slice();
+      var row = (S.data.policies || []).filter(function (r) { return r.id === id; })[0];
+      var L = plLists() || {}, nm = function (list, k) { return ((qnOpt(L[list], p.v[k]) || {}).name || p.names[k] || '').replace(/^\d+\s+/, ''); };
+      if (row) { row.name = nm('customer', 'customer') || row.name; row.insurer = nm('insurer', 'insurer') || row.insurer; row.premium = plTotals().total || row.premium;
+        if (p.v.startDate) row.from = p.v.startDate.split('-').reverse().join('/'); if (p.v.endDate) row.to = p.v.endDate.split('-').reverse().join('/'); }
+      say(id + ' saved (demo: not sent to NetSuite)');
+      back();
+      return;
+    }
+    p.saving = true; render();
+    var body = { id: id, values: values };
+    if (specLinesSig(S.oppLines) !== p.edit.lines0) body.lines = payLines;
+    postFull('policyUpdate', body).then(function (res) {
+      p.saving = false;
+      if (!res || res.status !== 'ok') { if (res) say(res.message || 'Could not save ' + id); render(); return; }
+      if (res.data) {
+        var list = S.data.policies || [];
+        for (var i = 0; i < list.length; i++) if (list[i].id === id) { list[i] = Object.assign({}, list[i], res.data); break; }
+      }
+      say(id + ' saved in NetSuite');
+      S.pl = null;
+      go('record', 'policies', id);
+      loadRecord('policies', id, true);
+      render();
+    }).catch(function () { p.saving = false; say('Could not reach NetSuite to save'); render(); });
+  }
+
   function savePolicy() {
     var p = S.pl; if (!p || p.saving) return;
     var v = p.v, L = plLists() || {};
@@ -8239,6 +8335,7 @@
     var payLines = lines.map(function (l) { return { itemId: l.itemId, qty: l.qty, rate: l.rate, amount: l.amount, description: l.description, taxCode: l.tax }; });
     var values = Object.assign({}, v, { discountRate: String(v.discountRate || '').replace(/%$/, '') });
     var files = (S.formFiles || []).slice();
+    if (p.edit) { savePolicyChanges(values, payLines); return; }
     var finish = function (tranid, row) {
       p.saving = false;
       if (row) { S.data.policies = (S.data.policies || []).filter(function (r) { return r.id !== row.id; }); S.data.policies.unshift(row); }
@@ -9894,8 +9991,9 @@
         u.push(SEP + '<span class="cur">New placing order</span>');
       } else if (S.screen === 'record' || S.screen === 'form') {
         u.push(SEP + '<button ' + act('nav','list|' + S.type) + '>' + esc(TITLES[S.type]) + '</button>');
+        if (S.screen === 'form' && S.type === 'policies' && S.pl && S.pl.edit) u.push(SEP + '<button ' + act('open', 'policies|' + S.pl.edit.id) + '>' + esc(S.pl.edit.id) + '</button>');
         if (S.screen === 'form' && S.type === 'specs' && S.specEdit) u.push(SEP + '<button ' + act('open', 'specs|' + S.specEdit.id) + '>' + esc(S.specEdit.id) + '</button>');
-        u.push(SEP + '<span class="cur">' + esc(S.screen === 'form' ? (S.custEdit ? 'Edit ' + S.custEdit.id : S.type === 'specs' && S.specEdit ? 'Edit' : 'New ' + SINGULAR[S.type]) : S.id) + '</span>');
+        u.push(SEP + '<span class="cur">' + esc(S.screen === 'form' ? (S.custEdit ? 'Edit ' + S.custEdit.id : (S.type === 'specs' && S.specEdit) || (S.type === 'policies' && S.pl && S.pl.edit) ? 'Edit' : 'New ' + SINGULAR[S.type]) : S.id) + '</span>');
       } else {
         u.push(SEP + '<span class="cur">' + esc(headingFor().title) + '</span>');
       }
@@ -9937,6 +10035,7 @@
         var fd = formDef();
         var ft = (fd && fd.def.title) || SINGULAR[S.type] || 'record';
         if (isEntityForm(S.type) && S.custEdit) return { title: ft, heading: 'Edit ' + SINGULAR[S.type].toLowerCase() + ' ' + S.custEdit.id, sub: 'Changes are saved to NetSuite. Fields marked * are required.' };
+        if (S.type === 'policies' && S.pl && S.pl.edit) return { title: ft, heading: 'Edit ' + S.pl.edit.id, sub: 'Changes are saved on the policy in NetSuite. Fields marked * are required.' };
         if (S.type === 'specs' && S.specEdit) return { title: ft, heading: 'Edit ' + S.specEdit.id, sub: 'Changes are saved on the slip in NetSuite. Fields marked * are required.' };
         return { title: ft, heading: 'New ' + ft.toLowerCase(),
           sub: (S.formFrom ? 'From ' + S.formFrom + ' · grey fields were filled in from the opportunity. '
@@ -10868,13 +10967,14 @@
     } else if (S.screen === 'form' && (S.type === 'opportunities' || S.type === 'specs' || S.type === 'quotations')) {
       secondary = '';
     } else if (S.screen === 'form') {
-      secondary = '<button class="btn-link" ' + (S.custEdit ? act('open', (S.custEdit.resource || 'customers') + '|' + S.custEdit.id) : S.formFrom ? act('open', 'opportunities|' + S.formFrom) : act('nav', 'list|' + S.type)) + '>Cancel</button>' +
+      secondary = '<button class="btn-link" ' + (S.custEdit ? act('open', (S.custEdit.resource || 'customers') + '|' + S.custEdit.id) : S.type === 'policies' && S.pl && S.pl.edit ? act('poleditcancel') : S.formFrom ? act('open', 'opportunities|' + S.formFrom) : act('nav', 'list|' + S.type)) + '>Cancel</button>' +
         '<button class="btn" ' + act('save') + (S.formSaving ? ' disabled' : '') + '>' + (S.formSaving ? 'Saving…' : 'Save') + '</button>';
     } else if (S.screen === 'record' && liveT(S.type)) {
       secondary = (S.type === 'leads' && can('edit', 'leads') ? '<button class="btn-2" ' + act('editlead') + '>Edit</button>' : '') +
         liveRecordButtons(r, false);
     } else if (S.screen === 'record') {
       secondary = S.type === 'quotations' ? '' : '<button class="btn-2" ' + act(S.type === 'leads' ? 'editlead' : S.type === 'specs' ? 'specedit' : 'noop') + '>Edit</button>';
+      if (S.type === 'policies') secondary = can('edit', 'policies') ? '<button class="btn-2" ' + act('poledit') + '>Edit</button>' : '';
       if (S.type === 'prospects') secondary = '<button class="btn-2" ' + act('custedit') + '>Edit</button>';
       if (S.type === 'claims') secondary = '<button class="btn-2" ' + act('clmedit') + '>Edit</button>';
       if (S.type === 'claims') secondary = '<button class="btn-2" ' + act('cvall') + '>' + (cvAllOpen(cvDet().groups) ? 'Collapse all' : 'Expand all') + '</button>' + secondary;
@@ -11049,6 +11149,8 @@
       return;
     }
     if (a === 'specedit') { openSpecEdit(); return; }
+    if (a === 'poledit') { openPolicyEdit(); return; }
+    if (a === 'poleditcancel') { var pe = S.pl && S.pl.edit && S.pl.edit.id; S.pl = null; if (pe) go('record', 'policies', pe); render(); return; }
     if (a === 'pocancel') { var pq = S.po && S.po.quote; S.po = null; S.oppLines = []; S.itemModal = null; if (pq) go('record', 'quotations', pq); else go('list', 'quotations'); render(); return; }
     if (a === 'podraft') { poDraftSave(); return; }
     if (a === 'podraftopen') { openPoForm({ id: arg }); return; }

@@ -601,8 +601,9 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'customerEdit': simple(res, () => { const rt = editResource(body.id); const row = findRow(rt, body.id, p); perms.require(p, 'edit', rt, 'edit ' + rt); return portalLeads.customerEditData(row.id); }, 'Could not load the customer for editing.'); return;
       case 'customerUpdate': handleUpdateCustomer(res, body, user, p); return;
       case 'customerCompliance': simple(res, () => {
-        const row = findRow('customers', body.id, p);
-        perms.require(p, 'edit', 'customers', 'edit customers');
+        const rt = editResource(body.id);   // a customer's, or a prospect's (saved with a new prospect or while editing one)
+        const row = findRow(rt, body.id, p);
+        if (!(rt === 'prospects' && perms.can(p, 'create', 'prospects'))) perms.require(p, 'edit', rt, 'edit ' + rt);
         const r = portalLeads.saveCompliance(row.id, body.lines);
         audit.write({ action: 'customerCompliance', module: 'Pipeline', ok: true, message: row.id + ': compliance items saved', recordType: 'customer', recordId: row.nsid, user: who(user) });
         return r;

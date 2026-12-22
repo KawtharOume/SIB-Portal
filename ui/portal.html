@@ -789,6 +789,8 @@
   table.cov-t th, table.cov-t td { padding:6px 12px; height:auto; }
   .cov-in { height:32px; width:118px; }
   .cov-none { color:var(--oj-core-text-color-secondary); }
+  table.data.cov-form { min-width:0; width:100%; }
+  table.cov-form td { white-space:normal; }
   .cov-on { font-size:12.5px; color:#508223; font-weight:600; }
   .cov-sum { display:flex; gap:24px; font-size:13.5px; color:#48606f; }
   .md-pdf { width:100%; height:100%; min-height:60vh; border:0; background:#f6f4f2; }
@@ -3353,8 +3355,12 @@
       subs = specTabs([
         { title:'Items', cols:['Item','Description','Quantity','Rate','Amount','Related Item'],
           rows: dlines.map(function (l) { return [l.item, l.description || '', String(l.qty || ''), l.rate ? money2(numOf(l.rate)) : '', money(numOf(l.amount)), l.relatedItem || ''];  }), empty: '' },
-        { title:'Cover details', cols:['Cover','Sum Insured','Rate','Premium'], rows: [],
-          empty: 'Sample data has no cover lines. Live, the slip\'s lines are read from NetSuite.' },
+        (function () {
+          var dc = S.coverStore['specs|' + r.id] || [];
+          return { title:'Cover details' + (dc.length ? ' (' + dc.length + ')' : ''), cols:['Policy type','Cover type','Cover','Sum insured','Premium'],
+            rows: dc.map(function (c) { return [c.policyTypeName || '', c.coverTypeName || '', c.name || '', c.sumInsured === '' ? '' : money(numOf(c.sumInsured)), c.premium === '' ? '' : money(numOf(c.premium))]; }),
+            empty: 'No cover details yet. Use Edit to add them.' };
+        })(),
         { title:'Quotations' + (dq.length ? ' (' + dq.length + ')' : ''), cols:['Estimate #','Stage','Total'],
           rows: dq.map(function (q) { return [q.id, q.stage, money(q.subtotal + q.tax)]; }),
           links: dq.map(function (q) { return ['open', 'quotations|' + q.id]; }), empty: 'None yet.' },
@@ -4965,7 +4971,9 @@
     S.specEdit = { id: id, loading: LIVE && liveT('specs'), insurerId: '' };
     S.formFrom = null;
     S.formPre = {};
-    var apply = function (vals, names, lines) {
+    var apply = function (vals, names, lines, covers) {
+      S.specCovers = (covers || []).map(function (c) { return Object.assign({}, c); });
+      S.specEdit.covers0 = specCoversSig(S.specCovers);
       var type = vals.Type === 'Non-Motor' ? 'Non-Motor' : 'Motor';
       S.formVariant = type;
       S.formVals = {};   // the slip's own values only
@@ -4990,7 +4998,7 @@
         Premium: r.premium ? String(r.premium) : '', 'Sum Insured': r.sumInsured ? String(r.sumInsured) : '',
         'Sales Rep': so.rep || '', Department: so.dept || '', Location: so.location || 'Port Louis', Subsidiary: 'Safelane Insurance Brokers Ltd' };
       var dl = S.demoSpecLines && S.demoSpecLines[id] ? S.demoSpecLines[id] : [];
-      apply(dv, {}, dl);
+      apply(dv, {}, dl, S.coverStore['specs|' + id]);
       var dk = attachmentsKey('specs', id);
       S.attachments = { key: dk, loading: false, list: S.demoFiles[dk] || (S.demoFiles[dk] = []), error: null, preview: null, maximized: false };
       formLog('Editing ' + id);
@@ -5003,10 +5011,17 @@
       if (!S.specEdit || S.specEdit.id !== id) return;
       S.specEdit.loading = false;
       if (!d || !d.values) { say('Could not open ' + id + ' for editing'); go('record', 'specs', id); render(); return; }
-      apply(d.values, d.names || {}, d.lines || []);
+      apply(d.values, d.names || {}, d.lines || [], d.covers || []);
       formLog('Editing ' + id);
       render();
     });
+  }
+
+  function specCoversSig(c) {
+    return JSON.stringify((c || []).map(function (l) { return [String(l.cover), String(l.sumInsured || ''), String(l.premium || '')]; }));
+  }
+  function specCoversOut() {
+    return (S.specCovers || []).map(function (l) { return { cover: l.cover, policyType: l.policyType, coverType: l.coverType, sumInsured: l.sumInsured, premium: l.premium }; });
   }
 
   function specLinesSig(lines) {
@@ -5024,6 +5039,7 @@
       keep.Type = S.formVariant;
       S.demoSpecEdits = S.demoSpecEdits || {}; S.demoSpecEdits[id] = keep;
       S.demoSpecLines = S.demoSpecLines || {}; S.demoSpecLines[id] = (S.oppLines || []).slice();
+      S.coverStore['specs|' + id] = (S.specCovers || []).map(function (c) { return Object.assign({}, c); });
       if (row) {
         row.insurer = keep.Insurer || row.insurer; row.name = keep.Customer || row.name; row.type = S.formVariant;
         row.premium = numOf(keep.Premium) || linesTotal() || row.premium; row.sumInsured = numOf(keep['Sum Insured']) || row.sumInsured;
@@ -5036,6 +5052,7 @@
     S.formSaving = true; render();
     var body = { id: id, values: values };
     if (specLinesSig(S.oppLines) !== S.specEdit.lines0) body.lines = lines;
+    if (specCoversSig(S.specCovers) !== S.specEdit.covers0) body.covers = specCoversOut();
     postFull('specUpdate', body).then(function (res) {
       S.formSaving = false;
       if (!res || res.status !== 'ok') { if (res) say(res.message || 'Could not save ' + id); render(); return; }
@@ -5125,6 +5142,28 @@
     });
   }
 
+  function openSpecFormCovers() {
+    var live = LIVE && liveT('specs'), variant = S.formVariant === 'Non-Motor' ? 'Non-Motor' : 'Motor';
+    S.specCoverOpts = S.specCoverOpts || {};
+    S.modal = { kind: 'covers', formMode: true, type: 'specs', id: S.specEdit ? S.specEdit.id : '', live: live, wide: true,
+      title: 'Cover details' + (S.specEdit ? ' — ' + S.specEdit.id : ' — new ' + variant + ' slip'), ok: 'Done',
+      loading: false, opts: { policyTypes: [], coverTypes: [] }, lines: (S.specCovers || []).map(function (l) { return Object.assign({}, l); }),
+      pick: { pt: '', ct: '' }, found: null, add: {}, values: {}, locked: false,
+      desc: 'Pick a policy type and a cover type, enter the sum insured and premium of each cover you want, then Done. They are saved when you save the slip.' };
+    if (!live) { S.modal.opts = SAMPLE_COVER_CAT; render(); return; }
+    if (S.specCoverOpts[variant]) { S.modal.opts = S.specCoverOpts[variant]; render(); return; }
+    S.modal.loading = true; render();
+    post('specCoverOptions', { type: variant }).then(function (d) {
+      var m = S.modal;
+      if (!m || !m.formMode) return;
+      if (!d) { closeModal(); render(); return; }
+      m.loading = false;
+      m.opts = S.specCoverOpts[variant] = { policyTypes: d.policyTypes || [], coverTypes: d.coverTypes || [] };
+      if (!m.opts.policyTypes.length) m.desc = 'NetSuite has no policy types for ' + variant + ' slips.';
+      render();
+    });
+  }
+
   function findCovers() {
     var m = S.modal;
     if (!m || !m.pick.pt || !m.pick.ct) { if (m) { m.found = null; render(); } return; }
@@ -5133,7 +5172,8 @@
       render(); return;
     }
     m.found = 'loading'; render();
-    post('coverList', { resource: m.type, id: m.id, policyType: m.pick.pt, coverType: m.pick.ct }).then(function (d) {
+    (m.formMode ? post('specCoverList', { policyType: m.pick.pt, coverType: m.pick.ct })
+      : post('coverList', { resource: m.type, id: m.id, policyType: m.pick.pt, coverType: m.pick.ct })).then(function (d) {
       if (S.modal !== m) return;
       m.found = Array.isArray(d) ? d : [];
       render();
@@ -5158,6 +5198,7 @@
     var bad = m.lines.filter(function (l) { return (l.sumInsured !== '' && isNaN(Number(String(l.sumInsured).replace(/,/g, '')))) || (l.premium !== '' && isNaN(Number(String(l.premium).replace(/,/g, '')))); });
     if (bad.length) { say('Sum insured and premium must be numbers (' + bad[0].name + ')'); return; }
     if (m.type === 'endorsements' && !m.lines.length) { say('Add at least one cover'); return; }
+    if (m.formMode) { S.specCovers = m.lines.map(function (l) { return Object.assign({}, l); }); closeModal(); render(); return; }
     if (!m.live) {
       S.coverStore[m.type + '|' + m.id] = m.lines.map(function (l) { return Object.assign({}, l); });
       closeModal(); say('Cover details saved in this page (sample record)'); render(); return;
@@ -5177,7 +5218,7 @@
     if (m.loading) return '<div class="md-txt">' + ldHtml('Loading the cover lists from NetSuite…') + '</div>';
     var ro = m.locked || m.busy;
     var inp = function (bind, v, ph) { return '<input class="fld cov-in" inputmode="decimal" data-bind="' + bind + '" value="' + esc(v || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (ro ? ' disabled' : '') + '>'; };
-    var h = '<div class="cov-h">' + (m.type === 'endorsements' && !m.locked ? 'Covers for this endorsement' : 'Covers on this record') + ' (' + m.lines.length + ')</div>' +
+    var h = '<div class="cov-h">' + (m.formMode ? 'Covers on this slip' : m.type === 'endorsements' && !m.locked ? 'Covers for this endorsement' : 'Covers on this record') + ' (' + m.lines.length + ')</div>' +
       '<div class="tbl-wrap"><table class="data cov-t"><thead><tr><th>Cover</th><th>Policy type</th><th>Cover type</th><th>Sum insured</th><th>Premium</th>' + (ro ? '' : '<th></th>') + '</tr></thead><tbody>' +
       (m.lines.length ? m.lines.map(function (l, i) {
         return '<tr style="cursor:default"><td>' + esc(l.name || l.cover) + '</td><td>' + esc(l.policyTypeName || '—') + '</td><td>' + esc(l.coverTypeName || '—') + '</td>' +
@@ -5391,7 +5432,7 @@
     } else if (m.kind === 'covers') {
       body = coversModalBody(m);
       foot = '<button class="btn-2" ' + act('modalx') + (m.busy ? ' disabled' : '') + '>' + (m.locked ? 'Close' : 'Cancel') + '</button>' +
-        (m.locked || m.loading ? '' : '<button class="btn" ' + act('modalok') + (m.busy ? ' disabled' : '') + '>' + (m.busy ? 'Saving…' : 'Save') + '</button>');
+        (m.locked || m.loading ? '' : '<button class="btn" ' + act('modalok') + (m.busy ? ' disabled' : '') + '>' + (m.busy ? 'Saving…' : esc(m.ok || 'Save')) + '</button>');
     } else {
       body = m.fields.map(function (f) { return modalFieldHtml(f, m); }).join('') + (m.kind === 'fleet' ? fleetExtraHtml(m) : '');
       foot = '<button class="btn-2" ' + act('modalx') + (m.busy ? ' disabled' : '') + '>Cancel</button><button class="btn" ' + act('modalok') + (m.busy ? ' disabled' : '') + '>' +
@@ -6105,7 +6146,7 @@
     S.formVariant = def.variants ? Object.keys(def.variants)[0] : null;
     S.formSaving = false;
     window.scrollTo(0, 0);
-    S.cb = {}; S.cbIds = {}; S.specMore = false; S.dtRaw = {}; S.specFilling = null; S.specNames = {}; S.specEdit = null;
+    S.cb = {}; S.cbIds = {}; S.specMore = false; S.dtRaw = {}; S.specFilling = null; S.specNames = {}; S.specEdit = null; S.specCovers = [];
     if (type === 'opportunities') { S.oppAuto = {}; oppCreateOpts(); applyOppDefaults(); }
     if (type === 'specs') specDefaults();
     if (type === 'cra') craInit(opt && opt.client);
@@ -7019,6 +7060,7 @@
       kept.Type = S.formVariant;
       S.demoSpecEdits = S.demoSpecEdits || {}; S.demoSpecEdits[tranid] = kept;
       S.demoSpecLines = S.demoSpecLines || {}; S.demoSpecLines[tranid] = (S.oppLines || []).slice();
+      S.coverStore['specs|' + tranid] = (S.specCovers || []).map(function (c) { return Object.assign({}, c); });
       finish(tranid, { id: tranid, name: pick('Customer'), policyClass: opp.policyClass || pick('Class') || '-', insurer: pick('Insurer'),
         status: 'Submitted', premium: prem, sumInsured: numOf(values.sumInsured), opportunity: values.opportunity, type: values.type,
         created: values.date.split('-').reverse().join('/') });
@@ -7026,7 +7068,7 @@
       return;
     }
     S.formSaving = true; render();
-    postFull('specCreate', { values: values, lines: lines }).then(function (res) {
+    postFull('specCreate', { values: values, lines: lines, covers: specCoversOut() }).then(function (res) {
       if (!res || res.status !== 'ok' || !res.data) {
         S.formSaving = false;
         if (res) say(res.message || 'Could not save the specification slip');
@@ -7041,7 +7083,8 @@
           .catch(function () { failed.push(f.name); });
       });
       chain.then(function () {
-        say('Specification slip ' + tranid + ' created in NetSuite' + (failed.length ? ' · could not attach ' + failed.join(', ') : ''));
+        say('Specification slip ' + tranid + ' created in NetSuite' + (failed.length ? ' · could not attach ' + failed.join(', ') : '') +
+          (res.data.coverError ? ' · cover details not saved: ' + res.data.coverError + ' (add them with Edit)' : ''));
         finish(tranid, res.data.row);
       });
     }).catch(function () { S.formSaving = false; say('Could not reach NetSuite to save'); render(); });
@@ -7118,7 +7161,7 @@
         (si === 0 ? '<span class="onf-sub">' + (S.specEdit ? 'Every field can be changed. Save writes them to the slip in NetSuite.' : 'Pick the opportunity: it fills the slip. Shaded fields came from it and can be changed.') + '</span>' : '') +
         '</div><div class="onf-grid">' + inner + '</div></div>';
     });
-    main += specLinesCardHtml();
+    main += specLinesCardHtml() + specCoversCardHtml();
     var val = function (l) { return S.formVals[fKey(l)] || ''; };
     var num = function (x) { var n = parseFloat(String(x || '').replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; };
     var from = val('Period of Insurance Start Date'), to = val('Period of Insurance End Date');
@@ -7137,7 +7180,7 @@
           : S.formFrom
           ? '<button class="btn-2 onf-save" ' + act('open', 'opportunities|' + S.formFrom) + '>Cancel</button>'
           : '<button class="btn-2 onf-save" ' + act('nav', 'list|specs') + '>Cancel</button>') +
-        '<div class="onf-sum-note" style="margin-bottom:0">Everything on this form is saved on the slip in NetSuite. Cover details, notes and emails are on the slip once it is saved.</div>' +
+        '<div class="onf-sum-note" style="margin-bottom:0">Everything on this form, cover details included, is saved on the slip in NetSuite. Notes and emails are on the slip once it is saved.</div>' +
       '</div>';
     var sideCards = S.specEdit ? filesCardHtml('specs', S.specEdit.id, true, 'No attachments yet. Drop files above to add them.') : formSideCardsHtml();
     return '<div class="onf"><div class="onf-main">' + main + '</div><div class="onf-side">' + side + sideCards + '</div></div>' + itemModalHtml();
@@ -8731,6 +8774,24 @@
 
   /** The slip's premium lines: same editor and NetSuite item list as New opportunity. No lines = the opportunity's lines are copied. */
   /** The slip's Items, with NetSuite's columns (no tax: spec slips carry none). Related Item comes from the item, as in NetSuite. */
+  /** Cover details on the New / Edit slip form: NetSuite's "Add Cover Details" pop-up, saved with the slip. */
+  function specCoversCardHtml() {
+    var c = S.specCovers || [];
+    var tot = function (k) { return c.reduce(function (s, l) { return s + numOf(l[k]); }, 0); };
+    return '<div class="card onf-card"><div class="onf-h">Cover details' + (c.length ? ' (' + c.length + ')' : '') +
+      '<span class="onf-sub">Pick a policy type and a cover type, then the covers with their sum insured and premium, as in NetSuite.</span>' +
+      '<button class="btn-2" style="margin-left:auto" ' + act('speccovers') + '>' + (c.length ? 'Change covers' : 'Add covers') + '</button></div>' +
+      (c.length ? '<div class="tbl-wrap"><table class="data cov-t cov-form"><thead><tr><th>Policy type</th><th>Cover type</th><th>Cover</th><th class="num">Sum insured</th><th class="num">Premium</th><th></th></tr></thead><tbody>' +
+        c.map(function (l, i) {
+          return '<tr style="cursor:default"><td>' + esc(l.policyTypeName || '') + '</td><td>' + esc(l.coverTypeName || '') + '</td><td>' + esc(l.name || l.cover) + '</td>' +
+            '<td class="num">' + (l.sumInsured === '' ? '' : money2(numOf(l.sumInsured))) + '</td><td class="num">' + (l.premium === '' ? '' : money2(numOf(l.premium))) + '</td>' +
+            '<td><button class="btn-link" ' + act('speccovrm', i) + '>Remove</button></td></tr>';
+        }).join('') +
+        '<tr style="cursor:default"><td colspan="3"><b>Total</b></td><td class="num"><b>' + money2(tot('sumInsured')) + '</b></td><td class="num"><b>' + money2(tot('premium')) + '</b></td><td></td></tr>' +
+        '</tbody></table></div>'
+        : '<div class="onf-sub" style="margin:0">No covers yet.</div>') + '</div>';
+  }
+
   function specLinesCardHtml() {
     var lines = S.oppLines || [];
     var cell = function (i, k, cls, ph) {
@@ -11178,6 +11239,8 @@
     if (a === 'covers') { openCovers(S.type, rec()); return; }
     if (a === 'fleet') { openFleet(rec()); return; }
     if (a === 'covadd') { addCover(arg); return; }
+    if (a === 'speccovers') { openSpecFormCovers(); return; }
+    if (a === 'speccovrm') { (S.specCovers || []).splice(Number(arg), 1); render(); return; }
     if (a === 'covrm') { if (S.modal && S.modal.lines) { S.modal.lines.splice(Number(arg), 1); render(); } return; }
     if (a === 'audpage') { loadAudit(Number(arg)); return; }
     if (a === 'audclear') { S.auditLive.filters = { q: '', from: '', to: '', module: '', result: '' }; loadAudit(1); return; }

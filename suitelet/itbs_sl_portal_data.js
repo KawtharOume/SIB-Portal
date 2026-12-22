@@ -381,9 +381,16 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       const saved = portalSpecs.create(body.values || {}, body.lines || []);
       audit.write({ action: 'createSpecSlip', module: 'Pipeline', ok: true,
         message: 'Specification slip ' + saved.tranid + ' created', recordType: 'customsale_itbs_ins_specif_slip', recordId: saved.id, user: who(user) });
+      // Cover details picked on the form become the slip's Specification Covers lines.
+      // The slip is already saved, so a failure here is reported, not thrown.
+      let coverError = '';
+      if (Array.isArray(body.covers) && body.covers.length) {
+        try { portalCovers.saveSlipLines(saved.id, body.covers); }
+        catch (e) { coverError = e.message || String(e); log.error({ title: 'specCreate covers failed', details: e }); }
+      }
       let row = null;
       try { row = portalData.getResource('specs', saved.tranid, p); } catch (e) { row = null; }
-      ok(res, { id: saved.id, tranid: saved.tranid, row: row });
+      ok(res, { id: saved.id, tranid: saved.tranid, row: row, coverError: coverError });
     } catch (err) {
       log.error({ title: 'itbs_sl_portal_data specCreate failed', details: err });
       audit.write({ action: 'createSpecSlip', module: 'Pipeline', ok: false, message: err.message || String(err), user: who(user) });
@@ -499,6 +506,7 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       findRow('specs', body.id, p);
       perms.require(p, 'edit', 'specs', 'edit specification slips');
       const saved = portalSpecs.update(body.id, body.values, body.lines);
+      if (Array.isArray(body.covers)) portalCovers.saveSlipLines(saved.id, body.covers);   // sent only when changed
       audit.write({ action: 'updateSpecSlip', module: 'Pipeline', ok: true,
         message: 'Specification slip ' + body.id + ' updated', recordType: 'customsale_itbs_ins_specif_slip', recordId: saved.id, user: who(user) });
       ok(res, portalData.getResource('specs', body.id, p));
@@ -670,7 +678,10 @@ define(['N/log', '../lib/portal_identity', '../lib/portal_data', '../lib/portal_
       case 'craFormOptions': simple(res, () => { perms.require(p, 'create', 'cra', 'create risk assessments'); return portalCra.formOptions(); }, 'Could not load the risk assessment lists from NetSuite.'); return;
       case 'craQuestions': simple(res, () => { perms.require(p, 'create', 'cra', 'create risk assessments'); return portalCra.questions(body.profile); }, 'Could not load the risk profile questions from NetSuite.'); return;
       case 'craCreate': handleCraCreate(res, body, user, p); return;
-      case 'specEdit': simple(res, () => { findRow('specs', body.id, p); perms.require(p, 'edit', 'specs', 'edit specification slips'); return portalSpecs.editData(body.id); }, 'Could not open the slip for editing.'); return;
+      case 'specEdit': simple(res, () => { const row = findRow('specs', body.id, p); perms.require(p, 'edit', 'specs', 'edit specification slips'); return Object.assign(portalSpecs.editData(body.id), { covers: portalCovers.slipCovers(row.nsid) }); }, 'Could not open the slip for editing.'); return;
+      // Cover details on the New / Edit slip form (before the slip exists): the lists, then the covers for a policy type + cover type.
+      case 'specCoverOptions': simple(res, () => { if (!perms.can(p, 'create', 'specs') && !perms.can(p, 'edit', 'specs')) throw new Error('You cannot create or edit specification slips.'); return portalCovers.slipFormOptions(body.type); }, 'Could not load the cover lists from NetSuite.'); return;
+      case 'specCoverList': simple(res, () => { if (!perms.can(p, 'create', 'specs') && !perms.can(p, 'edit', 'specs')) throw new Error('You cannot create or edit specification slips.'); return portalCovers.covers(body.policyType, body.coverType); }, 'Could not load the covers.'); return;
       case 'specUpdate': handleSpecUpdate(res, body, user, p); return;
       case 'oppFilterOptions': simple(res, () => { needView('opportunities'); return portalOpp.filterOptions(); }, 'Could not load filters.'); return;
       case 'coverOptions': simple(res, () => { if (COVER_TYPES.indexOf(body.resource) === -1) throw new Error('Cover details are only on specification slips and endorsements.'); return portalCovers.options(body.resource, findRow(body.resource, body.id, p)); }, 'Could not load the cover lists from NetSuite.'); return;

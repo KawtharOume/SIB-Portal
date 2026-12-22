@@ -1,6 +1,6 @@
 # SIB Portal: what to build on each screen
 
-_Version 3.5, updated 17 Dec 2026 (3.5: New policy form built like NetSuite's two policy forms, with a Motor / Non-Motor switch, autofill from the customer, quotation, placing order or vehicle, working item lines, and a real save to NetSuite; the old blank-line Items card removed from every form; 3.4: spec slips save Non-Motor slips on the Non-Motor form, Edit opens the full form with attachments, the slip page hides empty boxes; 3.3: the New spec slip form is laid out like NetSuite, fills from the opportunity, and has working date boxes; 3.2: Ask AI renamed AskIQ; InsurIQ logo merged from the sandbox; 3.1: header buttons on every screen sit side by side). Version 2 was written on 10 Dec. This version records what has been built since then (commits `f7b08e9` → `2c77998`, by Haya and Nusayhah) and what is still left. Based on SIB's own NetSuite setup in SIB SB (8332859-sb1, subsidiary 11, **Safelane Insurance Brokers Ltd**). The Omnicane portal is used only as the benchmark for how complete a screen should feel._
+_Version 3.6, updated 22 Dec 2026 (3.6: cover details can be added on the New and Edit spec slip forms, as in NetSuite's Add Cover Details pop-up; 3.5: New policy form built like NetSuite's two policy forms, with a Motor / Non-Motor switch, autofill from the customer, quotation, placing order or vehicle, working item lines, and a real save to NetSuite; the old blank-line Items card removed from every form; 3.4: spec slips save Non-Motor slips on the Non-Motor form, Edit opens the full form with attachments, the slip page hides empty boxes; 3.3: the New spec slip form is laid out like NetSuite, fills from the opportunity, and has working date boxes; 3.2: Ask AI renamed AskIQ; InsurIQ logo merged from the sandbox; 3.1: header buttons on every screen sit side by side). Version 2 was written on 10 Dec. This version records what has been built since then (commits `f7b08e9` → `2c77998`, by Haya and Nusayhah) and what is still left. Based on SIB's own NetSuite setup in SIB SB (8332859-sb1, subsidiary 11, **Safelane Insurance Brokers Ltd**). The Omnicane portal is used only as the benchmark for how complete a screen should feel._
 
 ## The idea in one paragraph
 
@@ -179,6 +179,12 @@ See **Part B**.
 - **Dates fixed.** Typing a 0 used to wipe the whole date. Now you type dd/mm/yyyy (the slashes go in by themselves) or pick from the calendar button.
 - **Everything on the form is saved on the slip**, not only the main fields.
 - The slip page's **History** is a plain timeline, and Items is now called **Premium lines** on a saved slip.
+
+**What changed in 3.6 (22 Dec):**
+- **Cover details on the New and Edit slip forms.** A *Cover details* card under the items opens the same pop-up as NetSuite's *Add Cover Details*: pick a **Policy type** (only those of the slip's financial class: Motor 21, Non-Motor 23) and a **Cover type**, then enter the sum insured and premium of each cover. The card lists the covers with totals; each can be removed or changed.
+- **Saved with the slip.** On New, the covers become the slip's *Specification Covers* lines right after the slip is saved (if that part fails, the slip is still saved and the message says to add them with Edit). On Edit, the slip's current covers are loaded; changed covers are updated, new ones added and removed ones made inactive, as ITBS's own script does. Covers are only sent when they changed.
+- The slip page's *Cover details* tab shows them (demo too).
+- Checked in NetSuite: Non-Motor slips (form 291) already carry cover lines (16 in the sandbox), Householders slips 89; Motor slips have none.
 
 **What changed in 3.4 (17 Dec):**
 - **Non-Motor slips were being saved on the Motor form** (e.g. SPS/SIB/6068), so NetSuite dropped their Non-Motor fields. A slip is now created on NetSuite's own form for its type: *SIB Specification Slip - Motor* or *- Non-Motor*.
